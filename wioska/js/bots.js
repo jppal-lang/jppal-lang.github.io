@@ -3,6 +3,7 @@
 // Grają uczciwie: korzystają tylko ze swojej karty (privateView) i z tego, co widzą wszyscy.
 // Rozmowy przy stole nie słyszą, dlatego w głosowaniu częściowo idą za głosami prawdziwych graczy.
 import * as G from './engine.js';
+import { bandSize } from './roles.js';
 
 /** Stały „nastrój” 0–1 dla pary osób w danej rundzie, żeby wypowiedź zgadzała się z głosem. */
 function mood(s, ...parts) {
@@ -99,10 +100,24 @@ export function ballot(s, id) {
 export function huntPick(s, id) {
   const me = s.players.find((p) => p.id === id);
   if (!G.canHunt(s, me) || s.drunk === id) return null; // o drżącej ręce wie z własnej karty
+  if (G.inBand(me) && mood(s, id, 'lowy') >= 0.05) return null;
   const score = suspicion(s, id);
   const target = worst(score);
-  if (G.inBand(me)) return mood(s, id, 'lowy') < 0.05 ? target : null;
+  if (G.inBand(me)) return target;
   return score[target] > 8 || living(s, id).length <= 5 ? target : null;
+}
+
+/** Kogo bot wskaże dziś jako całą bandę; null = jeszcze czeka. */
+export function callPick(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  if (!G.canCall(s, me) || s.drunk === id) return null;
+  if (G.inBand(me) && mood(s, id, 'niespodzianka') >= 0.03) return null;
+  const caught = s.history.filter((h) => h.band).map((h) => h.who);
+  const score = suspicion(s, id);
+  const rest = Object.keys(score).sort((a, b) => score[b] - score[a]).slice(0, bandSize(s.players.length) - caught.filter((x) => x !== id).length);
+  const list = [...caught.filter((x) => x !== id), ...rest];
+  if (G.inBand(me)) return list;
+  return rest.every((x) => score[x] > 8) || living(s, id).length <= 5 ? list : null;
 }
 
 /** Kto i co powie w dzisiejszej naradzie: najwyżej 6 osób, co dzień od innej. */
@@ -115,7 +130,7 @@ function plan(s) {
   return said;
 }
 
-/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'hunt', 'plan', true albo false. */
+/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'hunt', 'call', 'plan', true albo false. */
 export function step(s, now) {
   const bots = s.players.filter((p) => p.bot);
   const elapsed = (now - s.startedAt) / 1000;
@@ -131,6 +146,8 @@ export function step(s, now) {
     if (elapsed > 30) for (const p of bots) {
       const target = huntPick(s, p.id);
       if (target && G.hunt(s, p.id, target, now)) return 'hunt';
+      const list = callPick(s, p.id);
+      if (list && G.callBand(s, p.id, list, now)) return 'call';
     }
   } else if (s.phase === 'vote') {
     const waiting = s.players.some((p) => !p.bot && !s.votes[p.id] && G.canVote(p));

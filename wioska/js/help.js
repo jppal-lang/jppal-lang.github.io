@@ -18,6 +18,7 @@ export const TIPS = {
   nauczycielka: 'Znasz trzy imiona od pierwszego ranka. Patrz, kto z tej trójki broni kogo, zanim powiesz to głośno.',
   muzykant: 'Spokojna noc po twoim graniu to mocny trop. Uważaj tylko, żeby nie uciszyć Jasnowidzki.',
   wiedzmak: 'Czekaj na mocny trop, bo masz tylko jedno wyzwanie. Jeśli nocą odeprzesz atak, rzuć je szybko, bo druga wizyta Czorta cię zgasi. Po bimbrze odczekaj dzień.',
+  dziecko: 'Nie spiesz się: im więcej osób z bandy wyjdzie na jaw, tym łatwiej wskazać resztę. Osoby zgaszone nocą na pewno do niej nie należą.',
   glupek: 'Nikt nie dostaje tej karty otwarcie. Jeśli twoje wiadomości kłócą się ze wszystkim, może to właśnie ty.',
   kominiarz: 'Jeśli Jasnowidzka cię oskarży, powiedz, kim jesteś. Jej samej to też pomoże.',
   spioch: 'W dni parzyste przekonuj innych, bo twój głos nie zadziała. W nieparzyste głosuj zawsze.',
@@ -29,7 +30,7 @@ export const TIPS = {
   kretacz: 'Rzucaj podejrzenia i zmieniaj temat. Możesz nawet dać się skazać, żeby ocalić Czorta.',
 };
 /** Od ilu osób postać może się pojawić (brak wpisu: od 5). */
-export const FROM = { kochanka: 7, bimbrownik: 7, wiedzma: 7, kretacz: 7, glupek: 8, kominiarz: 8, spioch: 8, gadula: 8 };
+export const FROM = { kochanka: 7, dziecko: 10, bimbrownik: 7, wiedzma: 7, kretacz: 7, glupek: 8, kominiarz: 8, spioch: 8, gadula: 8 };
 
 // k: rdzenie słów, po których rozpoznajemy pytanie bez pomocy AI
 export const FAQ = [
@@ -45,9 +46,10 @@ export const FAQ = [
   { q: 'Czy możemy rozmawiać na osobności?', a: 'W dzień tak, szepty dodają smaku. W nocy wszyscy milczą i patrzą tylko w swój telefon.', k: ['osobnosc', 'szept', 'prywatn', 'rozmawia'] },
   { q: 'Skąd się biorą plotki o poranku?', a: 'Kto nie ma nocnej mocy, wskazuje nocą podejrzanego. Rano słychać, o kim szeptano najwięcej. To nie dowód, banda też szepcze.', k: ['plotk', 'szepcz'] },
   { q: 'Ilu jest złych?', a: 'Przy 5–6 osobach sam Czort, przy 7–9 dwoje, przy 10–12 troje, od 13 osób czworo.', k: ['ilu zlych', 'ile zlych', 'ilu jest', 'banda', 'ilu czort'] },
-  { q: 'Które postacie są dziś w grze?', a: 'Tego nikt nie wie. Zawsze grają Czort i Jasnowidzka, resztę Bajarz losuje z 23 postaci. Od 7 osób Czort ma pomocników, od 8 trafia się pechowiec.', k: ['ktore postac', 'jakie postac', 'sklad', 'w grze', 'pechow'] },
+  { q: 'Które postacie są dziś w grze?', a: 'Tego nikt nie wie. Zawsze grają Czort i Jasnowidzka, resztę Bajarz losuje z 24 postaci. Od 7 osób Czort ma pomocników, od 8 trafia się pechowiec.', k: ['ktore postac', 'jakie postac', 'sklad', 'w grze', 'pechow'] },
   { q: 'Co to są maski Czorta?', a: 'Od 7 osób Czort dostaje trzy dobre postacie, których na pewno nie ma w grze, i rozdaje je bandzie do udawania. Wioska wie, że maski są, ale nie wie jakie.', k: ['mask', 'tajna narad', 'tajnej narad'] },
   { q: 'Ktoś rzucił wyzwanie i nic się nie stało. Co to znaczy?', a: 'Albo wskazana osoba nie jest Czortem, albo Wiedźmakowi drży ręka po bimbrze, albo ktoś go tylko udaje. Banda też ma ten przycisk, ale na niby.', k: ['wyzwan', 'wiedzmak'] },
+  { q: 'Jak Dziecko niespodzianka wskazuje bandę?', a: 'W dzień, w Mocach dnia, raz w grze. Trzeba wskazać dokładnie całą bandę, także tych z dzwonnicy: 3 osoby przy 10–12 graczach, 4 od 13. W mniejszych grach tej postaci nie ma. Bajarz nie powie, ile imion się zgadzało.', k: ['dzieck', 'niespodziank', 'cala band'] },
   { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
   { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Banda wygrywa, gdy zrówna się liczbą z resztą. Od 7 osób musi mieć przewagę, więc przy równych siłach jest jeszcze jedno głosowanie.', k: ['konczy', 'wygryw', 'koniec gry'] },
   { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy.', k: ['bot', 'wirtualn', 'komputer'] },
@@ -66,7 +68,7 @@ export function match(text) {
 
 export const SECRET = 'Tego nie powiem nawet za beczkę ogórków. Cudze karty są tajne, a ja sam ich w tej rozmowie nie znam. Szukaj śladów w głosach i w tym, co kto mówi.';
 /** Pytania o cudze karty odbijamy od razu, bez AI. */
-export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|glup|kominiarz|spioch|gadul|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|glup|kominiarz|spioch|gadul)/.test(plain(text));
+export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|glup|kominiarz|spioch|gadul|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|glup|kominiarz|spioch|gadul)/.test(plain(text));
 
 /**
  * Polecenie dla AI. Dostaje wyłącznie to, co ten gracz już widzi na swoim telefonie,

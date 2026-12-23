@@ -6,7 +6,7 @@ import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, u
 import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
-import { lineFor, missLine, storyParts } from './lines.js';
+import { lineFor, missLine, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
@@ -77,7 +77,8 @@ async function onMessage(m) {
   else if (act.a === 'mask') ok = G.setMask(s, id, act.i, act.to);
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
-  else if (act.a === 'hunt') { ok = G.hunt(s, id, act.target, now()); if (ok) { hunted(); return; } }
+  else if (act.a === 'hunt') { ok = G.hunt(s, id, act.target, now()); if (ok) { dayPower('hunt'); return; } }
+  else if (act.a === 'call') { ok = G.callBand(s, id, act.target, now()); if (ok) { dayPower('call'); return; } }
   else if (act.a === 'pardon') { ok = G.pardon(s, id, now()); if (ok) { entered(); return; } }
   if (!ok) { sendPublic(); return; }
   save(SAVE, game);
@@ -146,15 +147,16 @@ function tellStory(stage) {
     else tellStory(stage === 'intro' || s.pausedLeft != null ? 'choice' : 'outro'); // przerwane zasady można włączyć jeszcze raz
   });
 }
-/** Po wyzwaniu Wiedźmaka: trafiony Czort kończy dzień, chybione wyzwanie Bajarz tylko ogłasza. */
-function hunted() {
+/** Po wyzwaniu Wiedźmaka albo wskazaniu bandy: trafienie kończy dzień, pudło Bajarz tylko ogłasza. */
+function dayPower(kind) {
   const s = game.state;
   if (s.phase !== 'day') { entered(); return; }
-  const { by, target } = s.shots.at(-1);
   const { round } = s;
   const plain = (id) => s.players.find((p) => p.id === id).name;
   changed();
-  narrator.tell(missLine(plain(by), plain(target)), (text) => {
+  const shot = s.shots.at(-1);
+  const call = s.calls.at(-1);
+  narrator.tell(kind === 'hunt' ? missLine(plain(shot.by), plain(shot.target)) : wrongCallLine(plain(call.by), call.list.map(plain)), (text) => {
     if (game?.state !== s || s.phase !== 'day' || s.round !== round) return;
     spoken = text;
     changed();
@@ -190,7 +192,7 @@ function loop() {
     else if (!telling) {
       const moved = botStep(s, now());
       if (moved === 'plan') speakPlan(s);
-      if (moved === 'hunt') { hunted(); return; }
+      if (moved === 'hunt' || moved === 'call') { dayPower(moved); return; }
       if (moved === 'pardon' || G.tick(s, now())) entered();
       else if (moved) changed();
     }
@@ -229,7 +231,7 @@ function panel(s) {
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
-      ${s.shots.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} rzuca wyzwanie. Cel: ${nameOf(x.target)}. Nic się nie dzieje.</p>`).join('')}
+      ${s.shots.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} rzuca wyzwanie. Cel: ${nameOf(x.target)}. Nic się nie dzieje.</p>`).join('')}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${nameOf(s.dawn.victim)}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'vote': return `<h1>Kto ma odejść?</h1>${say || '<p>Zagłosuj na telefonie.</p>'}`;
@@ -244,7 +246,7 @@ function panel(s) {
     case 'dusk': {
       if (veiled) return '<h1>Wieś wstrzymuje oddech…</h1>';
       const d = s.dusk;
-      const head = d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
+      const head = d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
       return `<h1>${head}</h1>${say}`;
     }
     default: return '';

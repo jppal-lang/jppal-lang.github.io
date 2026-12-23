@@ -117,13 +117,14 @@ try {
   step('świt i wiadomość tylko dla Jasnowidzki');
 
   // wyzwanie Wiedźmaka: przycisk ma każdy, banda rzuca je na niby
-  await phones[farmer].click('#hunt-open'); await phones[farmer].getByText('To nie twoja walka').waitFor(); await phones[farmer].locator('#hunt [data-close]').click();
-  await phones[lover].click('#hunt-open'); await phones[lover].locator('#hunt .btn', { hasText: seer }).click();
+  await phones[farmer].click('#hunt-open'); await phones[farmer].getByText('Teraz nic tu nie zrobisz').waitFor(); await phones[farmer].locator('#hunt [data-close]').click();
+  await phones[lover].click('#hunt-open'); await phones[lover].locator('[data-aim]', { hasText: seer }).click();
   await shot('08-telefon-wyzwanie', phones[lover]);
   await phones[lover].locator('[data-hunt]').click();
   await tv.getByText(`${lover} rzuca wyzwanie`).waitFor(); await phones[seer].locator('#tale').getByText('Nic się nie dzieje').waitFor();
   assert.equal(await tv.evaluate(() => document.body.dataset.phase), 'day');
   await shot('08-wyzwanie');
+  assert.equal(await phones[lover].locator('[data-accuse]').count(), 0, 'Dziecko gra dopiero od 10 osób');
   step('wyzwanie Wiedźmaka na niby');
 
   for (const n of NAMES.slice(0, 5)) await phones[n].getByText('Głosujmy').click();
