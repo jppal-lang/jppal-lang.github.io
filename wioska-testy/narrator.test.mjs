@@ -16,7 +16,7 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
       if (s.phase === 'roles') {
         const n = s.players.length;
         assert.equal(line, null);
-        assert.equal(storyParts('intro', n).some((x) => x.includes('trzy maski')), n >= 7 && n !== 10);
+        assert.equal(storyParts('intro', n).some((x) => x.includes('trzy maski')), n >= 7 && n !== 10 && n !== 11);
         assert.equal(storyParts('intro', n).some((x) => x.startsWith('Nie przyszedł sam.')), n >= 7);
         assert.equal(storyParts('rules', n).at(-1).includes('więcej niż pozostałych'), n >= 7);
         for (const stage of ['intro', 'rules', 'outro']) for (const x of storyParts(stage, n)) assert.ok(x.length < 600 && !/undefined/.test(x), 'limit pośrednika');
