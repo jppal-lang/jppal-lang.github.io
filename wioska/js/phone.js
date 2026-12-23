@@ -1,5 +1,7 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
-import { ROLES, deck } from './roles.js';
+import { ROLES } from './roles.js';
+import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
+import { askAi } from './narrator.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
 import { $, esc, html, load, save, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
@@ -39,7 +41,10 @@ async function onMessage(m) {
     if (m.k !== tvPub) { shared = await sharedKey(me.identity, m.k); tvPub = m.k; }
     const turned = pub && (pub.phase !== m.s.phase || pub.round !== m.s.round);
     pub = m.s;
-    if (turned) { pending = null; if (navigator.vibrate) navigator.vibrate(pub.phase === 'night' ? [60, 80, 60] : 60); }
+    if (turned) {
+      pending = null;
+      if (['night', 'vote'].includes(m.s.phase)) sheet(null); // pora wybierać, nie czytać
+      if (navigator.vibrate) navigator.vibrate(pub.phase === 'night' ? [60, 80, 60] : 60); }
     if (pub.phase === 'lobby') { priv = null; seenInfo = 0; }
     if (mine()) wanted = false;
     else if (wanted && pub.phase === 'lobby') act({ a: 'join', name: me.name });
@@ -85,7 +90,7 @@ function render() {
   $('me').textContent = p?.name || 'Moja wioska';
   $('where').textContent = p && pub.paused ? 'pauza' : p && !p.alive ? 'na dzwonnicy' : '';
   $('card').hidden = !p || !priv || pub.phase === 'lobby';
-  $('help').hidden = !p;
+  $('tools').hidden = !p;
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -108,9 +113,60 @@ function render() {
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
   }
-  const n = pub.players.length;
-  if (n >= 5) html($('cast'), [...new Set(deck(n))].map((k) => `<dt class="${ROLES[k].side === 'czarty' ? 'band' : ''}">${ROLES[k].name}</dt><dd>${ROLES[k].desc}</dd>`).join(''));
 }
+
+// ——— Ściąga i czat z Bajarzem ———
+const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowiedzi są bez limitu
+const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
+
+function sheet(name) {
+  for (const s of ['guide', 'chat']) $(s).hidden = s !== name;
+  if (name === 'chat') renderTalk();
+}
+function renderGuide() {
+  const group = (side, title) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
+  html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, milczy, ale głosuje z dzwonnicy.</li></ol>
+    ${group('wioska', 'Strona wioski')}${group('czarty', 'Czarcia banda')}
+    <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
+}
+function renderTalk() {
+  const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
+  html($('log'), talk.map((x) => `<p class="${x.who === 'b' ? 'them' : 'mine'}">${esc(x.text)}</p>`).join('')
+    + `<div class="chips">${fresh.map((f) => `<button class="btn" type="button">${f.q}</button>`).join('')}</div>`);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+async function ask(question) {
+  talk.push({ who: 'g', text: question });
+  const hits = match(question);
+  const reply = { who: 'b', text: 'Bajarz drapie się po brodzie…' };
+  talk.push(reply);
+  renderTalk();
+  const key = 'wioska.pytania.v1' + slot;
+  const used = load(key)?.room === code.code ? load(key).n : 0;
+  const spare = hits[0]?.f.a || 'Tego nie wiem na pewno. Zajrzyj do ściągi albo zapytaj innymi słowami, na przykład o remis, dzwonnicę czy plotki.';
+  if (hits[0]?.n === 9) reply.text = hits[0].f.a; // pytanie z listy: gotowa odpowiedź, bez AI
+  else if (asksSecret(question)) reply.text = SECRET;
+  else if (used >= AI_LIMIT) reply.text = spare;
+  else {
+    save(key, { room: code.code, n: used + 1 });
+    try { reply.text = cleanAnswer(await askAi(chatPrompt(question, pub, priv, mine()?.alive))) || spare; } catch { reply.text = spare; }
+  }
+  renderTalk();
+}
+document.body.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.open) sheet(b.dataset.open);
+  else if ('close' in b.dataset) sheet(null);
+  else if (b.closest('.chips')) ask(b.textContent);
+});
+$('ask').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('question').value.trim();
+  $('question').value = '';
+  if (q) ask(q);
+});
+renderGuide();
 
 // ——— Zdarzenia ———
 $('view').addEventListener('submit', (e) => {

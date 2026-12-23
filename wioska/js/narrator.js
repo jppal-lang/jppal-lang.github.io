@@ -14,6 +14,20 @@ function workerUrl() {
   return WORKER;
 }
 
+/** Jedno krótkie zapytanie tekstowe do AI (bez głosu). */
+export async function askAi(data, ms = 8000) {
+  const url = workerUrl();
+  if (!url) throw new Error('AI niedostępne');
+  const res = await fetch(url + '/ai', {
+    method: 'POST', headers: { 'content-type': 'application/json', 'x-familiada-code': PIN_HASH },
+    body: JSON.stringify({ task: 'line', data }), signal: AbortSignal.timeout(ms),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const text = String((await res.json()).text || '').trim();
+  if (!text) throw new Error('pusty tekst');
+  return text;
+}
+
 export class Narrator {
   constructor() {
     this.mode = 'ai'; // 'ai' | 'device' | 'off'

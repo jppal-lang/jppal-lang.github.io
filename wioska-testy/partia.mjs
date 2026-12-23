@@ -124,7 +124,7 @@ try {
   await phase('sentence'); await next(); await tv.getByRole('heading', { name: 'To był Czort!' }).waitFor(); await next();
   await phase('end'); await tv.getByText('Wioska wygrywa').waitFor();
   await tv.waitForTimeout(2200); await shot('12-koniec');
-  await phones[seer].getByText('Wioska wygrywa').waitFor();
+  await phones[seer].locator('#view').getByText('Wioska wygrywa').waitFor();
   step('przeładowany telewizor, spokojna noc po przejęciu, wygrana wioski');
 
   // podsłuch przy stole: klucz z QR nie wystarcza, żeby poznać role

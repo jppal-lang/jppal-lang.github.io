@@ -158,9 +158,27 @@ body{transition:background .8s}
 .picks .btn{min-height:60px;overflow-wrap:anywhere}
 .picks .btn[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:#2b1a04}
 .picks .wide{grid-column:1/-1}
-.phone details{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
-.phone summary{font-weight:800;cursor:pointer;min-height:44px}
-.phone dt{margin-top:12px;font-weight:800;color:var(--lamp)}.phone dt.band{color:#ff8a72}
-.day dt.band,.dead dt.band{color:#ffd0c6}
-.phone dd{margin:0}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.sheet{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--ink);--deep:#142f37;--line:#3b5d63;--lamp:#ffc45c;--dim:#b4c4bf}
+.sheet>*{width:100%;max-width:560px;margin:0 auto}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+.sheet h2{font-size:2.2rem}
+.sheet .scroll{flex:1;overflow-y:auto;padding:16px 18px 28px;overscroll-behavior:contain}
+.sheet h3{margin:26px 0 10px;font:600 1.7rem/1.1 Grenze,serif;color:var(--lamp)}.sheet h3:first-child{margin-top:0}
+.sheet ol{padding-left:1.2em}
+.sheet article{padding:12px 0;border-top:1px solid var(--line)}
+.sheet h4{display:inline;font-size:1.2rem;font-weight:800}.sheet h4.band{color:#ff8a72}
+.sheet small{margin-left:8px;color:var(--dim);font-size:.95rem}
+.sheet .tip{margin-top:6px;color:var(--dim)}
+.sheet details{border-top:1px solid var(--line)}
+.sheet summary{padding:12px 0;font-weight:800;cursor:pointer}
+.sheet details p{padding-bottom:14px}
+#log{display:flex;flex-direction:column;gap:10px}
+#log p{max-width:88%;padding:10px 14px;border-radius:12px}
+#log .them{align-self:flex-start;background:var(--deep)}
+#log .mine{align-self:flex-end;background:var(--lamp);color:#2b1a04}
+.chips{display:grid;gap:8px;margin-top:auto;padding-top:14px}
+.chips .btn{min-height:46px;text-align:left;font-weight:500;padding:.4em .8em}
+#ask{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#ask input{flex:1;min-width:0;padding:.5em .7em;border:2px solid var(--line);border-radius:8px;background:var(--deep)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
