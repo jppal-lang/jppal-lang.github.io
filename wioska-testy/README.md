@@ -8,7 +8,7 @@ Gra towarzyska z ukrytymi rolami dla 3–15 osób: https://prografit.pl/wioska/.
 - **Telefon** (`wioska/gracz/`) dołącza kodem QR, pokazuje tajną kartę i wysyła wybory.
 - **Łączność:** publiczny broker MQTT. Wiadomości szyfruje klucz pokoju z kodu QR, a role dodatkowo osobny klucz każdego telefonu (ECDH).
 - **Bajarz:** teksty i głos z pośrednika `familiada-ai` (wspólne limity z Familiadą). Bez niego działają gotowe teksty i głos urządzenia. AI dostaje tylko jawne fakty.
-- **Postacie** (`js/roles.js`): 22, po 13 mieszkańców, 4 pechowców, 4 pomocników i Czort. Skład losuje się co grę, zawsze z Czortem i Jasnowidzką. Wioskowy głupek ma pole `mask`: na telefonie widzi cudzą kartę.
+- **Postacie** (`js/roles.js`): 23: 14 mieszkańców, 4 pechowców, 4 pomocników i Czort. Skład losuje się co grę, zawsze z Czortem i Jasnowidzką. Wioskowy głupek ma pole `mask`: na telefonie widzi cudzą kartę.
 - **Ściąga i czat** (`js/help.js`): postacie, porady i najczęstsze pytania. Gotowe pytania i pytania o cudze karty nie wołają AI. AI dostaje tylko kartę pytającego, najwyżej 12 pytań z telefonu na grę.
 - **Ochrona kredytów:** bez telefonów przez 90 s albo bez żadnych wyborów gra sama się zatrzymuje.
 - **Kod dostępu:** ten sam co w Familiadzie (TV i strona gracza bez kodu QR).

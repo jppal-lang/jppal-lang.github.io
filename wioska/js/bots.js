@@ -29,6 +29,7 @@ export function suspicion(s, id) {
       else if (joined) v += 0.5;
     }
     for (const c of s.said) if (c.about === p.id && c.id !== id) v += c.kind === 'siarka' ? 2 : c.kind === 'czysto' ? -1 : 0.2;
+    if (s.shots.some((x) => x.target === p.id)) v -= 0.4; // przeżyła wyzwanie Wiedźmaka
     if (s.dawn?.whisper === p.id) v += 0.4;
     if (friends.has(p.id)) v -= 20;
     score[p.id] = v;
@@ -94,6 +95,16 @@ export function ballot(s, id) {
   return target;
 }
 
+/** Kogo bot wyzwie dziś jako Wiedźmak (albo ktoś, kto go udaje); null = nikogo. */
+export function huntPick(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  if (!G.canHunt(s, me) || s.drunk === id) return null; // o drżącej ręce wie z własnej karty
+  const score = suspicion(s, id);
+  const target = worst(score);
+  if (G.inBand(me)) return mood(s, id, 'lowy') < 0.05 ? target : null;
+  return score[target] > 8 || living(s, id).length <= 5 ? target : null;
+}
+
 /** Kto i co powie w dzisiejszej naradzie: najwyżej 6 osób, co dzień od innej. */
 function plan(s) {
   const bots = s.players.filter((p) => p.bot); // z dzwonnicy też wolno rozmawiać
@@ -104,7 +115,7 @@ function plan(s) {
   return said;
 }
 
-/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'plan', true albo false. */
+/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'hunt', 'plan', true albo false. */
 export function step(s, now) {
   const bots = s.players.filter((p) => p.bot);
   const elapsed = (now - s.startedAt) / 1000;
@@ -116,6 +127,10 @@ export function step(s, now) {
     if (s.said.length < s.plan.length && elapsed > 8 + s.said.length * 7) {
       s.said.push(s.plan[s.said.length]);
       moved = true;
+    }
+    if (elapsed > 30) for (const p of bots) {
+      const target = huntPick(s, p.id);
+      if (target && G.hunt(s, p.id, target, now)) return 'hunt';
     }
   } else if (s.phase === 'vote') {
     const waiting = s.players.some((p) => !p.bot && !s.votes[p.id] && G.canVote(p));

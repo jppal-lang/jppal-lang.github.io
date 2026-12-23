@@ -26,6 +26,7 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
     d.forEach((r) => seen.add(r));
     assert.equal(new Set(d).size, d.includes('szwagier') ? n - 1 : n, 'bez powtórek poza Szwagrami');
     assert.ok(d.includes('jasnowidzka'));
+    assert.ok(!(d.includes('kowal') && d.includes('wiedzmak')), 'najwyżej jedna postać odporna na atak');
     assert.equal(d.length, n);
     assert.equal(d.filter((r) => r === 'czort').length, 1);
     assert.ok(d.filter((r) => ROLES[r].side === 'czarty').length < n / 2 - 0.5);
@@ -33,8 +34,8 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
   const all = Object.values(ROLES);
   const n = (f) => all.filter(f).length;
-  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [22, 13, 4, 5]);
-  assert.equal(seen.size, 22, 'każda postać kiedyś się trafia');
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [23, 14, 4, 5]);
+  assert.equal(seen.size, 23, 'każda postać kiedyś się trafia');
 });
 
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
@@ -86,6 +87,44 @@ test('równe siły: do 6 osób wygrywa banda, od 7 jest jeszcze jedno głosowani
   assert.equal(big.tally.condemned, 'p1', 'dzwonnica przeważa');
 });
 
+test('Wiedźmak: trafia tylko Czorta, raz w grze; banda i Głupek mają wyzwanie na niby', () => {
+  const day = (roles) => { const s = game(roles); while (s.phase !== 'day') G.advance(s, 0); return s; };
+  const CAST = ['czort', 'kochanka', 'wiedzmak', 'glupek', 'soltys', 'sasiadka', 'gospodarz', 'kowal'];
+  let s = day(CAST);
+  assert.equal(G.hunt(s, 'p4', 'p0', 0), false, 'zwykły mieszkaniec nie ma wyzwania');
+  s.players[3].mask = 'wiedzmak';
+  for (const id of ['p3', 'p1', 'p0']) {
+    assert.ok(G.privateView(s, id).canHunt);
+    assert.equal(G.hunt(s, id, id === 'p0' ? 'p1' : 'p0', 0), true);
+    assert.equal(s.phase, 'day'); assert.ok(s.players[0].alive && s.players[1].alive);
+  }
+  assert.equal(G.hunt(s, 'p3', 'p0', 0), false, 'tylko raz');
+  assert.equal(G.publicView(s, 0).shots.length, 3);
+  assert.equal(G.hunt(s, 'p2', 'p0', 0), true);
+  assert.deepEqual([s.phase, s.dusk.heir, s.players[1].role, s.winner], ['dusk', true, 'czort', null], 'moc przejmuje Kochanka, jak po wyroku');
+  s = day(['czort', 'kretacz', 'wiedzmak', 'glupek', 'soltys', 'sasiadka', 'gospodarz']);
+  G.hunt(s, 'p2', 'p0', 0); assert.equal(s.winner, 'wioska');
+  G.advance(s, 0); assert.equal(s.phase, 'end');
+  s = day(CAST); G.hunt(s, 'p2', 'p1', 0);
+  assert.equal(s.players[1].alive, true); assert.equal(G.hunt(s, 'p2', 'p0', 0), false);
+});
+
+test('Wiedźmak po bimbrze: ochrona nie działa, ale się nie zużywa, a bełt tego dnia chybia', () => {
+  const s = game(['czort', 'bimbrownik', 'wiedzmak', 'jasnowidzka', 'soltys', 'sasiadka', 'gospodarz', 'grabarz']);
+  const toDay = () => { do G.advance(s, 0); while (s.phase !== 'day'); };
+  G.pick(s, 'p1', 'p2'); toDay();
+  assert.match(last(s, 2), /ręka ci drży/); assert.equal(s.doorUsed, false);
+  const copy = structuredClone(s);
+  G.hunt(copy, 'p2', 'p0', 0);
+  assert.equal(copy.phase, 'day'); assert.ok(copy.players[0].alive); assert.equal(copy.players[2].hunted, true);
+  assert.deepEqual(Object.keys(G.publicView(copy, 0).shots[0]), ['by', 'target'], 'powód chybienia jest tajny');
+  toNight2(s); G.pick(s, 'p1', 'p3'); toDay();
+  G.hunt(s, 'p2', 'p0', 0); assert.equal(s.dusk?.czort, true, 'następnego dnia ręka już nie drży');
+  const n = game(['czort', 'bimbrownik', 'wiedzmak', 'jasnowidzka', 'soltys', 'sasiadka', 'gospodarz', 'grabarz']); toNight2(n);
+  G.pick(n, 'p1', 'p2'); G.pick(n, 'p0', 'p2'); G.advance(n, 0);
+  assert.equal(n.dawn.victim, 'p2');
+});
+
 test('Listonosz liczy nocnych gości', () => {
   const s = game(['czort', 'jasnowidzka', 'strazak', 'listonosz', 'gospodarz']); toNight2(s);
   G.pick(s, 'p0', 'p4'); G.pick(s, 'p1', 'p4'); G.pick(s, 'p2', 'p4'); G.pick(s, 'p4', 'p3'); G.pick(s, 'p3', 'p4');
@@ -99,10 +138,10 @@ test('Grabarz poznaje kartę osoby zgaszonej w nocy', () => {
   assert.match(last(s, 1), /Gracz4: .*Sołtys/);
 });
 
-test('drzwi Kowala wytrzymują raz', () => {
-  const s = game(['czort', 'kowal', 'sklepowa', 'gospodarz', 'soltys', 'grabarz']); toNight2(s);
+for (const [role, sign] of [['kowal', /klamkę/], ['wiedzmak', /przegonić/]]) test(`${ROLES[role].name} przeżywa pierwszy atak, drugiego już nie`, () => {
+  const s = game(['czort', role, 'sklepowa', 'gospodarz', 'soltys', 'grabarz']); toNight2(s);
   G.pick(s, 'p0', 'p1'); G.advance(s, 0);
-  assert.equal(s.dawn.victim, null); assert.match(last(s, 1), /klamkę/);
+  assert.equal(s.dawn.victim, null); assert.match(last(s, 1), sign);
   while (s.phase !== 'night') G.advance(s, 0);
   G.pick(s, 'p0', 'p1'); G.advance(s, 0);
   assert.equal(s.dawn.victim, 'p1');

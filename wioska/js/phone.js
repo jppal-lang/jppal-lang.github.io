@@ -34,7 +34,7 @@ function choose(a, target) {
   act(pending);
   render();
 }
-const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, pardon: pub.phase !== 'sentence' })[p.a];
+const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, hunt: !!priv?.hunted, pardon: pub.phase !== 'sentence' })[p.a];
 
 async function onMessage(m) {
   if (m.t === 'pub') {
@@ -105,6 +105,8 @@ function render() {
   $('tools').hidden = !p;
   $('plot-open').hidden = !p || !priv || !plotting();
   if ($('plot-open').hidden) $('plot').hidden = true;
+  $('hunt-open').hidden = !p?.alive || !priv || pub.phase !== 'day';
+  if ($('hunt-open').hidden) { $('hunt').hidden = true; aim = ''; }
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -127,6 +129,7 @@ function render() {
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
     if (plotting()) renderPlot();
+    if (pub.phase === 'day') renderHunt();
   }
 }
 
@@ -135,13 +138,13 @@ const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowied
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
 function sheet(name) {
-  for (const s of ['guide', 'chat', 'plot']) $(s).hidden = s !== name;
+  for (const s of ['guide', 'chat', 'plot', 'hunt']) $(s).hidden = s !== name;
   if (name === 'chat') renderTalk();
 }
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
-    <p>W wiosce mogą się pojawić 22 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+    <p>W wiosce mogą się pojawić 23 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
@@ -157,6 +160,15 @@ function renderPlot() {
     html($('plot-body'), `<h3>Trzy maski</h3><p>Tych postaci na pewno nie ma dziś w grze. Wybierz, kto za kogo będzie się podawać. Pomocnicy zobaczą swoje maski, gdy naciśniesz „Wiem, kim jestem”.</p>
       ${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p><div class="picks">${wearers.map((w) => `<button class="btn" data-mask="${m.i}" data-to="${w.id}" aria-pressed="${w.id === m.to}"${priv.ready ? ' disabled' : ''}>${esc(w.name)}</button>`).join('')}</div></article>`).join('')}`);
   }
+}
+let aim = '';
+/** Jak Tajna narada: przycisk ma każdy, żeby Wiedźmak nie zdradzał się samym telefonem. */
+function renderHunt() {
+  const sent = priv.hunted || pending?.a === 'hunt';
+  html($('hunt-body'), sent ? '<h3>Wyzwanie rzucone</h3><p>Następnego w tej grze już nie będzie.</p>'
+    : !priv.canHunt ? '<h3>To nie twoja walka</h3><p>Raz w grze Wiedźmak może tu wyzwać Czorta. Ty możesz tylko popatrzeć dla niepoznaki. Pamiętaj, że Wiedźmaka może też ktoś udawać.</p>'
+    : `<h3>Kogo wyzywasz?</h3><p>${ROLES[priv.role].side === 'czarty' ? 'To wyzwanie na niby: nic się nie stanie, ale wioska zobaczy, że Wiedźmakiem jesteś niby ty.' : 'Jeśli to Czort, odpadnie od razu. Jeśli nie, nic się nie stanie.'} Zobaczą to wszyscy, a wyzwanie masz tylko jedno.</p>
+      <div class="picks">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-aim="${x.id}" aria-pressed="${x.id === aim}">${esc(x.name)}</button>`).join('')}${aim ? `<button class="btn main wide" data-hunt>Rzucam wyzwanie: ${nameOf(aim)}</button>` : ''}</div>`);
 }
 function renderTalk() {
   const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
@@ -187,6 +199,8 @@ document.body.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.open) sheet(b.dataset.open);
   else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
+  else if (b.dataset.aim) { aim = b.dataset.aim; renderHunt(); }
+  else if ('hunt' in b.dataset) { choose('hunt', aim); sheet(null); }
   else if ('close' in b.dataset) sheet(null);
   else if (b.closest('.chips')) ask(b.textContent);
 });

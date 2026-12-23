@@ -63,6 +63,10 @@ export const ROLES = {
     desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
     ask: 'Pod czyim oknem zagrasz?',
   },
+  wiedzmak: {
+    name: 'Wiedźmak', side: 'wioska', out: false,
+    desc: 'Znasz wszystkie zmory, utopce i czorty w okolicy. Raz w grze, w dzień, wyzywasz jedną osobę na oczach całej wsi. Jeśli to Czort, odpada od razu. Jeśli nie, nic się nie dzieje, a okazja przepada. Przeżyjesz też pierwszy nocny atak Czorta.',
+  },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
     desc: 'Jesteś po stronie wioski, ale o tym nie wiesz: telefon pokazuje ci kartę kogoś innego. Ta moc nie działa, a wiadomości na karcie są zmyślone. Prawda wychodzi na jaw po grze.',
@@ -139,7 +143,7 @@ export const POOL = {
 };
 
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak'];
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
@@ -160,11 +164,15 @@ function shuffled(list, rnd) {
   return a;
 }
 
+/** Obie postacie przeżywają pierwszy atak, więc w jednej grze jest najwyżej jedna z nich. */
+export const TOUGH = ['kowal', 'wiedzmak'];
+
 /** Skład postaci dla n graczy (5–15), za każdym razem inny. Liczby bandy i pechowców są stałe. */
 export function deck(n, rnd = Math.random) {
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Liczba graczy: 5–15.');
   const cards = ['czort', ...shuffled(POOL.helpers, rnd).slice(0, bandSize(n) - 1), 'jasnowidzka', ...shuffled(POOL.unlucky, rnd).slice(0, unluckySize(n))];
   for (const k of shuffled(POOL.village, rnd)) {
+    if (TOUGH.includes(k) && cards.some((c) => TOUGH.includes(c))) continue;
     const free = n - cards.length;
     if (k === 'szwagier') { if (free >= 2) cards.push(k, k); } // Szwagrowie pojawiają się tylko parą
     else if (free) cards.push(k);
