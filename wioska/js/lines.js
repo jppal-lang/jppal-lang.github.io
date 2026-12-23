@@ -73,6 +73,8 @@ export const DARK_TALES = {
     'Wioskowy głupek usłyszał, że nocą nie wolno wychodzić. Wyszedł sprawdzić, dlaczego.'],
 };
 
+export const BREATH = 'Dzwon na wieży uderzył sam, choć nikt nie ciągnął za sznur. Ktoś, kto już odszedł, zaczerpnął jeszcze jeden oddech. Jedna osoba z dzwonnicy, której głos był chybiony, może zagłosować jeszcze raz.';
+
 /** Kwestia na wejście w fazę: { text, situation? } Z `situation` tekst układa AI. */
 export function lineFor(v) {
   const n = v.round;
@@ -92,6 +94,11 @@ export function lineFor(v) {
         : { text: `Pieje kogut i wszystkie okna świecą. Tej nocy nikt nie odpadł.${w}`, situation: `Poranek dnia ${n}. Tej nocy nikt nie odpadł, wszystkie domy świecą.${wF} Ogłoś to wiosce i zachęć do narady, bo Czort wciąż tu jest.` };
     }
     case 'vote': return { text: any(VOTE, n - 1) };
+    case 'day': {
+      if (!v.breath) return null;
+      const parts = [BREATH, `Serce, które stanęło, uderzyło jeszcze raz. ${name(v, v.breath)} ma ostatnie tchnienie i jeszcze jeden głos.`];
+      return { text: parts.join(' '), parts };
+    }
     case 'shot': return { text: `Cisza! ${name(v, v.hired)} mówi, że jest Wiedźmakiem. Wieś sypie grosz do czapki i wynajmuje. Jest jeden srebrny bełt i jeden strzał. Celuj dobrze, bo potem czeka dzwonnica.` };
     case 'sentence': {
       const c = name(v, v.tally.condemned);

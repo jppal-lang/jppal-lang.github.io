@@ -536,3 +536,29 @@ test('Czarnonoc: tylko przy przewadze wioski, udanym ataku, od trzeciej nocy i o
   }
   assert.ok(on > 120 && on < 220, `losuje się przy części gier (${on} z 240)`);
 });
+
+test('Ostatnie tchnienie: po Czarnonocy, raz, tylko dla osoby z dzwonnicy z chybionym głosem', () => {
+  const s = darkGame([1, 4]);
+  const [ghost, hitter, saver] = [s.players[1], s.players[4], s.players[6]];
+  const toDay = () => { while (s.phase !== 'day') G.advance(s, 0); };
+  attack(s, 6); // odpadają p6 i Grabarz p9
+  assert.equal(s.dawn.second, 'p9');
+  toDay(); assert.equal(G.publicView(s, 0).breath, null, 'nikt jeszcze nie głosował z dzwonnicy');
+  G.advance(s, 0);
+  G.vote(s, 'p1', 'p7'); G.vote(s, 'p4', 'p8'); G.vote(s, 'p6', G.NONE); G.vote(s, 'p3', 'p8'); G.vote(s, 'p5', 'p8');
+  G.advance(s, 0); assert.equal(s.tally.condemned, 'p8');
+  assert.deepEqual([ghost, hitter, saver].map((p) => [p.spent, p.missed]), [[true, true], [true, false], [false, false]]);
+  G.advance(s, 0); toDay();
+  assert.equal(G.publicView(s, 0).breath, 'p1', 'jedyny chybiony głos');
+  assert.deepEqual([G.canVote(ghost), G.canVote(hitter)], [true, false]);
+  G.advance(s, 0); assert.equal(G.vote(s, 'p1', 'p5'), true); G.advance(s, 0);
+  assert.equal(ghost.spent, true); G.advance(s, 0);
+  if (!s.winner) { toDay(); assert.equal(G.publicView(s, 0).breath, null); assert.equal(ghost.spent, true, 'drugi raz już nie'); }
+});
+
+test('Ostatnie tchnienie: bez Czarnonocy nie przychodzi', () => {
+  const s = darkGame([1, 4]); s.dark = false;
+  attack(s, 6); while (s.phase !== 'vote') G.advance(s, 0);
+  G.vote(s, 'p1', 'p7'); while (s.phase !== 'day') G.advance(s, 0);
+  assert.equal(G.publicView(s, 0).breath, null); assert.equal(s.players[1].spent, true);
+});

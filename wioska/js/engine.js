@@ -12,7 +12,7 @@ export const DARK = { from: 10, first: 3, lead: 2, chance: 0.7,
   jobs: ['gajowy', 'strazak', 'muzykant', 'listonosz', 'grabarz', 'kominiarz', 'zegarmistrz', 'glupek'] };
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, darkOn: true, dark: false,
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, darkOn: true, dark: false, breath: null,
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -91,7 +91,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   if (!canStart(s)) return false;
   for (let i = botsNeeded(s), k = 0; k < i; k++) s.players.push({ id: 'bot' + k, name: BOTS[k][0], bot: true, role: null, alive: true, info: [] });
   if (cards?.length !== s.players.length) cards = deck(s.players.length, rnd);
-  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.called = false; p.clocked = false; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
+  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.missed = false; p.called = false; p.clocked = false; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
   Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], seed: Math.floor(rnd() * 2 ** 31) });
   s.masks = [];
   s.story = null;
@@ -100,6 +100,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   s.calls = [];
   s.skipNight = false;
   s.dark = s.darkOn && s.players.length >= DARK.from && rnd() < DARK.chance;
+  s.breath = null;
   s.drunk = null;
   if (hasMasks(s.players.length)) {
     // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
@@ -423,6 +424,7 @@ function resolveNight(s, now) {
   else s.log.push(`Noc ${s.round}: spokojna.`);
   if (second) {
     s.dark = false;
+    s.breath = { who: null, round: 0 }; // Czarnonoc przyszła, więc ktoś może dostać Ostatnie tchnienie
     kill(s, second, 'czarnonoc');
     s.log.push(`Noc ${s.round}: Czarnonoc zabrała jeszcze jedną osobę: ${second.name} (${ROLES[second.role].name}).`);
   }
@@ -448,8 +450,22 @@ function resolveVote(s, now) {
   const top = leader(counts);
   const condemned = top && top.id !== NONE && top.n >= 2 ? top.id : null;
   const topPerson = leader(Object.fromEntries(Object.entries(counts).filter(([k]) => k !== NONE)))?.id || null;
+  for (const p of dead(s)) if (votes[p.id]) p.missed = votes[p.id] !== condemned;
   s.tally = { votes, counts, condemned, top: topPerson };
   enter(s, 'sentence', condemned ? TIMES.sentence : TIMES.sentenceNone, now);
+}
+
+/**
+ * Ostatnie tchnienie: raz w grze, po Czarnonocy, Bajarz oddaje głos jednej osobie z dzwonnicy, której głos był chybiony.
+ * Chybiony, czyli wskazana osoba nie została tego dnia skazana. Jej strona się nie liczy, bo zdradzałoby to kartę.
+ */
+function lastBreath(s) {
+  if (!s.breath || s.breath.who) return;
+  const [lucky] = draw(s, dead(s).filter((p) => p.spent && p.missed), 1, 'tchnienie');
+  if (!lucky) return; // jeszcze nikt, może jutro
+  lucky.spent = false;
+  s.breath = { who: lucky.id, round: s.round };
+  s.log.push(`Dzień ${s.round}: Ostatnie tchnienie i jeszcze jeden głos ma ${lucky.name}.`);
 }
 
 function resolveSentence(s, now) {
@@ -493,7 +509,7 @@ export function advance(s, now) {
       nextNight(s, now);
       break;
     case 'night': resolveNight(s, now); break;
-    case 'dawn': s.said = []; s.plan = null; s.slips = {}; if (s.winner) enter(s, 'end', 0, now); else enter(s, 'day', s.dayLen, now); break;
+    case 'dawn': s.said = []; s.plan = null; s.slips = {}; if (s.winner) enter(s, 'end', 0, now); else { lastBreath(s); enter(s, 'day', s.dayLen, now); } break;
     case 'day': s.votes = {}; enter(s, 'vote', TIMES.vote, now); break;
     case 'shot': resolveShot(s, null, now); break;
     case 'vote': resolveVote(s, now); break;
@@ -561,6 +577,7 @@ export function publicView(s, now) {
     slips: s.phase === 'day' ? s.slips : {},
     slipsNeeded: s.phase === 'day' ? marksNeeded(s) : 0,
     calls: s.phase === 'day' ? s.calls.filter((x) => x.round === s.round).map(({ by, list }) => ({ by, list })) : [],
+    breath: s.phase === 'day' && s.breath?.round === s.round ? s.breath.who : null,
     hired: s.phase === 'shot' ? s.hired : null,
     dawn: s.phase === 'dawn' || s.phase === 'day' ? s.dawn : null,
     tally: ['sentence', 'dusk'].includes(s.phase) ? s.tally : null,
