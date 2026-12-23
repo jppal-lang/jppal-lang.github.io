@@ -6,7 +6,7 @@ import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, u
 import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
-import { lineFor } from './lines.js';
+import { lineFor, storyParts } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
@@ -98,6 +98,7 @@ function entered() {
   if (phase === 'night') bell(1, 131);
   if (phase === 'dawn') bell(1, 262);
   if (phase === 'vote' || phase === 'end') { bell(3); ring(); }
+  if (phase === 'roles') { veiled = false; tellStory('intro'); return; }
   const line = lineFor(G.publicView(s, now()));
   veiled = !!line && ['dawn', 'dusk', 'end'].includes(phase);
   busyUntil = line ? now() + HOLD_MS : 0;
@@ -105,10 +106,8 @@ function entered() {
   if (!line) { narrator.stop(); return; }
   const mine = `${phase}${s.round}`;
   const current = () => game?.state === s && mine === `${s.phase}${s.round}`;
-  const speak = line.parts ? (show) => narrator.tellParts(line.parts, show) : (show) => narrator.tell(line, show);
-  speak((text) => {
+  narrator.tell(line, (text) => {
     if (!current()) return;
-    busyUntil = now() + HOLD_MS + 10000;
     spoken = text;
     veiled = false;
     changed();
@@ -118,6 +117,40 @@ function entered() {
     busyUntil = now() + 2500;
     changed();
   });
+}
+/**
+ * Początek gry: 'intro' → 'choice' (gra czy zasady) → ewentualnie 'rules' → 'outro'.
+ * Dopóki s.story nie jest puste, zegar oglądania kart nie biegnie.
+ */
+let storyNo = 0;
+function tellStory(stage) {
+  const s = game.state;
+  const no = ++storyNo;
+  narrator.stop();
+  s.story = stage === 'outro' ? null : stage;
+  if (stage === 'choice') G.setClock(s, G.TIMES.choice, now()); // bez wyboru gra ruszy sama
+  if (stage === 'outro') G.setClock(s, G.TIMES.roles, now());
+  spoken = stage === 'choice' ? 'Bajarz pyta, czy znacie zasady. Wybierzcie na jego ekranie.' : '';
+  busyUntil = stage === 'outro' ? now() + HOLD_MS : 0;
+  changed();
+  if (stage === 'choice') return;
+  const current = () => game?.state === s && s.phase === 'roles' && no === storyNo;
+  narrator.tellParts(storyParts(stage, s.players.length), (text) => {
+    if (!current()) return;
+    spoken = text;
+    changed();
+  }).catch(() => {}).then(() => {
+    if (!current()) return;
+    if (stage === 'outro') { busyUntil = now() + 2500; changed(); }
+    else tellStory(stage === 'intro' || s.pausedLeft != null ? 'choice' : 'outro'); // przerwane zasady można włączyć jeszcze raz
+  });
+}
+function choose(stage) {
+  const s = game.state;
+  if (s.pausedLeft != null) G.pause(s, now());
+  lastHeard = now();
+  quietReason = '';
+  tellStory(stage);
 }
 function ring() {
   $('scene').classList.remove('ringing');
@@ -138,6 +171,7 @@ function loop() {
     const telling = ['roles', 'dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
     if (now() - lastHeard > SILENCE_MS) autoPause('Telefony milczą, więc gra czeka. Kliknij „Wznów”, gdy wrócicie.');
     else if (untouched && now() >= s.deadline) autoPause('Nikt nic nie wybrał, więc gra czeka. Kliknij „Wznów”.');
+    else if (s.story) { if (s.story === 'choice' && now() >= s.deadline) tellStory('outro'); }
     else if (!telling) {
       const moved = botStep(s, now());
       if (moved === 'plan') speakPlan(s);
@@ -171,19 +205,21 @@ function panel(s) {
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <p class="small">Nocą każdy wybiera coś po cichu na telefonie. W dzień szukacie Czorta i głosujecie. Kto odpadnie, milczy, ale dalej głosuje z dzwonnicy.</p></div></div>`;
-    case 'roles': return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
+      <p class="small">Nocą każdy wybiera coś po cichu na telefonie. W dzień szukacie Czorta i głosujecie. Kto odpadnie, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</p></div></div>`;
+    case 'roles':
+      if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
+      if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
+      return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
-      <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}.</p>
+      <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${nameOf(s.dawn.victim)}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'vote': return `<h1>Kto ma odejść?</h1>${say || '<p>Zagłosuj na telefonie.</p>'}`;
     case 'sentence': {
-      const { votes, bell: tower, condemned } = s.tally;
+      const { votes, condemned } = s.tally;
       const on = {};
-      for (const [v, t] of Object.entries(votes)) (on[t] ||= []).push(nameOf(v));
-      if (tower) (on[tower] ||= []).push('dzwonnica');
+      for (const [v, t] of Object.entries(votes)) (on[t] ||= []).push(nameOf(v) + (s.players.find((p) => p.id === v).alive ? '' : ' (z dzwonnicy)'));
       const rows = Object.entries(on).sort((a, b) => b[1].length - a[1].length)
         .map(([t, from]) => `<li><b>${t === G.NONE ? 'Nikt' : nameOf(t)}</b>: ${from.join(', ')}</li>`);
       return `<h1>${condemned ? `Wioska wskazuje: ${nameOf(condemned)}` : 'Nikt nie odchodzi'}</h1>${list(rows)}`;
@@ -214,6 +250,7 @@ function note(s) {
   }
   if (s.phase === 'roles') return `Karty obejrzane: ${v[0]} z ${v[1]}`;
   if (s.phase === 'night') return `Wybrało: ${v[0]} z ${v[1]}`;
+  if (s.phase === 'dawn' && v) return `Przeczytane karty: ${v[0]} z ${v[1]}`;
   if (s.phase === 'day' && v) return `Gotowi do głosowania: ${v[0]}, wystarczy ${v[1]}`;
   if (s.phase === 'vote') return `Głosy: ${v[0]} z ${v[1]}`;
   return '';
@@ -254,12 +291,13 @@ function render() {
   $('pause').textContent = s.pausedLeft != null ? 'Wznów' : 'Pauza';
   $('stop').hidden = s.phase === 'lobby';
   $('stop').textContent = stopArmed ? 'Na pewno zakończyć?' : 'Zakończ grę';
-  $('next').textContent = s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? 'Jeszcze raz' : 'Dalej';
+  $('next').hidden = s.story === 'choice';
+  $('next').textContent = s.story ? 'Pomiń' : s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? 'Jeszcze raz' : 'Dalej';
   $('next').disabled = s.phase === 'lobby' && !G.canStart(s);
 }
 function drawTimer() {
   const { left, paused } = G.publicView(game.state, now());
-  const show = left != null && ['roles', 'night', 'day', 'vote'].includes(game.state.phase);
+  const show = left != null && (!game.state.story || game.state.story === 'choice') && ['roles', 'night', 'day', 'vote'].includes(game.state.phase);
   const sec = Math.ceil((left || 0) / 1000);
   $('timer').textContent = show ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
   $('timer').classList.toggle('soon', show && !paused && sec <= 10);
@@ -282,6 +320,8 @@ function showPrivate(on) {
 $('mine').addEventListener('click', () => { game.hostPlays = true; changed(); showPrivate(true); });
 $('table').addEventListener('click', () => showPrivate(false));
 $('panel').addEventListener('click', async (e) => {
+  if (e.target.id === 'go') choose('outro');
+  if (e.target.id === 'rules') choose('rules');
   if (e.target.id !== 'share') return;
   try {
     if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
@@ -303,6 +343,7 @@ function toLobby() {
 $('next').addEventListener('click', () => {
   const s = game.state;
   if (s.phase === 'end') { toLobby(); return; }
+  if (s.story) { choose(s.story === 'intro' ? 'choice' : 'outro'); return; }
   if (s.phase === 'lobby') { if (!G.start(s, now(), Math.random, testCards())) return; }
   else { if (s.pausedLeft != null) G.pause(s, now()); G.advance(s, now()); }
   lastHeard = now();
@@ -355,6 +396,7 @@ async function open(saved) {
   if (saved && !['lobby', 'end'].includes(game.state.phase)) {
     if (game.state.pausedLeft == null) G.pause(game.state, now());
     game.state.pausedLeft = Math.max(game.state.pausedLeft, 30000);
+    if (game.state.story) { game.state.story = 'choice'; G.setClock(game.state, G.TIMES.choice, now()); }
     quietReason = 'Gra odtworzona. Kliknij „Wznów”, gdy wszyscy będą gotowi.';
   }
   $('title').hidden = true;

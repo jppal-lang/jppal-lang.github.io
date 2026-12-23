@@ -62,6 +62,10 @@ const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
 const maskList = () => priv.masks.map((m) => `<p>${m.to === id ? 'Udawaj' : nameOf(m.to)}: <b>${ROLES[m.role].name}</b></p>`).join('');
 const buttons = (a, ids, current, extra = '') => `<div class="picks">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
 
+const spare = (p) => (p.spent ? 'Twój głos z dzwonnicy już padł.' : 'Masz jeszcze jeden głos do końca gry.');
+/** W dzień kart nie da się otworzyć. */
+const cardShut = () => !['roles', 'night', 'dawn', 'end'].includes(pub.phase);
+
 function screen() {
   const p = mine();
   const picked = pending?.target ?? (pub.phase === 'vote' ? priv?.vote : priv?.pick);
@@ -71,17 +75,20 @@ function screen() {
     case 'lobby': return ['<h1>Mieszkasz w wiosce</h1><p>Twój dom już stoi na telewizorze. Czekamy na resztę sąsiadów.</p>', '<button class="btn" data-a="leave">Zmień imię albo wyjdź</button>'];
     case 'roles': return ['<h1>Oto twoja karta</h1><p>Zasłoń telefon przed sąsiadami.' + (plotting() ? ' Potem zajrzyj do Tajnej narady. Robi to każdy, żeby nikt się nie zdradził.' : '') + '</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
     case 'night':
-      if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś, ale nikomu nic nie mów. Rano znowu głosujesz.</p>', ''];
+      if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
       return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked) + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
-    case 'dawn': return [`<h1>${pub.dawn.victim === id ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? 'Idziesz na dzwonnicę. Nie zdradzaj swojej karty, ale głosuj dalej.' : 'Zajrzyj do swojej karty, może coś już wiesz.'}</p>`, ''];
-    case 'day': return away ? ['<h1>Narada</h1><p>Słuchaj, ale milcz jak dzwon. Zaraz zagłosujesz.</p>', '']
-      : ['<h1>Narada</h1><p>Rozmawiajcie. Zajrzyj też do swojej karty, może coś już wiesz.</p>', ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
-    case 'vote': return [`<h1>Kto ma odejść?</h1><p>${away ? 'Dzwonnica ma jeden wspólny głos. Decyduje większość z was.' : 'Po głosowaniu wszyscy zobaczą, kto na kogo głosował.'}</p>`,
-      buttons('vote', pub.players.filter((x) => x.alive && x.id !== id).map((x) => x.id), picked, `<button class="btn wide" data-a="vote" data-t="none" aria-pressed="${picked === 'none'}">Nikt</button>`)];
+    case 'dawn': return [`<h1>${pub.dawn.victim === id ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
+      away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
+    case 'day': return away ? ['<h1>Narada</h1><p>Możesz rozmawiać i podpowiadać, komu chcesz. ' + spare(p) + '</p>', '']
+      : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>', ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
+    case 'vote':
+      if (away && p.spent) return ['<h1>Głosowanie</h1><p>Twój jedyny głos z dzwonnicy już padł. Możesz jeszcze przekonywać innych.</p>', ''];
+      return [`<h1>Kto ma odejść?</h1><p>${away ? 'To twój jedyny głos do końca gry. Możesz go oddać teraz albo zachować.' : 'Po głosowaniu wszyscy zobaczą, kto na kogo głosował.'}</p>`,
+      buttons('vote', pub.players.filter((x) => x.alive && x.id !== id).map((x) => x.id), picked, `<button class="btn wide" data-a="vote" data-t="none" aria-pressed="${picked === 'none'}">${away ? 'Zachowuję głos' : 'Nikt'}</button>`)];
     case 'sentence': return [`<h1>${pub.tally.condemned ? (pub.tally.condemned === id ? 'Wioska wskazuje ciebie' : `Wioska wskazuje: ${nameOf(pub.tally.condemned)}`) : 'Nikt nie odchodzi'}</h1>`,
       priv?.canPardon ? '<p>Tylko ty możesz to zatrzymać. Wszyscy dowiedzą się, kim jesteś.</p><button class="btn main" data-a="pardon">Ułaskawiam</button>' : ''];
-    case 'dusk': return [`<h1>${pub.dusk.pardonedBy ? 'Ułaskawienie!' : pub.dusk.who === id ? 'Odchodzisz na dzwonnicę' : 'Zmierzch'}</h1><p>${pub.dusk.who === id && !pub.dusk.pardonedBy ? 'Nie zdradzaj swojej karty, ale głosuj dalej.' : 'Patrz na telewizor.'}</p>`, ''];
+    case 'dusk': return [`<h1>${pub.dusk.pardonedBy ? 'Ułaskawienie!' : pub.dusk.who === id ? 'Odchodzisz na dzwonnicę' : 'Zmierzch'}</h1><p>${pub.dusk.who === id && !pub.dusk.pardonedBy ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Patrz na telewizor.'}</p>`, ''];
     default: return [`<h1>${pub.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><p>Wszystkie karty są na telewizorze.</p>`, ''];
   }
 }
@@ -93,7 +100,8 @@ function render() {
   document.body.className = !p || ['lobby', 'roles', 'end'].includes(pub.phase) ? '' : !p.alive ? 'dead' : pub.phase === 'night' ? '' : 'day';
   $('me').textContent = p?.name || 'Moja wioska';
   $('where').textContent = p && pub.paused ? 'pauza' : p && !p.alive ? 'na dzwonnicy' : '';
-  $('card').hidden = !p || !priv || pub.phase === 'lobby';
+  $('card').hidden = !p || !priv || pub.phase === 'lobby' || cardShut();
+  if ($('card').hidden) $('card').classList.remove('open');
   $('tools').hidden = !p;
   $('plot-open').hidden = !p || !priv || !plotting();
   if ($('plot-open').hidden) $('plot').hidden = true;
@@ -132,7 +140,7 @@ function sheet(name) {
 }
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
-  html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, milczy, ale głosuje z dzwonnicy.</li></ol>
+  html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
     <p>W wiosce mogą się pojawić 22 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);

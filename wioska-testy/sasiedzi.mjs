@@ -21,6 +21,7 @@ try {
   await tv.click('#less'); await tv.getByText('Gramy na 9 osób').waitFor();
   await shot('13-poczekalnia-boty');
   await tv.click('#next'); await phase('roles');
+  await tv.click('#go');
   for (const n of NAMES) await phones[n].locator('#actions [data-a=ready]').click();
   await phase('night');
   for (const n of NAMES) await phones[n].locator('.picks .btn').first().click();

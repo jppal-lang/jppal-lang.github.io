@@ -31,6 +31,8 @@ try {
   step('telefon jako Bajarz, właściciel gra na tym samym telefonie');
 
   await host.click('#next'); await phase('roles');
+  await host.click('#next'); await host.locator('#go').waitFor(); await fits(host); await shot('21-wybor');
+  await host.reload(); await host.click('#resume'); await host.locator('#go').click(); // przerwany wstęp wraca do wyboru i wznawia grę
   assert.equal(await host.locator('#private').isVisible(), false, 'nowa faza chowa prywatny widok');
   assert.ok(!/Jasnowidzka|Gospodarz|Kochanka|Strażak/.test(await host.locator('#stage').innerText()));
   await host.click('#mine'); await mine.locator('#actions [data-a=ready]').click();

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
 import { ROLES } from '../wioska/js/roles.js';
-import { lineFor, stripTags } from '../wioska/js/lines.js';
+import { lineFor, storyParts, stripTags } from '../wioska/js/lines.js';
 
 test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed końcem', () => {
   for (let seed = 1; seed <= 60; seed++) {
@@ -14,9 +14,11 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
     while (true) {
       const line = lineFor(G.publicView(s, 0));
       if (s.phase === 'roles') {
-        assert.equal(line.parts.length, s.players.length >= 7 ? 6 : 5);
-        assert.equal(line.parts.some((x) => x.includes('trzy maski')), s.players.length >= 7);
-        assert.ok(line.parts.every((x) => x.length < 600), 'limit pośrednika');
+        const n = s.players.length;
+        assert.equal(line, null);
+        assert.equal(storyParts('intro', n).some((x) => x.includes('trzy maski')), n >= 7);
+        assert.equal(storyParts('rules', n).at(-1).includes('więcej niż pozostałych'), n >= 7);
+        for (const stage of ['intro', 'rules', 'outro']) for (const x of storyParts(stage, n)) assert.ok(x.length < 600 && !/undefined/.test(x), 'limit pośrednika');
       } else if (s.phase !== 'day') {
         assert.ok(line.text && !/undefined|null|: \.|  /.test(line.text + (line.situation || '')), `${s.phase}: ${line.text}`);
         assert.ok(line.text.length < 600 && (line.situation || '').length <= 600, 'limit pośrednika');
