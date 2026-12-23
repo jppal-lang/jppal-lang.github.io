@@ -7,7 +7,7 @@ const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imu
 
 /** Gra z ustalonymi rolami; identyfikator gracza = 'p0', 'p1'… */
 function game(roles) {
-  const s = G.newState();
+  const s = G.newState(); s.size = 5;
   roles.forEach((_, i) => G.join(s, 'p' + i, 'Gracz' + i));
   G.start(s, 0);
   s.players.forEach((p, i) => { p.role = p.first = roles[i]; });
@@ -28,11 +28,12 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
 });
 
-test('poczekalnia: minimum 5 osób, powtórzone imiona, wyjście', () => {
-  const s = G.newState();
-  for (let i = 0; i < 4; i++) G.join(s, 'a' + i, 'Kuba');
-  assert.equal(new Set(s.players.map((p) => p.name)).size, 4);
+test('poczekalnia: minimum 3 osoby, powtórzone imiona, wyjście', () => {
+  const s = G.newState(); s.size = 5;
+  G.join(s, 'a0', 'Kuba'); G.join(s, 'a1', 'kuba');
   assert.equal(G.start(s, 0), false);
+  for (let i = 2; i < 4; i++) G.join(s, 'a' + i, 'Kuba');
+  assert.equal(new Set(s.players.map((p) => p.name)).size, 4);
   G.join(s, 'x', 'Halina'); G.leave(s, 'a0');
   assert.equal(s.players.length, 4);
   assert.equal(G.join(s, 'y', '   '), false);
@@ -157,7 +158,7 @@ test('2200 losowych partii zawsze się kończy; obie strony wygrywają', () => {
   for (let seed = 0; seed < 2200; seed++) {
     const rnd = mulberry(seed);
     const n = 5 + seed % 11;
-    const s = G.newState();
+    const s = G.newState(); s.size = 5;
     for (let i = 0; i < n; i++) G.join(s, 'p' + i, 'G' + i);
     G.start(s, 0, rnd);
     let steps = 0;

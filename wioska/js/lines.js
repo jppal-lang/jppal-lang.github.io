@@ -1,4 +1,6 @@
 // Teksty narratora: gotowe kwestie oraz jawny opis sytuacji dla AI. Czyste funkcje (testowane w Node).
+import { BOTS } from './roles.js';
+
 export const stripTags = (t) => String(t || '').replace(/\[[a-z][a-z '-]{1,30}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
 
 const any = (list, seed) => list[seed % list.length];
@@ -53,4 +55,32 @@ export function lineFor(v) {
     }
     default: return null;
   }
+}
+
+// ——— Kwestie wirtualnych sąsiadów ———
+const INTENT = { siarka: 'oskarża, że z Czortem trzyma', czysto: 'ręczy, że niewinna osoba to', podejrzenie: 'podejrzewa', nic: 'narzeka na wieś i nikogo nie wskazuje' };
+
+/** Polecenie dla AI. Zawiera tylko to, co sąsiad i tak powie na głos, nigdy jego rolę. */
+export function voicesPrompt(plan, players, round) {
+  const name = (id) => players.find((p) => p.id === id)?.name || '';
+  const rows = plan.map((c, i) => {
+    const who = name(c.id);
+    return `${i + 1}) ${BOTS.find((b) => b[0] === who)?.[1] || 'sąsiad'}: ${INTENT[c.kind]}${c.about ? ` ${name(c.about)}` : ''}`;
+  });
+  return {
+    situation: `Narada w wiosce, dzień ${round}. Mówią kolejno: ${rows.join('; ')}.`,
+    instruction: 'Nie jesteś teraz Karolem. Piszesz dialogi do gry „Moja wioska”. Dla każdej osoby z listy napisz w jej stylu jedno zabawne zdanie, najwyżej 12 słów, które wyraża podany zamiar. Imię z zamiaru powtórz dokładnie, w mianowniku. Nie dodawaj innych imion ani faktów. Zwróć same zdania w kolejności, rozdzielone znakiem |, bez numerów i bez nawiasów.',
+  };
+}
+
+/** Zdania od AI; każde, które gubi albo przekręca osobę, zastępuje gotowe zdanie z planu. */
+export function readVoices(text, plan, players) {
+  const parts = stripTags(text).split('|').map((x) => x.replace(/^[\s\d).:]+/, '').trim());
+  if (parts.length !== plan.length) return plan.map((c) => c.text);
+  return plan.map((c, i) => {
+    const line = parts[i];
+    const about = players.find((p) => p.id === c.about)?.name;
+    const others = players.some((p) => p.name !== about && line.includes(p.name));
+    return line.length >= 8 && line.length <= 130 && !others && (!about || line.includes(about)) ? line : c.text;
+  });
 }

@@ -18,6 +18,15 @@ export function qrSvg(text) {
   return `<svg viewBox="0 0 ${n + 6} ${n + 6}" shape-rendering="crispEdges" role="img" aria-label="Kod QR do gry"><rect width="100%" height="100%" fill="#fff"/><path d="${d}"/></svg>`;
 }
 
+/** Woła back(ms) po powrocie na stronę, gdy telefon był zablokowany albo pokazywał coś innego. */
+export function onReturn(back, away = () => {}) {
+  let since = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { since = Date.now(); away(); }
+    else if (since) { back(Date.now() - since); since = 0; }
+  });
+}
+
 /** Nie pozwala ekranowi zgasnąć w trakcie gry (jeśli przeglądarka to umie). */
 export function keepAwake() {
   const ask = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };

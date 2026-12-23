@@ -58,6 +58,23 @@ export const ROLES = {
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
+export const DEFAULT_SIZE = 10; // na tyle osób gramy, jeśli nikt tego nie zmieni; wolne domy zajmują wirtualni sąsiedzi
+export const MIN_PEOPLE = 3; // tylu prawdziwych graczy musi być przy stole
+/** Wirtualni sąsiedzi: imię i charakter, w którym AI układa ich kwestie. */
+export const BOTS = [
+  ['Bot Zenek', 'traktorzysta, wszystko porównuje do traktora'],
+  ['Bot Bronka', 'gospodyni, wszystko porównuje do rosołu'],
+  ['Bot Gienek', 'wędkarz, przesadza o połowę'],
+  ['Bot Jadzia', 'zna wszystkie plotki'],
+  ['Bot Czesiek', 'wiecznie zaspany stróż'],
+  ['Bot Stefcia', 'chórzystka, mówi z przejęciem'],
+  ['Bot Mietek', 'pszczelarz filozof'],
+  ['Bot Lodzia', 'hoduje kury i im ufa'],
+  ['Bot Heniek', 'majster, wszystko naprawi'],
+  ['Bot Wiesia', 'surowa listonoszka'],
+  ['Bot Kazik', 'muzykant z wesel'],
+  ['Bot Tosia', 'zielarka, straszy przeziębieniem'],
+];
 
 const BAND = (n) => ['czort', ...(n >= 7 ? ['kochanka'] : []), ...(n >= 10 ? ['bimbrownik'] : []), ...(n >= 13 ? ['kretacz'] : [])];
 const VILLAGE = ['jasnowidzka', 'strazak', 'soltys', 'sasiadka', 'sklepowa', 'szwagier', 'szwagier'];

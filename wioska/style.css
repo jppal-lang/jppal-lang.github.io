@@ -48,6 +48,8 @@ button,input{font:inherit;color:inherit}
 .boards{display:none;stroke:#8a6a4a;stroke-width:6}
 .off .win{fill:#0b1519;filter:none}.off .boards{display:block}.off .smoke,.off .ground-glow{display:none}.off .sign{opacity:.6}
 .sign rect{fill:#f0e2c2;stroke:#5a3a22;stroke-width:3}.sign text{fill:#2b1a0b;font:800 25px Alegreya,sans-serif;text-anchor:middle}
+.bot .sign rect{fill:#c5d3d6;stroke:#3b5d63}
+.said{font-size:27px}
 .off .sign text{text-decoration:line-through}
 .marked .sign rect{fill:var(--siarka);stroke:#3a0d06}.marked .sign text{fill:#fff}
 .badge circle{fill:var(--siarka);stroke:#fff3e0;stroke-width:3}.badge text{fill:#fff;font:800 30px Alegreya,sans-serif;text-anchor:middle}
@@ -71,6 +73,7 @@ button,input{font:inherit;color:inherit}
 .bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:14px;padding:12px 64px 16px;background:linear-gradient(#0d202700,#0d2027 45%);font-size:24px}
 .bar .note{flex:1;font-weight:800}
 .bar .btn{min-height:50px;font-size:22px}
+.size{display:flex;align-items:center;gap:10px}
 .title{position:absolute;inset:0;z-index:5;padding:120px 0 0 90px;background:linear-gradient(90deg,#0d2027e6 25%,#0d202700 75%)}
 .title h1{font-size:190px;color:var(--lamp)}
 .title p{margin:22px 0 34px;max-width:19em;font-size:36px;line-height:1.3}
@@ -82,7 +85,54 @@ button,input{font:inherit;color:inherit}
 .ending .story{padding:0;list-style:none;font-size:21px;line-height:1.35;color:var(--dim);columns:2;column-gap:40px}
 .wait{position:absolute;right:56px;top:150px;padding:6px 16px;border-radius:8px;background:var(--siarka);font-weight:800;font-size:24px}
 
+/* ——— Telefon jako Bajarz ——— */
+#mine{display:none}
+.private{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:var(--ink)}
+.private iframe{flex:1;width:100%;border:0}
+.private .btn{margin:10px 16px calc(12px + env(safe-area-inset-bottom))}
+.compact{height:auto;min-height:100dvh;overflow:auto;background:linear-gradient(#12343d,#0d2027 70%)}
+.compact[data-phase=day],.compact[data-phase=vote]{background:linear-gradient(#2c6072,#17404c 70%)}
+.compact[data-phase=dawn]{background:linear-gradient(#6d5a6b,#2b4250 70%)}
+.compact[data-phase=sentence],.compact[data-phase=dusk]{background:linear-gradient(#6b2835,#1d1429 80%)}
+.compact .stage{position:static;width:auto;height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:16px 16px 0;font-size:18px;overflow:visible}
+.compact #scene{display:none}
+.compact .panel,.compact .timer,.compact .ending,.compact .wait,.compact .bar,.compact .title{position:static;width:auto}
+.compact .panel h1,.compact .panel h1.long{font-size:2.25rem;padding-right:5rem}
+.compact .panel p,.compact .panel .small,.compact .votes,.compact .votes.many,.compact .said{font-size:1.1rem;columns:1}
+.compact .votes{margin-top:10px}
+.compact .timer{position:absolute;right:16px;top:18px;font-size:2.4rem}
+.compact .wait{font-size:1rem}
+.compact .lobby{flex-direction:column;align-items:stretch;gap:14px}
+.compact .lobby h1,.compact .lobby .small{display:none}
+.compact .lobby .qr{width:min(74vw,46dvh);align-self:center}
+.compact #share{width:100%}
+.compact #mine:not([hidden]){display:block;order:1}
+.compact .grid{order:2;display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:2px 6px}
+.compact .grid svg{width:100%;display:block}
+.compact .grid .sign text{font-size:27px}
+.compact .badge circle{r:32px}.compact .badge text{font-size:38px}
+.compact .ending{padding:0;background:none}
+.compact .ending h1{font-size:3rem}
+.compact .ending .cast,.compact .ending .story{columns:1;font-size:1.05rem;margin:14px 0}
+.compact .bar{order:9;position:sticky;bottom:0;margin:auto -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));flex-wrap:wrap;gap:8px;background:var(--ink)}
+.compact .bar .note{flex:1 0 100%;font-size:1rem}
+.compact .bar .btn{flex:1 1 0;padding:.3em .4em;min-height:48px;font-size:.95rem;line-height:1.1}
+.compact .bar .main{flex-basis:100%;font-size:1.2rem}
+.compact .size{flex:1 0 100%;justify-content:space-between;font-size:1.05rem}
+.compact .size .btn{flex:0 0 64px;font-size:1.5rem}
+.compact .title{display:grid;align-content:center;min-height:calc(100dvh - 32px);padding:0;background:none}
+.compact .title h1{font-size:clamp(4rem,21vw,7rem)}
+.compact .title p{font-size:1.25rem}
+.compact .title .btn{margin:0 0 12px;font-size:1.25rem}
+@media (orientation:landscape) and (max-height:479px){
+  .compact .lobby{flex-direction:row;align-items:center}.compact .lobby .qr{width:44dvh}
+  .compact .bar .note,.compact .bar .main,.compact .size{flex:1 1 auto}
+  .compact .bar{position:static}
+  .compact .bar .main{flex:1 1 0;font-size:1rem}
+}
+
 /* ——— Telefon ——— */
+.tale{padding-left:14px;border-left:4px solid var(--lamp);display:grid;gap:6px}
 body.day,body.dead{--dim:#fff;--lamp:#ffd98a}
 body.day{--deep:#0b3a94;--line:#8db7ff;background:#1257d6}
 body.dead{--deep:#6d0f0b;--line:#ff9d8f;background:#b81f17}

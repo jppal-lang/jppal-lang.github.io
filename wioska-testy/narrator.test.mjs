@@ -8,7 +8,7 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
   for (let seed = 1; seed <= 60; seed++) {
     let x = seed;
     const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
-    const s = G.newState();
+    const s = G.newState(); s.size = 5;
     for (let i = 0; i < 5 + seed % 11; i++) G.join(s, 'p' + i, 'Gracz' + i);
     G.start(s, 0, rnd);
     while (true) {

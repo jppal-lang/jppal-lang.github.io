@@ -1,7 +1,7 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
 import { ROLES, deck } from './roles.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
-import { $, esc, html, load, save, keepAwake } from './dom.js';
+import { $, esc, html, load, save, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 
 const code = parseCode(location.hash);
@@ -88,13 +88,17 @@ function render() {
   $('help').hidden = !p;
   if (!p) {
     html($('actions'), '');
+    $('tale').hidden = true;
     if (pub && pub.phase !== 'lobby') html($('view'), '<h1>Gra już trwa</h1><p>Zostaw tę stronę otwartą. Dołączysz, gdy zacznie się następna.</p>');
     else if (wanted) html($('view'), '<h1>Pukam do wioski…</h1><p>Jeśli to trwa dłużej, sprawdź internet w telefonie.</p>');
     else html($('view'), `<form id="join"><h1>Zamieszkaj w wiosce</h1><label for="name">Twoje imię</label><input id="name" maxlength="14" autocomplete="given-name" required value="${esc(me.name || '')}"><button class="btn main">Dołącz</button></form>`);
     return;
   }
   const [view, actions] = screen();
+  const said = pub.said?.length ? pub.said.slice(-3).map((c) => `<p><b>${nameOf(c.id)}</b>: ${esc(c.text)}</p>`).join('') : '';
   html($('view'), view);
+  html($('tale'), (pub.say ? `<p>${esc(pub.say)}</p>` : '') + said);
+  $('tale').hidden = !pub.say && !said;
   html($('actions'), actions);
   if (priv) {
     const r = ROLES[priv.role];
@@ -148,6 +152,6 @@ async function start() {
   render();
   room.start();
   setInterval(() => { if (pending) act(pending); else hello(); }, 3000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') hello(); });
+  onReturn((ms) => { if (ms > 5000) room.reconnect(); else hello(); });
 }
 start();

@@ -11,21 +11,25 @@
 <body class="tv" data-phase="lobby">
   <main class="stage" id="stage">
     <svg id="scene" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+    <button class="btn" id="mine" hidden></button>
     <section class="panel" id="panel" aria-live="polite" hidden></section>
     <div class="timer" id="timer" role="timer"></div>
     <div class="wait" id="offline" hidden>Brak połączenia, próbuję ponownie</div>
+    <div class="grid" id="grid" hidden></div>
     <section class="ending" id="ending" hidden></section>
     <div class="bar" id="bar" hidden>
       <span class="note" id="note"></span>
       <button class="btn" id="voice"></button>
+      <span class="size" id="size"><button class="btn" id="less" aria-label="Mniej osób">−</button><b id="size-n"></b><button class="btn" id="more" aria-label="Więcej osób">+</button></span>
       <button class="btn" id="len"></button>
       <button class="btn" id="pause">Pauza</button>
       <button class="btn" id="stop">Zakończ grę</button>
       <button class="btn main" id="next"></button>
     </div>
+    <section class="private" id="private" hidden><button class="btn main" id="table">Wróć do stołu</button></section>
     <section class="title" id="title">
       <h1>Moja wioska</h1>
-      <p>Wśród sąsiadów ukrył się Czort. Nocą gasi światła, w dzień udaje niewiniątko. Gra dla 5–15 osób, każdy z telefonem.</p>
+      <p>Wśród sąsiadów ukrył się Czort. Nocą gasi światła, w dzień udaje niewiniątko. Gra dla 3–15 osób, każdy z telefonem.</p>
       <button class="btn main" id="open">Otwórz wioskę</button>
       <button class="btn" id="resume" hidden>Wróć do przerwanej gry</button>
     </section>
