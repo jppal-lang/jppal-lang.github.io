@@ -120,9 +120,9 @@ try {
   const slip = async (n, target) => { await phones[n].click('#powers-open'); await phones[n].locator('[data-aim]', { hasText: target }).click(); if (n === lover) await shot('08-telefon-zdradzil', phones[n]); await phones[n].locator('[data-slip]').click(); };
   await phones[farmer].click('#powers-open'); await phones[farmer].getByText('Teraz nie masz tu mocy').waitFor(); await phones[farmer].locator('#powers [data-close]').click();
   await slip(lover, seer); await slip(farmer, seer);
-  await tv.getByText(`${seer}: 2 z 5`).waitFor(); await shot('08-zdradzil');
+  await tv.getByText(`${seer}: 2 z 4`).waitFor(); await shot('08-zdradzil');
   assert.equal(await phones[lover].locator('[data-accuse]').count(), 0, 'Dziecko gra dopiero od 10 osób');
-  await phones[farmer].click('#powers-open'); await phones[farmer].locator('[data-unslip]').click(); await tv.getByText(`${seer}: 1 z 5`).waitFor();
+  await phones[farmer].click('#powers-open'); await phones[farmer].locator('[data-unslip]').click(); await tv.getByText(`${seer}: 1 z 4`).waitFor();
   assert.equal(await tv.evaluate(() => document.body.dataset.phase), 'day');
   step('zaznaczenie „jestem Wiedźmakiem” i cofnięcie');
 

@@ -88,27 +88,39 @@ test('równe siły: do 6 osób wygrywa banda, od 7 jest jeszcze jedno głosowani
   assert.equal(big.tally.condemned, 'p1', 'dzwonnica przeważa');
 });
 
-test('„Jestem Wiedźmakiem”: większość prawdziwych graczy odsyła na dzwonnicę i nikt nie wie, czy to prawda', () => {
+test('wynajęcie Wiedźmaka: połowa zaznacza, jeden strzał, potem dzwonnica; powód pudła jest tajny', () => {
   const day = (roles) => { const s = game(roles); while (s.phase !== 'day') G.advance(s, 0); return s; };
   const CAST = ['czort', 'kochanka', 'wiedzmak', 'glupek', 'soltys', 'sasiadka', 'gospodarz', 'kowal'];
   const mark = (s, target, by) => by.forEach((i) => assert.equal(G.markSlip(s, 'p' + i, target, 0), true));
+  const hire = (i, cast = CAST) => { const s = day(cast); mark(s, 'p' + i, [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== i).slice(0, G.marksNeeded(s))); assert.equal(s.phase, 'shot'); return s; };
   const s = day(CAST);
-  assert.equal(G.marksNeeded(s), 5);
+  assert.equal(G.marksNeeded(s), 4);
   assert.equal(G.markSlip(s, 'p2', 'p2', 0), false, 'nie siebie'); assert.equal(G.markSlip(s, 'p2', 'x', 0), false);
-  mark(s, 'p6', [0, 1, 2, 3]); mark(s, null, [3]); mark(s, 'p6', [4]);
+  mark(s, 'p6', [0, 1, 2]); mark(s, null, [2]); mark(s, 'p6', [3]);
   assert.equal(s.phase, 'day', 'cofnięte zaznaczenie się nie liczy');
-  const lie = structuredClone(s);
-  mark(lie, 'p6', [5]);
-  assert.deepEqual([lie.phase, lie.players[6].alive, lie.players[6].spent, lie.winner], ['dusk', false, false, null]);
-  assert.deepEqual(lie.players[6].end, { round: 1, cause: 'talizman' });
-  const truth = day(CAST); mark(truth, 'p2', [0, 1, 3, 4, 5]);
-  const devil = day(CAST); mark(devil, 'p0', [1, 2, 3, 4, 5]);
-  assert.deepEqual([devil.players[1].role, devil.winner], ['czort', null], 'moc przejmuje Kochanka');
-  const seen = (g, id) => JSON.stringify(G.publicView(g, 0).dusk).replace(id, '?');
-  assert.equal(seen(truth, 'p2'), seen(lie, 'p6')); assert.equal(seen(devil, 'p0'), seen(lie, 'p6'));
-  G.advance(lie, 0); assert.deepEqual([lie.phase, lie.round], ['night', 2], 'dzień się kończy bez głosowania');
-  const won = day(['czort', 'kretacz', 'wiedzmak', 'glupek', 'soltys', 'sasiadka', 'gospodarz']); mark(won, 'p0', [1, 2, 3, 4]);
-  assert.deepEqual([won.winner, won.dusk.czort], ['wioska', true]);
+  mark(s, 'p6', [4]);
+  assert.deepEqual([s.phase, G.publicView(s, 0).hired], ['shot', 'p6']);
+  assert.deepEqual(s.players.filter((p) => G.privateView(s, p.id).canShoot).map((p) => p.id), ['p6']);
+  assert.equal(G.shoot(s, 'p2', 'p0', 0), false); assert.equal(G.shoot(s, 'p6', 'p6', 0), false);
+
+  const view = (g) => { const { dusk } = G.publicView(g, 0); return dusk; };
+  assert.equal(G.shoot(s, 'p6', 'p0', 0), true);
+  assert.deepEqual([s.phase, s.players[0].alive, s.players[6].alive, s.players[6].spent, s.winner], ['dusk', true, false, false, null], 'kłamca chybia nawet w Czorta');
+  assert.deepEqual(s.players[6].end, { round: 1, cause: 'talizman' });
+  const same = (g, who, target) => assert.deepEqual(view(g), { ...view(s), who, target });
+  const idiot = hire(3); idiot.players[3].mask = 'wiedzmak'; G.shoot(idiot, 'p3', 'p0', 0); same(idiot, 'p3', 'p0');
+  const drunk = hire(2); drunk.drunk = 'p2'; G.shoot(drunk, 'p2', 'p0', 0); same(drunk, 'p2', 'p0');
+  const miss = hire(2); G.shoot(miss, 'p2', 'p1', 0); same(miss, 'p2', 'p1'); assert.equal(miss.players[1].alive, true);
+  const devil = hire(0); G.shoot(devil, 'p0', 'p5', 0); same(devil, 'p0', 'p5');
+  assert.equal(devil.players[1].role, 'czort', 'moc po cichu przejmuje Kochanka');
+  const late = hire(2); G.advance(late, 0); same(late, 'p2', null); assert.equal(late.players[2].alive, false);
+  G.advance(late, 0); assert.deepEqual([late.phase, late.round], ['night', 2], 'dzień się kończy bez głosowania');
+
+  const hit = hire(2); G.shoot(hit, 'p2', 'p0', 0);
+  assert.deepEqual([hit.dusk.hit, hit.dusk.heir, hit.players[1].role, hit.players[2].alive, hit.winner], [true, true, 'czort', false, null]);
+  const SOLO = ['czort', 'kretacz', 'wiedzmak', 'glupek', 'soltys', 'sasiadka', 'gospodarz'];
+  const win = hire(2, SOLO); G.shoot(win, 'p2', 'p0', 0); assert.equal(win.winner, 'wioska');
+  const own = hire(0, SOLO); G.advance(own, 0); assert.deepEqual([own.winner, own.dusk.czort, own.dusk.hit], ['wioska', true, false]);
 });
 
 test('„Jestem Wiedźmakiem”: wirtualni sąsiedzi nie zaznaczają i nie da się ich wskazać, a jedna osoba nigdy nie wystarczy', () => {

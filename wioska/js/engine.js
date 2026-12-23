@@ -2,7 +2,7 @@
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
 import { ROLES, PLOTKA, NIGHT_ORDER, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
-export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
+export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
 /**
  * Czarnonoc: raz na grę, od `from` osób i od nocy `first`, gdy po udanym ataku na każdą osobę z bandy przypada co najmniej `lead` z wioski.
@@ -12,7 +12,7 @@ export const DARK = { from: 10, first: 3, lead: 2, chance: 0.7,
   jobs: ['gajowy', 'strazak', 'muzykant', 'listonosz', 'grabarz', 'kominiarz', 'zegarmistrz', 'glupek'] };
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, calls: [], drunk: null, skipNight: false, darkOn: true, dark: false,
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, darkOn: true, dark: false,
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -96,6 +96,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   s.masks = [];
   s.story = null;
   s.slips = {};
+  s.hired = null;
   s.calls = [];
   s.skipNight = false;
   s.dark = s.darkOn && s.players.length >= DARK.from && rnd() < DARK.chance;
@@ -164,12 +165,12 @@ function masksSettled(s) {
 }
 
 /**
- * Kto powie na głos, że jest Wiedźmakiem, idzie na dzwonnicę. Telefon tego nie słyszy, więc zaznaczają to żywi, prawdziwi gracze.
+ * Kogo wieś usłyszy, jak mówi, że jest Wiedźmakiem, tego wynajmuje: ta osoba ma jeden strzał, a potem idzie na dzwonnicę. Telefon tego nie słyszy, więc zaznaczają to żywi, prawdziwi gracze.
  * Wirtualni sąsiedzi nie słyszą rozmów i sami tak nie mówią, dlatego nie zaznaczają i nie da się ich wskazać.
  */
 export const canMark = (s, p) => s.phase === 'day' && p.alive && !p.bot;
-export const marksNeeded = (s) => Math.max(2, Math.floor(alive(s).filter((p) => !p.bot).length / 2) + 1);
-/** `target` równe null cofa zaznaczenie. Wyrok zapada od razu i kończy dzień; nikt nie dowiaduje się, czy to był Wiedźmak. */
+export const marksNeeded = (s) => Math.max(2, Math.ceil(alive(s).filter((p) => !p.bot).length / 2));
+/** `target` równe null cofa zaznaczenie. Gdy zaznaczy połowa, narada od razu się kończy. */
 export function markSlip(s, id, target, now) {
   const p = find(s, id);
   if (!p || !canMark(s, p)) return false;
@@ -178,14 +179,30 @@ export function markSlip(s, id, target, now) {
   if (!who?.alive || who.bot || who === p) return false;
   s.slips[id] = target;
   if (Object.values(s.slips).filter((x) => x === target).length < marksNeeded(s)) return true;
-  const heir = kill(s, who, 'talizman');
+  s.hired = target;
   s.tally = null;
-  s.log.push(`Dzień ${s.round}: ${who.name} idzie na dzwonnicę za słowa „jestem Wiedźmakiem”. Prawdziwa karta: ${ROLES[who.first].name}.`);
-  checkWin(s);
-  s.dusk = { who: target, slip: true, czort: s.winner === 'wioska' }; // o przejęciu mocy przez Kochankę wie tylko ona
-  if (heir) s.log.push(`Dzień ${s.round}: moc Czorta przejęła Kochanka.`);
-  enter(s, 'dusk', TIMES.dusk, now);
+  enter(s, 'shot', TIMES.shot, now);
   return true;
+}
+
+export function shoot(s, id, target, now) {
+  const prey = find(s, target);
+  if (s.phase !== 'shot' || s.hired !== id || !prey?.alive || target === id) return false;
+  resolveShot(s, prey, now);
+  return true;
+}
+/** Bełt trafia tylko z ręki trzeźwego Wiedźmaka i tylko Czorta. Przy pudle nikt nie dowiaduje się dlaczego. `prey` równe null: strzał przepadł. */
+function resolveShot(s, prey, now) {
+  const by = find(s, s.hired);
+  const hit = prey?.role === 'czort' && by.role === 'wiedzmak' && s.drunk !== by.id;
+  s.log.push(`Dzień ${s.round}: wieś wynajmuje ${by.name} jako Wiedźmaka (karta: ${ROLES[by.first].name}). ${prey ? `Cel: ${prey.name}. ${hit ? 'To był Czort!' : 'Pudło.'}` : 'Strzał nie padł.'}`);
+  const heir = hit && kill(s, prey, 'belt');
+  if (hit) s.history.push({ votes: {}, who: prey.id, band: true });
+  kill(s, by, 'talizman');
+  checkWin(s);
+  // o tym, że Czortem była sama wynajęta osoba, a moc przejęła Kochanka, wie tylko Kochanka
+  s.dusk = { who: by.id, target: prey?.id || null, hit, heir: !!heir, czort: hit || s.winner === 'wioska', slip: true };
+  enter(s, 'dusk', TIMES.dusk, now);
 }
 
 /** Dziecko niespodzianka wskazuje całą bandę, razem z tymi, którzy już odpadli. Na niby może to zrobić Głupek i banda. */
@@ -391,7 +408,7 @@ function resolveNight(s, now) {
     if (text) notes.push([p, blocked[p.id] ? {} : fact, blocked[p.id] || text]);
     const [spent, how] = (p.id === s.drunk && HANGOVER[face(p)]) || [];
     if (how && !p[spent]) notes.push([p, {}, `Ktoś cię poczęstował czymś mocnym. Nic nie pamiętasz, ${how} Do jutra przejdzie.`]);
-    if (p.id === s.drunk && p.role === 'wiedzmak') notes.push([p, {}, 'Ktoś cię poczęstował czymś mocnym. Tej nocy talizman milczał i cię nie chronił.']);
+    if (p.id === s.drunk && p.role === 'wiedzmak') notes.push([p, {}, 'Ktoś cię poczęstował czymś mocnym. Tej nocy talizman milczał i cię nie chronił, a ręka drży: dziś twój bełt chybi.']);
     if (p.id === hit && talisman) notes.push([p, { talisman: true }, 'Talizman na twojej szyi zadrżał. Czort przyszedł po ciebie i odszedł z niczym.']);
     if (p.id === s.cursed) notes.push([p, {}, 'Ktoś rzucił na ciebie urok. Dziś twój głos nie będzie policzony.']);
     if (blabs(s, p) && t && !blocked[p.id] && !inBand(x) && by('czort')) notes.push([by('czort'), { about: t, card: x.role }, `Ktoś się przed tobą wygadał. ${x.name}: karta tej osoby to ${ROLES[x.role].name}.`]);
@@ -478,6 +495,7 @@ export function advance(s, now) {
     case 'night': resolveNight(s, now); break;
     case 'dawn': s.said = []; s.plan = null; s.slips = {}; if (s.winner) enter(s, 'end', 0, now); else enter(s, 'day', s.dayLen, now); break;
     case 'day': s.votes = {}; enter(s, 'vote', TIMES.vote, now); break;
+    case 'shot': resolveShot(s, null, now); break;
     case 'vote': resolveVote(s, now); break;
     case 'sentence': resolveSentence(s, now); break;
     case 'dusk': if (s.winner) enter(s, 'end', 0, now); else nextNight(s, now); break;
@@ -543,6 +561,7 @@ export function publicView(s, now) {
     slips: s.phase === 'day' ? s.slips : {},
     slipsNeeded: s.phase === 'day' ? marksNeeded(s) : 0,
     calls: s.phase === 'day' ? s.calls.filter((x) => x.round === s.round).map(({ by, list }) => ({ by, list })) : [],
+    hired: s.phase === 'shot' ? s.hired : null,
     dawn: s.phase === 'dawn' || s.phase === 'day' ? s.dawn : null,
     tally: ['sentence', 'dusk'].includes(s.phase) ? s.tally : null,
     dusk: s.phase === 'dusk' ? s.dusk : null,
@@ -566,6 +585,6 @@ export function privateView(s, id) {
     ask: s.phase === 'night' && p.alive ? ((p.role === 'czort' && czortRests(s)) || blabs(s, p) ? r.askFirst : r.ask) || PLOTKA : null,
     targets: targets(s, p), pick: s.phase === 'night' ? s.picks[id] || null : null,
     vote: s.phase === 'vote' ? s.votes[id] || null : null,
-    canPardon: canPardon(s, p), slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, canClock: canClock(s, p), clocked: !!p.clocked,
+    canPardon: canPardon(s, p), canShoot: s.phase === 'shot' && s.hired === id, slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, canClock: canClock(s, p), clocked: !!p.clocked,
   };
 }
