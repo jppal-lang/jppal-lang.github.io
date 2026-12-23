@@ -75,6 +75,40 @@ export const DARK_TALES = {
 
 export const BREATH = 'Dzwon na wieży uderzył sam, choć nikt nie ciągnął za sznur. Ktoś, kto już odszedł, zaczerpnął jeszcze jeden oddech. Jedna osoba z dzwonnicy, której głos był chybiony, może zagłosować jeszcze raz.';
 
+export const SEER_OPENING = 'Drogą od lasu przyszedł Wędrowny jasnowidz. Oczy ma zawiązane, a i tak patrzy prosto na was. Imion nie zdradzi, ale jedno wam powie.';
+export const SEER_FOOL = 'Jest wśród was Wioskowy głupek. Trzyma z wioską, ale zna fałszywą kartę i sam o tym nie wie. Zastanówcie się, czyje wiadomości się nie zgadzają.';
+/** Jedno zdanie o każdej dobrej karcie. Stałe teksty, więc nagrania czekają w pamięci pośrednika. */
+export const SEER_CARDS = {
+  jasnowidzka: 'Jasnowidzka co noc sprawdza, czy ktoś trzyma z Czortem.',
+  strazak: 'Strażak co noc pilnuje jednego domu przed Czortem.',
+  soltys: 'Sołtys może raz ułaskawić osobę skazaną przez wioskę.',
+  sasiadka: 'Sąsiadka z okna widzi, czy ktoś wychodził nocą z domu.',
+  sklepowa: 'Sklepowa wie, ile głosów bandy padło wczoraj na głównego podejrzanego.',
+  szwagier: 'Szwagier wie, komu z wioski może zaufać.',
+  gospodarz: 'Gospodarz nie ma mocy, tylko głos i chłopski rozum.',
+  listonosz: 'Listonosz liczy ślady nocnych gości pod jednym domem.',
+  grabarz: 'Grabarz poznaje karty tych, którzy odeszli nocą.',
+  kowal: 'Kowal ma drzwi, które raz zatrzymają Czorta.',
+  gajowy: 'Gajowy zastawia wnyki i może w nie złapać Czorta.',
+  nauczycielka: 'Nauczycielka zna trzy imiona, a jedno z nich należy do bandy.',
+  muzykant: 'Muzykant gra pod jednym oknem i ta osoba nie używa nocą mocy.',
+  wiedzmak: 'Wiedźmak ma talizman, więc Czort nie zgasi go nocą.',
+  dziecko: 'Dziecko niespodzianka może raz wskazać całą bandę i od razu wygrać.',
+  zegarmistrz: 'Zegarmistrz może raz zabrać wszystkim noc.',
+  kominiarz: 'Kominiarz jest dobry, ale Jasnowidzka czuje od niego siarkę.',
+  spioch: 'Śpioch jest dobry, ale w dni parzyste jego głos się nie liczy.',
+  gadula: 'Gaduła jest po stronie wioski, ale wygadał się Czortowi o czyjejś karcie.',
+};
+/** Kogo zatruto: nazwy kart w bierniku. */
+export const POISONED = {
+  jasnowidzka: 'Jasnowidzkę', strazak: 'Strażaka', soltys: 'Sołtysa', sasiadka: 'Sąsiadkę z okna', sklepowa: 'Sklepową', szwagier: 'Szwagra', gospodarz: 'Gospodarza',
+  listonosz: 'Listonosza', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', wiedzmak: 'Wiedźmaka',
+  dziecko: 'Dziecko niespodziankę', zegarmistrz: 'Zegarmistrza', kominiarz: 'Kominiarza', spioch: 'Śpiocha', gadula: 'Gadułę',
+};
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} i ${names.at(-1)}` : names[0]);
+/** Krótko, co powiedział Wędrowny jasnowidz. */
+export const seerShort = ({ fool, poisoned, cards }) => (poisoned ? `Tej nocy ktoś zatruł ${POISONED[poisoned]}.` : `Wciąż jest wśród was ${fool ? 'Wioskowy głupek' : listed(cards.map((c) => ROLES[c].name))}.`);
+
 /** Kwestia na wejście w fazę: { text, situation? } Z `situation` tekst układa AI. */
 export function lineFor(v) {
   const n = v.round;
@@ -95,6 +129,10 @@ export function lineFor(v) {
     }
     case 'vote': return { text: any(VOTE, n - 1) };
     case 'day': {
+      if (v.seer) {
+        const parts = [SEER_OPENING, ...(v.seer.fool ? [SEER_FOOL] : [seerShort(v.seer), ...v.seer.cards.map((c) => SEER_CARDS[c])])];
+        return { text: parts.join(' '), parts };
+      }
       if (!v.breath) return null;
       const parts = [BREATH, `Serce, które stanęło, uderzyło jeszcze raz. ${name(v, v.breath)} ma ostatnie tchnienie i jeszcze jeden głos.`];
       return { text: parts.join(' '), parts };
@@ -135,18 +173,18 @@ export function lineFor(v) {
 export const wrongCallLine = (by, list) => ({ text: `Cicho! ${by} staje na studni jak Dziecko niespodzianka i wskazuje całą bandę: ${list.join(', ')}. Nie zgadza się. Narada trwa.` });
 
 // ——— Kwestie wirtualnych sąsiadów ———
-const INTENT = { siarka: 'oskarża, że z Czortem trzyma', czysto: 'ręczy, że niewinna osoba to', podejrzenie: 'podejrzewa', nic: 'narzeka na wieś i nikogo nie wskazuje' };
+const INTENT = { siarka: 'oskarża, że z Czortem trzyma', czysto: 'ręczy, że niewinna osoba to', podejrzenie: 'podejrzewa', nic: 'narzeka na wieś i nikogo nie wskazuje', karta: 'mówi, że to o tej osobie mówił jasnowidz i że jej karta to' };
 
 /** Polecenie dla AI. Zawiera tylko to, co sąsiad i tak powie na głos, nigdy jego rolę. */
 export function voicesPrompt(plan, players, round) {
   const name = (id) => players.find((p) => p.id === id)?.name || '';
   const rows = plan.map((c, i) => {
     const who = name(c.id);
-    return `${i + 1}) ${BOTS.find((b) => b[0] === who)?.[1] || 'sąsiad'}: ${INTENT[c.kind]}${c.about ? ` ${name(c.about)}` : ''}`;
+    return `${i + 1}) ${BOTS.find((b) => b[0] === who)?.[1] || 'sąsiad'}: ${INTENT[c.kind]}${c.about ? ` ${name(c.about)}` : c.card ? ` ${ROLES[c.card].name}` : ''}`;
   });
   return {
     situation: `Narada w wiosce, dzień ${round}. Mówią kolejno: ${rows.join('; ')}.`,
-    instruction: 'Nie jesteś teraz Karolem. Piszesz dialogi do gry „Moja wioska”. Dla każdej osoby z listy napisz w jej stylu jedno zabawne zdanie, najwyżej 12 słów, które wyraża podany zamiar. Imię z zamiaru powtórz dokładnie, w mianowniku. Nie dodawaj innych imion ani faktów. Zwróć same zdania w kolejności, rozdzielone znakiem |, bez numerów i bez nawiasów.',
+    instruction: 'Nie jesteś teraz Karolem. Piszesz dialogi do gry „Moja wioska”. Dla każdej osoby z listy napisz w jej stylu jedno zabawne zdanie, najwyżej 12 słów, które wyraża podany zamiar. Imię albo nazwę karty z zamiaru powtórz dokładnie, w mianowniku. Nie dodawaj innych imion ani faktów. Zwróć same zdania w kolejności, rozdzielone znakiem |, bez numerów i bez nawiasów.',
   };
 }
 
@@ -158,6 +196,6 @@ export function readVoices(text, plan, players) {
     const line = parts[i];
     const about = players.find((p) => p.id === c.about)?.name;
     const others = players.some((p) => p.name !== about && line.includes(p.name));
-    return line.length >= 8 && line.length <= 130 && !others && (!about || line.includes(about)) ? line : c.text;
+    return line.length >= 8 && line.length <= 130 && !others && (!about || line.includes(about)) && (!c.card || line.includes(ROLES[c.card].name)) ? line : c.text;
   });
 }

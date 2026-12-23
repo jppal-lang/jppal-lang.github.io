@@ -6,7 +6,7 @@ import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, u
 import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
-import { lineFor, storyParts, wrongCallLine } from './lines.js';
+import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
@@ -119,6 +119,10 @@ function entered() {
   }).catch(() => {}).then(() => {
     if (!current()) return;
     veiled = false;
+    if (phase === 'day' && s.pausedLeft == null) { // opowieść o wydarzeniu nie zabiera czasu na naradę, a sąsiedzi mówią dopiero po niej
+      s.deadline += now() - s.startedAt;
+      s.startedAt = now();
+    }
     busyUntil = now() + 2500;
     changed();
   });
@@ -187,7 +191,7 @@ function loop() {
     const acting = s.phase === 'night' ? people.filter((p) => p.alive) : people;
     const done = s.phase === 'night' ? s.picks : s.votes;
     const untouched = ['night', 'vote'].includes(s.phase) && acting.length > 0 && !acting.some((p) => done[p.id]);
-    const telling = ['roles', 'dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
+    const telling = ['roles', 'dawn', 'day', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
     if (now() - lastHeard > SILENCE_MS) autoPause('Telefony milczą, więc gra czeka. Kliknij „Wznów”, gdy wrócicie.');
     else if (untouched && now() >= s.deadline) autoPause('Nikt nic nie wybrał, więc gra czeka. Kliknij „Wznów”.');
     else if (s.story) { if (s.story === 'choice' && now() >= s.deadline) tellStory('outro'); }
@@ -229,6 +233,7 @@ function slipRows(s) {
 function panel(s) {
   const say = spoken ? `<p>${esc(spoken)}</p>` : '';
   const breath = G.breathOf(s);
+  const seer = G.seerOf(s);
   const list = (rows) => `<ul class="votes ${rows.length > 6 ? 'many' : ''}">${rows.join('')}</ul>`;
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
@@ -240,8 +245,8 @@ function panel(s) {
       return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.second ? 'Czarnonoc!' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
-    case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : breath && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
-      ${breath && (s.said.length || !say) ? `<p>Ostatnie tchnienie: ${nameOf(breath)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
+    case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : (breath || seer) && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
+      ${seer && (s.said.length || !say) ? `<p>Wędrowny jasnowidz: ${seerShort(seer)}</p>` : ''}${breath && (s.said.length || !say) ? `<p>Ostatnie tchnienie: ${nameOf(breath)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}${s.dawn.job ? ` (${ROLES[s.dawn.job].name})` : ''}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'shot': return `<h1>Srebrny bełt: ${nameOf(s.hired)}</h1>${say || '<p>Wieś wynajmuje Wiedźmaka. Jeden strzał na oczach wszystkich.</p>'}`;
