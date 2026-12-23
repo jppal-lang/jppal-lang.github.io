@@ -27,7 +27,9 @@ try {
     await p.goto(url); await p.fill('#name', n); await p.click('#join button'); await p.getByText('Mieszkasz w wiosce').waitFor();
   }
   await host.getByText('Graczy: 4, wirtualnych: 6').waitFor();
-  await fits(host); await shot('21-poczekalnia');
+  await host.click('#dark'); await host.getByText('Czarnonoc: wyłączona').waitFor(); await host.click('#dark'); await host.getByText('Czarnonoc: może przyjść').waitFor();
+  await host.click('#seats'); await host.locator('#seating .btn', { hasText: 'Kuba' }).click(); await fits(host); await shot('21-miejsca');
+  await host.click('#seats-ok'); await fits(host); await shot('21-poczekalnia');
   step('telefon jako Bajarz, właściciel gra na tym samym telefonie');
 
   await host.click('#next'); await phase('roles');
