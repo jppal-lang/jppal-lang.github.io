@@ -1,0 +1,121 @@
+// Wirtualni sąsiedzi: zajmują wolne domy. Wybory podejmuje ten plik, a AI układa tylko słowa ich kwestii
+// (jedno zapytanie na dzień, patrz Narrator.voices). Bez AI zostają gotowe zdania.
+// Grają uczciwie: korzystają tylko ze swojej karty (privateView) i z tego, co widzą wszyscy.
+// Rozmowy przy stole nie słyszą, dlatego w głosowaniu częściowo idą za głosami prawdziwych graczy.
+import * as G from './engine.js';
+
+/** Stały „nastrój” 0–1 dla pary osób w danej rundzie, żeby wypowiedź zgadzała się z głosem. */
+function mood(s, ...parts) {
+  let h = s.seed;
+  for (const c of parts.join('|') + '|' + s.round) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+const choose = (list, x) => list[Math.floor(x * list.length)];
+const living = (s, id) => s.players.filter((p) => p.alive && p.id !== id);
+
+/** Jak bardzo bot podejrzewa każdą żywą osobę. */
+export function suspicion(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const friends = new Set(G.privateView(s, id).mates.map((m) => m.id));
+  const score = {};
+  for (const p of living(s, id)) {
+    let v = mood(s, id, p.id);
+    for (const i of me.info) if (i.about === p.id) v += i.band === true ? 10 : i.band === false ? -4 : i.out ? 0.4 : 0;
+    for (const h of s.history) {
+      const joined = h.votes[p.id] === h.who;
+      if (h.band) v += joined ? -0.8 : 0.3;
+      else if (joined) v += 0.5;
+    }
+    for (const c of s.said) if (c.about === p.id && c.id !== id) v += c.kind === 'siarka' ? 2 : c.kind === 'czysto' ? -1 : 0.2;
+    if (s.dawn?.whisper === p.id) v += 0.4;
+    if (friends.has(p.id)) v -= 20;
+    score[p.id] = v;
+  }
+  return score;
+}
+const worst = (score) => Object.entries(score).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+export function nightPick(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const list = G.targets(s, me);
+  if (!list.length) return null;
+  const score = suspicion(s, id);
+  if (me.role === 'jasnowidzka') {
+    const fresh = list.filter((x) => !me.info.some((i) => i.about === x));
+    if (fresh.length) return fresh.sort((a, b) => score[b] - score[a])[0];
+  }
+  if (['strazak', 'czort', 'bimbrownik'].includes(me.role)) return choose(list, mood(s, id, 'noc'));
+  return list.sort((a, b) => score[b] - score[a])[0];
+}
+
+const SAY = {
+  siarka: ['Mówię wprost, od tej osoby czuć siarkę: {x}.', 'Głowę daję, że z Czortem trzyma {x}.'],
+  czysto: ['Ręczę za jedną osobę: {x}.', 'Kto jak kto, ale {x} ma czyste sumienie.'],
+  podejrzenie: ['Nie podoba mi się dziś {x}.', 'Coś kręci {x}, ja to widzę.', '{x} za cicho siedzi, a cicha woda brzegi rwie.', 'Mój pies szczeka tylko na jedną osobę: {x}.'],
+  nic: ['Ja tam nic nie wiem, ja tylko sieję i orzę.', 'U mnie spokój, tylko krowa patrzy podejrzliwie.', 'Nie znam się, ale się wypowiem: ktoś tu kłamie.', 'Najpierw rosół, potem oskarżenia.'],
+};
+
+/** Jedno zdanie na naradę: { id, kind, about, text }. */
+export function sentence(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const score = suspicion(s, id);
+  const target = worst(score);
+  const alive = (x) => s.players.some((p) => p.id === x && p.alive);
+  let kind = score[target] > 0.85 ? 'podejrzenie' : 'nic';
+  let about = target;
+  if (score[target] > 8 || (G.inBand(me) && mood(s, id, 'blef') < 0.25)) kind = 'siarka';
+  else if (me.role === 'jasnowidzka') {
+    const clean = me.info.findLast((i) => i.band === false && alive(i.about));
+    if (clean) { kind = 'czysto'; about = clean.about; }
+  }
+  const spare = SAY[kind].filter((t) => !s.said.some((c) => c.template === t));
+  const template = choose(spare.length ? spare : SAY[kind], mood(s, id, 'zdanie'));
+  return { id, kind, about: kind === 'nic' ? null : about, template, text: template.replace('{x}', s.players.find((p) => p.id === about).name) };
+}
+
+export function ballot(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const score = suspicion(s, id);
+  const people = {};
+  for (const p of s.players) if (!p.bot && s.votes[p.id]) people[s.votes[p.id]] = (people[s.votes[p.id]] || 0) + 1;
+  const total = Object.values(people).reduce((a, b) => a + b, 0);
+  for (const [t, n] of Object.entries(people)) if (t in score) score[t] += (G.inBand(me) ? 1.2 : 0.8) * (n / total);
+  const target = worst(score);
+  if (!target || (score[target] < 1.2 && (people[G.NONE] || 0) > total / 2)) return G.NONE;
+  return target;
+}
+
+/** Kto i co powie w dzisiejszej naradzie: najwyżej 6 osób, co dzień od innej. */
+function plan(s) {
+  const bots = s.players.filter((p) => p.bot && p.alive);
+  const from = bots.length ? s.round % bots.length : 0;
+  const speakers = [...bots.slice(from), ...bots.slice(0, from)].slice(0, 6);
+  const said = [];
+  for (const p of speakers) said.push(sentence({ ...s, said }, p.id));
+  return said;
+}
+
+/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'plan', true albo false. */
+export function step(s, now) {
+  const bots = s.players.filter((p) => p.bot);
+  const elapsed = (now - s.startedAt) / 1000;
+  let moved = false;
+  if (s.phase === 'night') {
+    for (const p of bots) if (p.alive && !s.picks[p.id] && elapsed > 3 + mood(s, p.id, 'czas') * 7) moved = G.pick(s, p.id, nightPick(s, p.id)) || moved;
+  } else if (s.phase === 'day') {
+    if (!s.plan) { s.plan = plan(s); return s.plan.length ? 'plan' : false; }
+    if (s.said.length < s.plan.length && elapsed > 8 + s.said.length * 7) {
+      s.said.push(s.plan[s.said.length]);
+      moved = true;
+    }
+  } else if (s.phase === 'vote') {
+    const waiting = s.players.some((p) => !p.bot && !s.votes[p.id]);
+    if (!waiting || s.deadline - now < 6000) for (const p of bots) if (!s.votes[p.id]) moved = G.vote(s, p.id, ballot(s, p.id)) || moved;
+  } else if (s.phase === 'sentence') {
+    const mayor = bots.find((p) => G.canPardon(s, p));
+    // ułaskawia tylko kogoś, komu naprawdę ufa
+    if (mayor && elapsed > 5 && suspicion(s, mayor.id)[s.tally.condemned] < 0.2 && G.pardon(s, mayor.id, now)) return 'pardon';
+  }
+  return moved;
+}

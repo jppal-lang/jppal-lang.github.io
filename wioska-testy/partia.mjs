@@ -1,65 +1,13 @@
-// Cała partia w prawdziwej przeglądarce: TV i 8 telefonów, lokalny broker MQTT i atrapa AI.
-// Nie używa internetu, prawdziwego AI ani kredytów. Uruchom: npm run e2e. Zrzuty trafiają do out/.
-import { chromium } from 'playwright-core';
-import { WebSocketServer, createWebSocketStream } from 'ws';
-import * as aedesPkg from 'aedes';
-import http from 'node:http';
-import fs from 'node:fs';
+// Cała partia: TV i 8 telefonów. Zrzuty trafiają do out/.
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { webcrypto as wc } from 'node:crypto';
-
-const ROOT = path.resolve(import.meta.dirname, '..');
-const OUT = path.join(import.meta.dirname, 'out');
-fs.mkdirSync(OUT, { recursive: true });
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const aiCalls = [];
-
-const web = http.createServer((q, r) => {
-  let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
-  if (f.endsWith('/')) f += 'index.html';
-  fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(e ? '' : d); });
-}).listen(8090);
-const ai = http.createServer((q, r) => {
-  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
-  let body = '';
-  q.on('data', (c) => { body += c; }).on('end', () => {
-    if (q.method === 'OPTIONS') { r.writeHead(200, cors); r.end(); return; }
-    const d = JSON.parse(body);
-    aiCalls.push({ path: q.url, ...d });
-    if (q.url === '/ai') { r.writeHead(200, { ...cors, 'content-type': 'application/json' }); r.end(JSON.stringify({ text: '[whispers] Atrapa opowieści. ' + d.data.situation.slice(0, 120) })); return; }
-    const wav = Buffer.alloc(44 + 8000); // sekunda ciszy
-    wav.write('RIFF', 0); wav.writeUInt32LE(8036, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
-    wav.writeUInt32LE(4000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(8000, 40);
-    r.writeHead(200, { ...cors, 'content-type': 'audio/wav' }); r.end(wav);
-  });
-}).listen(8091);
-const Aedes = aedesPkg.Aedes || aedesPkg.default;
-const aedes = Aedes.createBroker ? await Aedes.createBroker() : new Aedes();
-const wire = [];
-aedes.on('publish', (p) => { if (p.topic.startsWith('wioska/')) wire.push(Buffer.from(p.payload)); });
-const wss = new WebSocketServer({ port: 8092, handleProtocols: () => 'mqtt' });
-wss.on('connection', (ws) => aedes.handle(createWebSocketStream(ws)));
-
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-const errors = [];
-async function page(opts) {
-  const ctx = await browser.newContext(opts);
-  await ctx.addInitScript(() => {
-    localStorage.setItem('wioska.test.brokers', '["ws://localhost:8092"]');
-    localStorage.setItem('wioska.test.ai', '"http://localhost:8091"');
-  });
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.location().url)) errors.push(m.text()); });
-  return p;
-}
-const step = (t) => console.log('✔', t);
+import { BASE, OUT, aiCalls, wire, errors, page, step, finish } from './zaplecze.mjs';
 
 try {
   const tv = await page({ viewport: { width: 1600, height: 900 } });
   const shot = (n, p = tv) => p.screenshot({ path: path.join(OUT, n + '.png') });
-  await tv.goto('http://localhost:8090/wioska/');
+  await tv.goto(BASE);
   await tv.fill('#pin', '1111'); await tv.keyboard.press('Enter');
   await tv.getByText('To nie ten kod').waitFor();
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
@@ -71,7 +19,7 @@ try {
 
   const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
   const noQr = await page({ viewport: { width: 390, height: 844 } });
-  await noQr.goto('http://localhost:8090/wioska/gracz/');
+  await noQr.goto(BASE + 'gracz/');
   await noQr.locator('.gate').waitFor();
   await noQr.context().close();
 
@@ -90,6 +38,10 @@ try {
 
   const phase = (x) => tv.waitForFunction((v) => document.body.dataset.phase === v, x);
   const next = () => tv.click('#next');
+  await tv.getByText('Graczy: 8, wirtualnych: 2').waitFor();
+  await tv.click('#less'); await tv.click('#less');
+  assert.equal(await tv.locator('#less').isDisabled(), true);
+  await tv.getByText('Graczy: 8, wirtualnych: 0').waitFor();
   await next(); await phase('roles');
   const role = {};
   const peek = async (n) => {
@@ -151,7 +103,7 @@ try {
   await next(); await tv.getByText(`W domu ciemno: ${farmer}`).waitFor();
   await tv.waitForTimeout(2200); await shot('10-zgaslo');
   await phase('day'); await next(); await phase('vote');
-  await phones[farmer].getByText('jeden wspólny głos').waitFor();
+  await phones[farmer].locator('#view').getByText('jeden wspólny głos').waitFor();
   assert.equal(await phones[farmer].evaluate(() => document.body.className), 'dead');
   await phones[farmer].waitForTimeout(900); await shot('10-telefon-dzwonnica', phones[farmer]);
   for (const n of NAMES) await tap(n, n === czort ? seer : czort);
@@ -188,19 +140,16 @@ try {
   assert.ok(read > 100);
   step(`podsłuch ${read} wiadomości nie zdradza ról`);
 
-  await next(); await phase('lobby'); await tv.getByText('W wiosce: 8').waitFor();
+  await next(); await phase('lobby'); await tv.getByText('Graczy: 8, wirtualnych: 0').waitFor();
   assert.ok(aiCalls.some((x) => x.path === '/ai') && aiCalls.some((x) => x.path === '/tts'));
   const chars = aiCalls.filter((x) => x.path === '/tts').reduce((n, x) => n + x.text.length, 0);
   console.log(`atrapa AI: ${aiCalls.filter((x) => x.path === '/ai').length} tekstów, ${aiCalls.length - aiCalls.filter((x) => x.path === '/ai').length} nagrań, ${chars} znaków`);
   await phones[seer].getByText('Mieszkasz w wiosce').waitFor();
+  step('ponowna poczekalnia');
+
   assert.deepEqual(errors, []);
   step('nowa gra z tymi samymi graczami, bez błędów w konsoli');
+  await finish();
 } catch (e) {
-  console.log('✘', e.message, errors);
-  for (const [i, p] of browser.contexts().flatMap((x) => x.pages()).entries()) if (i < 2) await p.screenshot({ path: path.join(OUT, `blad-${i}.png`) }).catch(() => {});
-  process.exitCode = 1;
-} finally {
-  await browser.close();
-  for (const w of wss.clients) w.terminate();
-  wss.close(); web.close(); ai.close(); aedes.close();
+  await finish(e);
 }

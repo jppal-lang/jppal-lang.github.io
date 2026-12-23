@@ -1,0 +1,44 @@
+// TV, 4 graczy i 5 wirtualnych sąsiadów: noc, narada i głosowanie.
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { BASE, OUT, aiCalls, errors, page, step, finish } from './zaplecze.mjs';
+
+const NAMES = ['Grażyna', 'Tomek', 'Zenon', 'Halina'];
+try {
+  const tv = await page({ viewport: { width: 1600, height: 900 } });
+  const shot = (n, p = tv) => p.screenshot({ path: path.join(OUT, n + '.png') });
+  const phase = (x) => tv.waitForFunction((v) => document.body.dataset.phase === v, x);
+  await tv.goto(BASE); await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
+  await tv.locator('.gate').waitFor({ state: 'detached' });
+  await tv.click('#open'); await tv.locator('.qr').waitFor();
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const phones = {};
+  for (const n of NAMES) {
+    const p = phones[n] = await page({ viewport: { width: 390, height: 844 } });
+    await p.goto(url); await p.fill('#name', n); await p.click('#join button'); await p.getByText('Mieszkasz w wiosce').waitFor();
+  }
+  await tv.getByText('Graczy: 4, wirtualnych: 6').waitFor();
+  await tv.click('#less'); await tv.getByText('Gramy na 9 osób').waitFor();
+  await shot('13-poczekalnia-boty');
+  await tv.click('#next'); await phase('roles');
+  for (const n of NAMES) await phones[n].getByText('Wiem, kim jestem').click();
+  await phase('night');
+  for (const n of NAMES) await phones[n].locator('.picks .btn').first().click();
+  await tv.getByText('Wybrało: 9 z 9').waitFor();
+  await phase('dawn'); await tv.waitForTimeout(500); await tv.click('#next');
+  await phase('day');
+  await tv.locator('.said li').nth(1).waitFor();
+  assert.match(await tv.locator('.said').innerText(), /Atrapa kwestii/);
+  await shot('14-narada-boty');
+  for (const n of NAMES.slice(0, 3)) if (await phones[n].getByText('Głosujmy').count()) await phones[n].getByText('Głosujmy').click();
+  await phase('vote');
+  await tv.waitForTimeout(1200); await tv.getByText('Głosy: 0 z 9').waitFor();
+  for (const n of NAMES) await phones[n].locator('.picks .btn').first().click();
+  await phase('sentence');
+  assert.equal(aiCalls.filter((x) => x.data?.situation?.startsWith('Narada')).length, 1);
+  step('4 graczy i 5 wirtualnych sąsiadów: noc, narada, głosowanie');
+  assert.deepEqual(errors, []);
+  await finish();
+} catch (e) {
+  await finish(e);
+}

@@ -38,7 +38,7 @@ export function spots(n) {
 
 function house(p, { x, y, k }, i, badge, marked) {
   const warm = 0.5 + ((i * 37) % 10) / 20;
-  return `<g class="house ${p.alive ? 'on' : 'off'} ${marked ? 'marked' : ''}" transform="translate(${x.toFixed(0)} ${y}) scale(${k})">
+  return `<g class="house ${p.alive ? 'on' : 'off'} ${marked ? 'marked' : ''} ${p.bot ? 'bot' : ''}" transform="translate(${x.toFixed(0)} ${y}) scale(${k})">
     <ellipse class="ground-glow" cx="0" cy="6" rx="92" ry="17" style="--w:${warm}"/>
     <path class="smoke" d="M33,-128c-9,-14 11,-20 2,-36c-8,-13 9,-21 4,-36" style="animation-delay:-${i * 0.7}s"/>
     <path class="brick" d="M25,-124h17v38h-17z"/><path class="snowcap" d="M22,-127h23v7h-23z"/>
@@ -55,6 +55,11 @@ function house(p, { x, y, k }, i, badge, marked) {
     ${p.name ? `<g class="sign"><rect x="-74" y="6" width="148" height="32" rx="5"/><text y="30" textLength="${p.name.length > 10 ? 136 : ''}" lengthAdjust="spacingAndGlyphs">${esc(p.name)}</text></g>` : ''}
     ${badge ? `<g class="badge"><circle cx="66" cy="-104" r="25"/><text x="66" y="-94">${badge}</text></g>` : ''}
   </g>`.replace(' textLength="" lengthAdjust="spacingAndGlyphs"', '');
+}
+
+/** Wieś na telefonie: siatka domów zamiast szerokiego krajobrazu. */
+export function villageGrid(players, { badges = {}, marked = null } = {}) {
+  return players.map((p, i) => `<svg viewBox="-82 -168 172 214" role="img" aria-label="${esc(p.name)}${p.alive ? '' : ', na dzwonnicy'}">${house(p, { x: 0, y: 0, k: 1 }, i, badges[p.id], marked === p.id)}</svg>`).join('');
 }
 
 function belfry(dead) {

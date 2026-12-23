@@ -1,12 +1,13 @@
 // Ekran TV: prowadzi grę, trzyma cały stan i opowiada. Telefony tylko wysyłają wybory.
 import * as G from './engine.js';
-import { ROLES, MIN_PLAYERS } from './roles.js';
+import { step as botStep } from './bots.js';
+import { ROLES, MIN_PLAYERS, MAX_PLAYERS, MIN_PEOPLE } from './roles.js';
 import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, unseal, b64u, unb64u } from './net.js';
-import { $, esc, html, load, save, qrSvg, keepAwake } from './dom.js';
+import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor } from './lines.js';
-import { drawBackdrop, drawVillage } from './scene.js';
+import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
 const SAVE = 'wioska.tv.v1';
@@ -22,6 +23,8 @@ let veiled = false; // wynik nocy lub wyroku czeka na pierwsze słowo narratora
 let spoken = '';
 let quietReason = '';
 let lastHeard = Date.now();
+let compact = false; // telefon jako Bajarz (gra bez telewizora)
+let asleep = false; // gra stanęła, bo ten ekran był zablokowany
 const keys = new Map(); // id → wspólny klucz z telefonem
 const narrator = new Narrator();
 const now = () => Date.now();
@@ -32,7 +35,7 @@ async function keyFor(id) {
   return keys.get(id);
 }
 function sendPublic() {
-  if (!veiled) room?.send({ t: 'pub', k: game.identity.pub, s: G.publicView(game.state, now()) });
+  if (!veiled) room?.send({ t: 'pub', k: game.identity.pub, s: { ...G.publicView(game.state, now()), say: spoken } });
 }
 async function sendPrivate(id) {
   if (veiled || !game.pubs[id]) return;
@@ -86,6 +89,7 @@ function entered() {
   const { phase } = s;
   spoken = '';
   quietReason = '';
+  showPrivate(false);
   setWind(phase === 'night');
   if (phase === 'night') bell(1, 131);
   if (phase === 'dawn') bell(1, 262);
@@ -120,12 +124,28 @@ function loop() {
   const s = game.state;
   const playing = !['lobby', 'end'].includes(s.phase);
   if (playing && s.pausedLeft == null) {
-    const untouched = (s.phase === 'night' && !Object.keys(s.picks).length) || (s.phase === 'vote' && !Object.keys(s.votes).length);
+    // liczą się tylko prawdziwi gracze: wirtualni sąsiedzi sami nie utrzymają gry przy życiu
+    const people = s.players.filter((p) => !p.bot);
+    const acting = s.phase === 'night' ? people.filter((p) => p.alive) : people;
+    const done = s.phase === 'night' ? s.picks : s.votes;
+    const untouched = ['night', 'vote'].includes(s.phase) && acting.length > 0 && !acting.some((p) => done[p.id]);
+    const telling = ['dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
     if (now() - lastHeard > SILENCE_MS) autoPause('Telefony milczą, więc gra czeka. Kliknij „Wznów”, gdy wrócicie.');
     else if (untouched && now() >= s.deadline) autoPause('Nikt nic nie wybrał, więc gra czeka. Kliknij „Wznów”.');
-    else if (!(['dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil) && G.tick(s, now())) entered();
+    else if (!telling) {
+      const moved = botStep(s, now());
+      if (moved === 'plan') speakPlan(s);
+      if (moved === 'pardon' || G.tick(s, now())) entered();
+      else if (moved) changed();
+    }
   }
   drawTimer();
+}
+/** AI ubiera w słowa to, co wirtualni sąsiedzi już postanowili powiedzieć. */
+async function speakPlan(s) {
+  const { plan } = s;
+  const texts = await narrator.voices(plan, s.players, s.round);
+  plan.forEach((c, i) => { if (!s.said.includes(c)) c.text = texts[i]; });
 }
 function autoPause(reason) {
   narrator.stop();
@@ -144,12 +164,12 @@ function panel(s) {
   const list = (rows) => `<ul class="votes ${rows.length > 6 ? 'many' : ''}">${rows.join('')}</ul>`;
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
-      <p>Zeskanuj kod telefonem i zamieszkaj w wiosce.</p>
+      ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
       <p class="small">Nocą każdy wybiera coś po cichu na telefonie. W dzień szukacie Czorta i głosujecie. Kto odpadnie, milczy, ale dalej głosuje z dzwonnicy.</p></div></div>`;
     case 'roles': return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
-    case 'day': return `<h1>Narada, dzień ${s.round}</h1><p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>
+    case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${nameOf(s.dawn.victim)}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'vote': return `<h1>Kto ma odejść?</h1>${say || '<p>Zagłosuj na telefonie.</p>'}`;
@@ -182,12 +202,13 @@ function note(s) {
   if (s.pausedLeft != null) return quietReason || 'Pauza';
   const v = G.publicView(s, now()).progress;
   if (s.phase === 'lobby') {
-    const miss = MIN_PLAYERS - s.players.length;
-    return miss > 0 ? `W wiosce: ${s.players.length}. Potrzeba jeszcze: ${miss}` : `W wiosce: ${s.players.length}. Można zaczynać`;
+    const miss = MIN_PEOPLE - s.players.length;
+    const bots = G.botsNeeded(s);
+    return `Graczy: ${s.players.length}, wirtualnych: ${bots}. ${miss > 0 ? `Potrzeba jeszcze: ${miss}` : 'Można zaczynać'}`;
   }
   if (s.phase === 'roles') return `Karty obejrzane: ${v[0]} z ${v[1]}`;
   if (s.phase === 'night') return `Wybrało: ${v[0]} z ${v[1]}`;
-  if (s.phase === 'day') return `Gotowi do głosowania: ${v[0]}, wystarczy ${v[1]}`;
+  if (s.phase === 'day' && v) return `Gotowi do głosowania: ${v[0]}, wystarczy ${v[1]}`;
   if (s.phase === 'vote') return `Głosy: ${v[0]} z ${v[1]}`;
   return '';
 }
@@ -207,17 +228,28 @@ function render() {
   const badges = t ? Object.fromEntries(Object.entries(t.counts).filter(([k]) => k !== G.NONE)) : {};
   // pod zasłoną dom jeszcze świeci: wynik odsłania dopiero narrator
   const hiding = veiled ? s.dawn && s.phase === 'dawn' ? s.dawn.victim : s.dusk?.who : null;
-  drawVillage($('scene'), s.players.map((p) => (p.id === hiding ? { ...p, alive: true } : p)), { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) });
+  const people = s.players.map((p) => (p.id === hiding ? { ...p, alive: true } : p));
+  const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
+  $('grid').hidden = !compact || ended || !people.length;
+  if (compact) html($('grid'), villageGrid(people, marks));
+  else drawVillage($('scene'), people, marks);
+  $('mine').hidden = !compact || ended || (!game.hostPlays && s.phase !== 'lobby');
+  $('mine').textContent = !game.hostPlays ? 'Gram też na tym telefonie' : s.phase === 'lobby' ? 'Moje imię' : 'Moja karta i wybór';
   $('note').textContent = note(s);
   $('voice').textContent = VOICES[narrator.mode];
   $('len').hidden = s.phase !== 'lobby';
+  const size = Math.max(s.size, s.players.length);
+  $('size').hidden = s.phase !== 'lobby';
+  $('size-n').textContent = `Gramy na ${size} osób`;
+  $('less').disabled = size <= Math.max(MIN_PLAYERS, s.players.length);
+  $('more').disabled = size >= MAX_PLAYERS;
   $('len').textContent = `Narada: ${s.dayLen / 60} min`;
   $('pause').hidden = !playing;
   $('pause').textContent = s.pausedLeft != null ? 'Wznów' : 'Pauza';
   $('stop').hidden = s.phase === 'lobby';
   $('stop').textContent = stopArmed ? 'Na pewno zakończyć?' : 'Zakończ grę';
   $('next').textContent = s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? 'Jeszcze raz' : 'Dalej';
-  $('next').disabled = s.phase === 'lobby' && s.players.length < MIN_PLAYERS;
+  $('next').disabled = s.phase === 'lobby' && !G.canStart(s);
 }
 function drawTimer() {
   const { left, paused } = G.publicView(game.state, now());
@@ -228,6 +260,29 @@ function drawTimer() {
 }
 
 const joinUrl = () => new URL(`gracz/#${game.code}`, location.href.replace(/[?#].*/, '')).href;
+
+// ——— Telefon jako Bajarz ———
+// Właściciel gra w osobnej ramce: to zwykły telefon gracza, więc ten ekran sam z siebie nie pokazuje jego karty.
+function showPrivate(on) {
+  if (on && !$('private').querySelector('iframe')) {
+    const f = document.createElement('iframe');
+    f.title = 'Twoja karta';
+    f.src = `gracz/?gracz=99#${game.code}`;
+    $('private').prepend(f);
+  }
+  $('private').hidden = !on;
+  if (compact) scrollTo(0, 0);
+}
+$('mine').addEventListener('click', () => { game.hostPlays = true; changed(); showPrivate(true); });
+$('table').addEventListener('click', () => showPrivate(false));
+$('panel').addEventListener('click', async (e) => {
+  if (e.target.id !== 'share') return;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
+    await navigator.clipboard.writeText(joinUrl());
+    e.target.textContent = 'Link skopiowany';
+  } catch { /* ktoś zamknął okno udostępniania */ }
+});
 
 // ——— Przyciski ———
 let stopArmed = false;
@@ -265,6 +320,13 @@ $('len').addEventListener('click', () => {
   s.dayLen = DAY_LENGTHS[(DAY_LENGTHS.indexOf(s.dayLen) + 1) % DAY_LENGTHS.length];
   changed();
 });
+function resize(by) {
+  const s = game.state;
+  G.setSize(s, Math.max(s.size, s.players.length) + by);
+  changed();
+}
+$('less').addEventListener('click', () => resize(-1));
+$('more').addEventListener('click', () => resize(1));
 $('voice').addEventListener('click', () => {
   const modes = Object.keys(VOICES);
   narrator.mode = modes[(modes.indexOf(narrator.mode) + 1) % modes.length];
@@ -276,19 +338,22 @@ $('voice').addEventListener('click', () => {
 // ——— Start ———
 async function open(saved) {
   unlockSound();
+  narrator.unlock();
   $('open').disabled = $('resume').disabled = true;
   $('open').textContent = 'Łączę…';
   game = saved || { code: makeCode(await pickBroker()), identity: await makeIdentity(), state: G.newState(), pubs: {} };
   room = new Room('tv', game.code, { onMessage, onStatus: (up) => { $('offline').hidden = up; if (up) sendPublic(); } });
   room.start();
   lastHeard = now();
-  if (saved && !['lobby', 'end'].includes(game.state.phase) && game.state.pausedLeft == null) {
-    G.pause(game.state, now());
+  if (saved && !['lobby', 'end'].includes(game.state.phase)) {
+    if (game.state.pausedLeft == null) G.pause(game.state, now());
     game.state.pausedLeft = Math.max(game.state.pausedLeft, 30000);
     quietReason = 'Gra odtworzona. Kliknij „Wznów”, gdy wszyscy będą gotowi.';
   }
   $('title').hidden = true;
   $('panel').hidden = $('bar').hidden = false;
+  document.body.classList.add('playing');
+  if (game.hostPlays) { showPrivate(true); showPrivate(false); }
   keepAwake();
   changed();
   setInterval(loop, 250);
@@ -296,8 +361,11 @@ async function open(saved) {
 }
 
 function fit() {
+  compact = matchMedia('(max-width: 899px), (max-height: 479px)').matches;
+  document.body.classList.toggle('compact', compact);
   const k = Math.min(innerWidth / 1600, innerHeight / 900);
-  $('stage').style.transform = `scale(${k}) translate(-50%,-50%)`;
+  $('stage').style.transform = compact ? '' : `scale(${k}) translate(-50%,-50%)`;
+  if (game) render();
 }
 addEventListener('resize', fit);
 fit();
@@ -306,6 +374,23 @@ drawVillage($('scene'), ['', '', '', '', ''].map((name, i) => ({ id: 'd' + i, na
 narrator.mode = VOICES[load('wioska.narrator.v1')] ? load('wioska.narrator.v1') : 'ai';
 const saved = load(SAVE);
 $('resume').hidden = !saved?.state?.players.length;
+onReturn((ms) => {
+  if (!game) return;
+  unlockSound();
+  if (ms > 5000) room.reconnect();
+  lastHeard = now();
+  if (!asleep) return;
+  asleep = false;
+  const s = game.state;
+  if (s.pausedLeft == null) return;
+  s.pausedLeft = Math.max(s.pausedLeft, 15000);
+  G.pause(s, now());
+  changed();
+}, () => {
+  if (!game || ['lobby', 'end'].includes(game.state.phase) || game.state.pausedLeft != null) return;
+  asleep = G.pause(game.state, now());
+  changed();
+});
 $('open').addEventListener('click', () => open());
 $('resume').addEventListener('click', () => open(saved));
 requirePin();

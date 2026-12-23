@@ -1,8 +1,10 @@
 # Moja wioska
 
-Gra towarzyska z ukrytymi rolami dla 5–15 osób: https://prografit.pl/wioska/. Kod gry jest w katalogu `wioska/` (czysty HTML i moduły JS, bez budowania), osobno od Familiady.
+Gra towarzyska z ukrytymi rolami dla 3–15 osób: https://prografit.pl/wioska/. Kod gry jest w katalogu `wioska/` (czysty HTML i moduły JS, bez budowania), osobno od Familiady.
 
 - **TV** (`wioska/index.html`) trzyma cały stan gry, prowadzi fazy i opowiada jako Bajarz.
+- **Bez TV:** ta sama strona na telefonie włącza układ mobilny. Ten telefon jest Bajarzem, a jego właściciel gra w osobnej ramce („Gram też na tym telefonie”).
+- **Wirtualni sąsiedzi** (`js/bots.js`) zajmują wolne domy do wybranej wielkości wioski. Wybory podejmuje kod na podstawie jawnych faktów i własnej karty, AI układa tylko ich kwestie (jedno zapytanie na dzień).
 - **Telefon** (`wioska/gracz/`) dołącza kodem QR, pokazuje tajną kartę i wysyła wybory.
 - **Łączność:** publiczny broker MQTT. Wiadomości szyfruje klucz pokoju z kodu QR, a role dodatkowo osobny klucz każdego telefonu (ECDH).
 - **Bajarz:** teksty i głos z pośrednika `familiada-ai` (wspólne limity z Familiadą). Bez niego działają gotowe teksty i głos urządzenia. AI dostaje tylko jawne fakty.
@@ -14,5 +16,5 @@ Gra towarzyska z ukrytymi rolami dla 5–15 osób: https://prografit.pl/wioska/.
 ```
 cd wioska-testy && npm install
 npm test        # zasady i teksty Bajarza
-npm run e2e     # cała partia: TV i 8 telefonów, lokalny broker, atrapa AI (zero kredytów)
+npm run e2e     # partia z TV, wirtualni sąsiedzi i gra bez TV; lokalny broker, atrapa AI (zero kredytów)
 ```

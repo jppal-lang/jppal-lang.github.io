@@ -108,6 +108,16 @@ export class Room {
     this.onStatus?.(true);
   }
 
+  /** Po wybudzeniu telefonu stare połączenie bywa martwe, choć wygląda na otwarte. */
+  reconnect() {
+    if (this.closed || !this.key) return;
+    const old = this.client;
+    this.attempt = 0;
+    this.up = false;
+    this._connect();
+    old?.close();
+  }
+
   async send(msg) {
     if (!this.up) return false;
     return this.client.publish(this.outTopic, await seal(this.key, msg));

@@ -3,9 +3,10 @@
 // Gdy AI lub lektor nie odpowie na czas, zostaje tekst zapasowy i głos urządzenia.
 import { PIN_HASH } from './gate.js';
 import { load } from './dom.js';
-import { stripTags } from './lines.js';
+import { stripTags, voicesPrompt, readVoices } from './lines.js';
 
 const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
+const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 const STYLE = 'Nie jesteś teraz Karolem i to nie teleturniej ani święta. Jesteś Bajarzem, narratorem gry „Moja wioska”: gawędzisz przy piecu, polska wieś, lekki dreszczyk i dużo humoru, bez krwi i okrucieństwa. Powiedz 2–3 krótkie zdania. Fakty z opisu podaj dokładnie, wymień podane imię. Nie zgaduj, kto jest kim, i niczego o graczach nie zmyślaj.';
 
 function workerUrl() {
@@ -20,6 +21,14 @@ export class Narrator {
     this.recent = [];
     this.failures = 0;
     this.pausedUntil = 0;
+    this.audio = new Audio();
+  }
+
+  /** Wołane z dotknięcia: iPhone pozwala potem mówić temu samemu odtwarzaczowi bez kolejnych dotknięć. */
+  unlock() {
+    this.audio.src = SILENCE;
+    this.audio.play().catch(() => {});
+    if (globalThis.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(''));
   }
 
   async _post(path, body, ms) {
@@ -39,10 +48,23 @@ export class Narrator {
     }
   }
 
-  async _write(situation) {
-    const res = await this._post('/ai', { task: 'line', data: { situation, instruction: STYLE, recent: this.recent.slice(-5) } }, 6000);
+  async _ask(situation, instruction, recent = []) {
+    const res = await this._post('/ai', { task: 'line', data: { situation, instruction, recent } }, 6000);
     const text = String((await res.json()).text || '').trim();
     if (!text) throw new Error('pusty tekst');
+    return text;
+  }
+
+  /** Kwestie wirtualnych sąsiadów na dziś, wszystkie w jednym zapytaniu. Zwraca zdania w kolejności planu. */
+  async voices(plan, players, round) {
+    if (this.mode !== 'ai') return plan.map((c) => c.text);
+    const { situation, instruction } = voicesPrompt(plan, players, round);
+    const text = await this._ask(situation, instruction).catch(() => '');
+    return readVoices(text, plan, players);
+  }
+
+  async _write(situation) {
+    const text = await this._ask(situation, STYLE, this.recent.slice(-5));
     this.recent.push(stripTags(text));
     return text;
   }
@@ -54,8 +76,7 @@ export class Narrator {
 
   stop() {
     this.token++;
-    this.audio?.pause();
-    this.audio = null;
+    this.audio.pause();
     globalThis.speechSynthesis?.cancel();
     this.finish?.();
   }
@@ -83,7 +104,8 @@ export class Narrator {
 
   _play(src) {
     return new Promise((resolve) => {
-      const a = this.audio = new Audio(src);
+      const a = this.audio;
+      a.src = src;
       const guard = setTimeout(() => done(true), 45000);
       const done = (ok) => { clearTimeout(guard); a.pause(); URL.revokeObjectURL(src); this.finish = null; resolve(ok); };
       this.finish = () => done(true);
