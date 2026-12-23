@@ -1,5 +1,5 @@
 // Teksty narratora: gotowe kwestie oraz jawny opis sytuacji dla AI. Czyste funkcje (testowane w Node).
-import { BOTS, BIG_VILLAGE, ROLES } from './roles.js';
+import { BOTS, BIG_VILLAGE, ROLES, hasMasks } from './roles.js';
 
 export const stripTags = (t) => String(t || '').replace(/\[[a-z][a-z '-]{1,30}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -24,6 +24,7 @@ const INTRO = [
   'Nocą będzie gasił światła, dom po domu. W dzień będzie wam patrzył w oczy i przysięgał, że jest niewinny. Znajdźcie go, zanim zgaśnie ostatnie okno.',
 ];
 const INTRO_BIG = 'Nie przyszedł sam. A w kieszeni ma trzy maski, twarze ludzi, których w tej wiosce nigdy nie było.';
+const INTRO_NO_MASKS = 'Nie przyszedł sam.';
 
 const OUTRO = ['[whispers] A teraz spójrzcie w swoje karty. I nie ufajcie nikomu. Nawet mnie.'];
 const RULES = [
@@ -38,7 +39,7 @@ const RULES_END = (big) => `Wioska wygrywa, gdy pozbędzie się Czorta. Banda wy
 /** Początek gry czytany w częściach: 'intro', potem na życzenie 'rules', na koniec 'outro'. */
 export function storyParts(stage, playerCount) {
   const big = playerCount >= BIG_VILLAGE;
-  if (stage === 'intro') return big ? [...INTRO.slice(0, 3), INTRO_BIG, ...INTRO.slice(3)] : INTRO;
+  if (stage === 'intro') return big ? [...INTRO.slice(0, 3), hasMasks(playerCount) ? INTRO_BIG : INTRO_NO_MASKS, ...INTRO.slice(3)] : INTRO;
   return stage === 'rules' ? [...RULES, RULES_END(big)] : OUTRO;
 }
 

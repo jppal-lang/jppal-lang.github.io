@@ -1,6 +1,6 @@
 // Silnik gry „Moja wioska”: czyste funkcje bez DOM i sieci. Cały stan (z tajnymi rolami) trzyma tylko ekran TV.
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
-import { ROLES, PLOTKA, NIGHT_ORDER, deck, maskFor, bluffs, BIG_VILLAGE, TOUGH, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
+import { ROLES, PLOTKA, NIGHT_ORDER, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, TOUGH, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
 export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
@@ -100,7 +100,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   s.skipNight = false;
   s.dark = s.darkOn && s.players.length >= DARK.from && rnd() < DARK.chance;
   s.drunk = null;
-  if (s.players.length >= BIG_VILLAGE) {
+  if (hasMasks(s.players.length)) {
     // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
     const wearers = s.players.filter(inBand).sort((a, b) => !!a.bot - !!b.bot || (b.role === 'czort') - (a.role === 'czort'));
     s.masks = bluffs(cards, s.players.find((p) => p.mask)?.mask, rnd).map((role, i) => ({ role, to: wearers[i % wearers.length].id }));

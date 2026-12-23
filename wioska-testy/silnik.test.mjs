@@ -41,13 +41,13 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
 const infos = (s, i) => s.players[i].info.map((x) => x.text).join(' ');
 
-test('maski: od 7 osób trzy postacie spoza gry, Czort rozdaje, pomocnik widzi tylko swoją', () => {
+test('maski: od 7 osób (poza grą na 10) trzy postacie spoza gry, Czort rozdaje, pomocnik widzi tylko swoją', () => {
   for (let seed = 0; seed < 1100; seed++) {
     const n = 5 + seed % 11;
     const s = G.newState(); s.size = 5;
     for (let i = 0; i < n; i++) G.join(s, 'p' + i, 'G' + i);
     G.start(s, 0, mulberry(seed));
-    if (n < 7) { assert.equal(s.masks.length, 0); continue; }
+    if (n < 7 || n === 10) { assert.equal(s.masks.length, 0); assert.ok(s.players.every((p) => !G.privateView(s, p.id).masks.length)); continue; }
     assert.equal(new Set(s.masks.map((m) => m.role)).size, 3);
     if (n < 10) assert.ok(![...s.masks.map((m) => m.role), ...s.players.map((p) => p.mask)].includes('dziecko'));
     for (const m of s.masks) {
