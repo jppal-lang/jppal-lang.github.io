@@ -160,7 +160,7 @@ function renderGuide() {
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
     <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
     <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
-    <h3>Ostatnie tchnienie</h3><p>Raz w grze, już po Czarnonocy, Bajarz może oddać głos jednej osobie z dzwonnicy. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
+    <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Bajarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderPlot() {
