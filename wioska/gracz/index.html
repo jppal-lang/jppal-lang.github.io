@@ -20,11 +20,15 @@
       <span class="front" id="front"></span>
     </button>
     <section id="actions"></section>
-    <nav class="tools" id="tools" hidden><button class="btn" data-open="guide">Ściąga</button><button class="btn" data-open="chat">Zapytaj Bajarza</button></nav>
+    <nav class="tools" id="tools" hidden><button class="btn wide" id="plot-open" data-open="plot" hidden>Tajna narada</button><button class="btn" data-open="guide">Ściąga</button><button class="btn" data-open="chat">Zapytaj Bajarza</button></nav>
   </main>
   <section class="sheet" id="guide" hidden aria-label="Ściąga">
     <header><h2>Ściąga</h2><button class="btn" data-close>Zamknij</button></header>
     <div class="scroll" id="guide-body"></div>
+  </section>
+  <section class="sheet" id="plot" hidden aria-label="Tajna narada">
+    <header><h2>Tajna narada</h2><button class="btn" data-close>Zamknij</button></header>
+    <div class="scroll" id="plot-body"></div>
   </section>
   <section class="sheet" id="chat" hidden aria-label="Czat z Bajarzem">
     <header><h2>Bajarz</h2><button class="btn" data-close>Zamknij</button></header>

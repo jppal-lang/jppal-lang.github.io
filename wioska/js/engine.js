@@ -1,12 +1,12 @@
 // Silnik gry „Moja wioska”: czyste funkcje bez DOM i sieci. Cały stan (z tajnymi rolami) trzyma tylko ekran TV.
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
-import { ROLES, PLOTKA, deck, maskFor, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
+import { ROLES, PLOTKA, deck, maskFor, bluffs, BIG_VILLAGE, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
-export const TIMES = { roles: 120, night: 60, nightMin: 12, dawn: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
+export const TIMES = { roles: 150, night: 60, nightMin: 12, dawn: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null,
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [],
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -85,6 +85,12 @@ export function start(s, now, rnd = Math.random, cards = null) {
   if (cards?.length !== s.players.length) cards = deck(s.players.length, rnd);
   s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
   Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], seed: Math.floor(rnd() * 2 ** 31) });
+  s.masks = [];
+  if (s.players.length >= BIG_VILLAGE) {
+    // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
+    const wearers = s.players.filter(inBand).sort((a, b) => !!a.bot - !!b.bot || (b.role === 'czort') - (a.role === 'czort'));
+    s.masks = bluffs(cards, s.players.find((p) => p.mask)?.mask, rnd).map((role, i) => ({ role, to: wearers[i % wearers.length].id }));
+  }
   enter(s, 'roles', TIMES.roles, now);
   return true;
 }
@@ -127,6 +133,18 @@ export function setReady(s, id) {
   return true;
 }
 
+/** Czort rozdaje maski, dopóki sam nie potwierdzi swojej karty. */
+export function setMask(s, id, i, to) {
+  const p = find(s, id);
+  if (s.phase !== 'roles' || p?.role !== 'czort' || s.ready[id] || !Object.hasOwn(s.masks, i) || !s.players.some((x) => x.id === to && inBand(x))) return false;
+  s.masks[i].to = to;
+  return true;
+}
+function masksSettled(s) {
+  const czort = s.players.find((p) => p.first === 'czort');
+  return s.phase !== 'roles' || !!czort.bot || !!s.ready[czort.id];
+}
+
 export function canPardon(s, p) {
   return s.phase === 'sentence' && !!s.tally?.condemned && !s.pardonUsed && p.role === 'soltys' && p.alive && s.tally.condemned !== p.id;
 }
@@ -157,7 +175,11 @@ function kill(s, p, cause) {
 function checkWin(s) {
   const a = alive(s);
   if (!a.some((p) => p.role === 'czort')) s.winner = 'wioska';
-  else if (a.filter(inBand).length >= a.filter((p) => !inBand(p)).length) s.winner = 'czarty';
+  else {
+    const lead = a.filter(inBand).length - a.filter((p) => !inBand(p)).length;
+    // w dużej wiosce przy równych siłach zostaje jeszcze jedno głosowanie, w którym może przeważyć dzwonnica
+    if (lead > 0 || (lead === 0 && s.players.length < BIG_VILLAGE)) s.winner = 'czarty';
+  }
   return s.winner;
 }
 
@@ -322,7 +344,10 @@ function nextNight(s, now) {
 /** Przejście do następnej fazy (czas minął albo wszyscy gotowi, albo ktoś kliknął „Dalej” na TV). */
 export function advance(s, now) {
   switch (s.phase) {
-    case 'roles': nextNight(s, now); break;
+    case 'roles':
+      if (s.masks.length) s.log.push(`Maski od Czorta: ${s.masks.map((m) => `${ROLES[m.role].name} (${nameOf(s, m.to)})`).join(', ')}.`);
+      nextNight(s, now);
+      break;
     case 'night': resolveNight(s, now); break;
     case 'dawn': s.said = []; s.plan = null; if (s.winner) enter(s, 'end', 0, now); else enter(s, 'day', s.dayLen, now); break;
     case 'day': s.votes = {}; enter(s, 'vote', TIMES.vote, now); break;
@@ -394,8 +419,11 @@ export function privateView(s, id) {
   const r = ROLES[face(p)];
   const mates = inBand(p) ? s.players.filter((x) => x.id !== id && inBand(x)).map((x) => ({ id: x.id, name: x.name, role: ROLES[x.role].name }))
     : p.role === 'szwagier' ? s.players.filter((x) => x.id !== id && x.role === 'szwagier').map((x) => ({ id: x.id, name: x.name, role: r.name })) : [];
+  // Czort widzi wszystkie maski, pomocnik tylko swoje i dopiero wtedy, gdy Czort skończy je rozdawać
+  const boss = p.first === 'czort';
+  const masks = !inBand(p) || (!boss && !masksSettled(s)) ? [] : s.masks.map((m, i) => ({ i, role: m.role, to: m.to })).filter((m) => boss || m.to === id);
   return {
-    role: face(p), mates, info: p.info, ready: !!s.ready[id],
+    role: face(p), mates, masks, boss, settled: inBand(p) && masksSettled(s), info: p.info, ready: !!s.ready[id],
     ask: s.phase === 'night' && p.alive ? ((p.role === 'czort' && czortRests(s)) || blabs(s, p) ? r.askFirst : r.ask) || PLOTKA : null,
     targets: targets(s, p), pick: s.phase === 'night' ? s.picks[id] || null : null,
     vote: s.phase === 'vote' ? s.votes[id] || null : null,

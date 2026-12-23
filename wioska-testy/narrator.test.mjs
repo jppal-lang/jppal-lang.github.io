@@ -13,7 +13,11 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
     G.start(s, 0, rnd);
     while (true) {
       const line = lineFor(G.publicView(s, 0));
-      if (s.phase !== 'day') {
+      if (s.phase === 'roles') {
+        assert.equal(line.parts.length, s.players.length >= 7 ? 6 : 5);
+        assert.equal(line.parts.some((x) => x.includes('trzy maski')), s.players.length >= 7);
+        assert.ok(line.parts.every((x) => x.length < 600), 'limit pośrednika');
+      } else if (s.phase !== 'day') {
         assert.ok(line.text && !/undefined|null|: \.|  /.test(line.text + (line.situation || '')), `${s.phase}: ${line.text}`);
         assert.ok(line.text.length < 600 && (line.situation || '').length <= 600, 'limit pośrednika');
         if (s.phase !== 'end') for (const k of ['Jasnowidzka', 'Strażak', 'Sąsiadka', 'Sklepowa', 'Szwagier', 'Kochanka', 'Bimbrownik', 'Krętacz']) assert.ok(!(line.text + line.situation).includes(ROLES[k]?.name || k), k);

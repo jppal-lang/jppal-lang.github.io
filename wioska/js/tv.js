@@ -74,6 +74,7 @@ async function onMessage(m) {
   if (act.a === 'join') { ok = G.join(s, id, act.name); if (ok) game.pubs[id] = m.pub; }
   else if (act.a === 'leave') ok = G.leave(s, id);
   else if (act.a === 'ready') ok = G.setReady(s, id);
+  else if (act.a === 'mask') ok = G.setMask(s, id, act.i, act.to);
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
   else if (act.a === 'pardon') { ok = G.pardon(s, id, now()); if (ok) { entered(); return; } }
@@ -81,7 +82,8 @@ async function onMessage(m) {
   save(SAVE, game);
   render();
   sendPublic();
-  sendPrivate(id);
+  if (s.phase === 'roles') s.players.forEach((p) => sendPrivate(p.id)); // gotowość Czorta odsłania maski pomocnikom
+  else sendPrivate(id);
 }
 
 // ——— Przebieg gry ———
@@ -103,8 +105,10 @@ function entered() {
   if (!line) { narrator.stop(); return; }
   const mine = `${phase}${s.round}`;
   const current = () => game?.state === s && mine === `${s.phase}${s.round}`;
-  narrator.tell(line, (text) => {
+  const speak = line.parts ? (show) => narrator.tellParts(line.parts, show) : (show) => narrator.tell(line, show);
+  speak((text) => {
     if (!current()) return;
+    busyUntil = now() + HOLD_MS + 10000;
     spoken = text;
     veiled = false;
     changed();
@@ -131,7 +135,7 @@ function loop() {
     const acting = s.phase === 'night' ? people.filter((p) => p.alive) : people;
     const done = s.phase === 'night' ? s.picks : s.votes;
     const untouched = ['night', 'vote'].includes(s.phase) && acting.length > 0 && !acting.some((p) => done[p.id]);
-    const telling = ['dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
+    const telling = ['roles', 'dawn', 'sentence', 'dusk'].includes(s.phase) && now() < busyUntil;
     if (now() - lastHeard > SILENCE_MS) autoPause('Telefony milczą, więc gra czeka. Kliknij „Wznów”, gdy wrócicie.');
     else if (untouched && now() >= s.deadline) autoPause('Nikt nic nie wybrał, więc gra czeka. Kliknij „Wznów”.');
     else if (!telling) {
@@ -347,6 +351,7 @@ async function open(saved) {
   room = new Room('tv', game.code, { onMessage, onStatus: (up) => { $('offline').hidden = up; if (up) sendPublic(); } });
   room.start();
   lastHeard = now();
+  if (saved) game.state = { ...G.newState(), ...saved.state }; // zapis ze starszej wersji gry może nie mieć nowych pól
   if (saved && !['lobby', 'end'].includes(game.state.phase)) {
     if (game.state.pausedLeft == null) G.pause(game.state, now());
     game.state.pausedLeft = Math.max(game.state.pausedLeft, 30000);

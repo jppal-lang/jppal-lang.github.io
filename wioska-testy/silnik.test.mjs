@@ -40,6 +40,52 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
 const infos = (s, i) => s.players[i].info.map((x) => x.text).join(' ');
 
+test('maski: od 7 osób trzy postacie spoza gry, Czort rozdaje, pomocnik widzi tylko swoją', () => {
+  for (let seed = 0; seed < 1100; seed++) {
+    const n = 5 + seed % 11;
+    const s = G.newState(); s.size = 5;
+    for (let i = 0; i < n; i++) G.join(s, 'p' + i, 'G' + i);
+    G.start(s, 0, mulberry(seed));
+    if (n < 7) { assert.equal(s.masks.length, 0); continue; }
+    assert.equal(new Set(s.masks.map((m) => m.role)).size, 3);
+    for (const m of s.masks) {
+      assert.equal(ROLES[m.role].side, 'wioska');
+      assert.ok(!s.players.some((p) => p.role === m.role || p.mask === m.role), 'nikt nie widzi u siebie tej karty');
+    }
+    const czort = s.players.find((p) => p.role === 'czort');
+    const helper = s.players.find((p) => G.inBand(p) && p !== czort);
+    const good = s.players.find((p) => !G.inBand(p));
+    assert.equal(s.masks[0].to, czort.id);
+    assert.equal(G.setMask(s, helper.id, 0, helper.id), false);
+    assert.equal(G.setMask(s, czort.id, 0, good.id), false);
+    assert.equal(G.setMask(s, czort.id, 7, helper.id), false);
+    assert.equal(G.setMask(s, czort.id, 0, helper.id), true);
+    assert.equal(G.privateView(s, helper.id).masks.length, 0, 'Czort jeszcze wybiera');
+    G.setReady(s, czort.id);
+    assert.equal(G.setMask(s, czort.id, 0, czort.id), false);
+    assert.ok(G.privateView(s, helper.id).masks.every((m) => m.to === helper.id));
+    assert.ok(G.privateView(s, helper.id).masks.some((m) => m.role === s.masks[0].role));
+    assert.equal(G.privateView(s, czort.id).masks.length, 3);
+    assert.equal(G.privateView(s, good.id).masks.length, 0);
+    assert.ok(!('masks' in G.publicView(s, 0)));
+  }
+});
+
+test('równe siły: do 6 osób wygrywa banda, od 7 jest jeszcze jedno głosowanie', () => {
+  const small = game(['czort', 'jasnowidzka', 'sklepowa', 'gospodarz', 'soltys']); toNight2(small);
+  small.players[3].alive = small.players[4].alive = false;
+  G.pick(small, 'p0', 'p2'); G.advance(small, 0);
+  assert.equal(small.winner, 'czarty');
+  const big = game(SEVEN); toNight2(big);
+  for (const i of [4, 5]) big.players[i].alive = false;
+  G.pick(big, 'p0', 'p6'); G.advance(big, 0);
+  assert.equal(big.winner, null);
+  toVote(big);
+  G.vote(big, 'p0', 'p2'); G.vote(big, 'p1', 'p2'); G.vote(big, 'p2', 'p1'); G.vote(big, 'p3', 'p1'); G.vote(big, 'p6', 'p1');
+  G.advance(big, 0);
+  assert.equal(big.tally.condemned, 'p1', 'dzwonnica przeważa');
+});
+
 test('Listonosz liczy nocnych gości', () => {
   const s = game(['czort', 'jasnowidzka', 'strazak', 'listonosz', 'gospodarz']); toNight2(s);
   G.pick(s, 'p0', 'p4'); G.pick(s, 'p1', 'p4'); G.pick(s, 'p2', 'p4'); G.pick(s, 'p4', 'p3'); G.pick(s, 'p3', 'p4');

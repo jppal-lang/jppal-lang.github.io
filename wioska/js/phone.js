@@ -1,5 +1,5 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
-import { ROLES } from './roles.js';
+import { ROLES, BIG_VILLAGE } from './roles.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
@@ -56,6 +56,10 @@ async function onMessage(m) {
 }
 
 // ——— Rysowanie ———
+/** Tajna narada jest na każdym telefonie, żeby sam przycisk nikogo nie zdradzał. */
+const plotting = () => pub?.phase === 'roles' && pub.players.length >= BIG_VILLAGE;
+const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
+const maskList = () => priv.masks.map((m) => `<p>${m.to === id ? 'Udawaj' : nameOf(m.to)}: <b>${ROLES[m.role].name}</b></p>`).join('');
 const buttons = (a, ids, current, extra = '') => `<div class="picks">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
 
 function screen() {
@@ -65,7 +69,7 @@ function screen() {
   const away = !p.alive;
   switch (pub.phase) {
     case 'lobby': return ['<h1>Mieszkasz w wiosce</h1><p>Twój dom już stoi na telewizorze. Czekamy na resztę sąsiadów.</p>', '<button class="btn" data-a="leave">Zmień imię albo wyjdź</button>'];
-    case 'roles': return ['<h1>Oto twoja karta</h1><p>Zasłoń telefon przed sąsiadami.</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
+    case 'roles': return ['<h1>Oto twoja karta</h1><p>Zasłoń telefon przed sąsiadami.' + (plotting() ? ' Potem zajrzyj do Tajnej narady. Robi to każdy, żeby nikt się nie zdradził.' : '') + '</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
     case 'night':
       if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś, ale nikomu nic nie mów. Rano znowu głosujesz.</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
@@ -91,6 +95,8 @@ function render() {
   $('where').textContent = p && pub.paused ? 'pauza' : p && !p.alive ? 'na dzwonnicy' : '';
   $('card').hidden = !p || !priv || pub.phase === 'lobby';
   $('tools').hidden = !p;
+  $('plot-open').hidden = !p || !priv || !plotting();
+  if ($('plot-open').hidden) $('plot').hidden = true;
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -107,11 +113,12 @@ function render() {
   html($('actions'), actions);
   if (priv) {
     const r = ROLES[priv.role];
-    const news = priv.info.length > seenInfo && pub.phase !== 'roles';
-    $('card-hint').textContent = news ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
+    const fresh = news() > seenInfo && pub.phase !== 'roles';
+    $('card-hint').textContent = fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
     html($('front'), `<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
-      <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}
+      <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
+    if (plotting()) renderPlot();
   }
 }
 
@@ -120,7 +127,7 @@ const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowied
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
 function sheet(name) {
-  for (const s of ['guide', 'chat']) $(s).hidden = s !== name;
+  for (const s of ['guide', 'chat', 'plot']) $(s).hidden = s !== name;
   if (name === 'chat') renderTalk();
 }
 function renderGuide() {
@@ -129,6 +136,19 @@ function renderGuide() {
     <p>W wiosce mogą się pojawić 22 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
+}
+function renderPlot() {
+  const band = ROLES[priv.role].side === 'czarty';
+  if (!band) {
+    html($('plot-body'), '<h3>Dziś nic nie knujesz</h3><p>Popatrz tu jeszcze chwilę dla niepoznaki. Pamiętaj, że Czort ma trzy maski: to postacie, których dziś w wiosce nie ma, a ktoś z bandy może się za nie podawać.</p>');
+  } else if (!priv.boss) {
+    html($('plot-body'), priv.masks.length ? `<h3>Twoja maska</h3>${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p></article>`).join('')}<p class="tip">Tej postaci na pewno nie ma dziś w grze, więc nikt ci nie zaprzeczy. Maskę znajdziesz też na swojej karcie.</p>`
+      : `<h3>${priv.settled ? 'Dziś bez maski' : 'Czort wybiera maski'}</h3><p>${priv.settled ? 'Czort rozdał maski komu innemu. Musisz wymyślić coś po swojemu.' : 'Zajrzyj tu za chwilę. Jeśli dostaniesz maskę, zobaczysz ją też na swojej karcie.'}</p>`);
+  } else {
+    const wearers = [{ id, name: 'Ty' }, ...priv.mates];
+    html($('plot-body'), `<h3>Trzy maski</h3><p>Tych postaci na pewno nie ma dziś w grze. Wybierz, kto za kogo będzie się podawać. Pomocnicy zobaczą swoje maski, gdy naciśniesz „Wiem, kim jestem”.</p>
+      ${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p><div class="picks">${wearers.map((w) => `<button class="btn" data-mask="${m.i}" data-to="${w.id}" aria-pressed="${w.id === m.to}"${priv.ready ? ' disabled' : ''}>${esc(w.name)}</button>`).join('')}</div></article>`).join('')}`);
+  }
 }
 function renderTalk() {
   const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
@@ -158,6 +178,7 @@ document.body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.open) sheet(b.dataset.open);
+  else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
   else if ('close' in b.dataset) sheet(null);
   else if (b.closest('.chips')) ask(b.textContent);
 });
@@ -189,7 +210,7 @@ $('actions').addEventListener('click', (e) => {
 const card = $('card');
 const show = (on) => {
   card.classList.toggle('open', on);
-  if (!on && priv && seenInfo !== priv.info.length) { seenInfo = priv.info.length; render(); }
+  if (!on && priv && pub.phase !== 'roles' && seenInfo !== news()) { seenInfo = news(); render(); }
 };
 card.addEventListener('pointerdown', () => show(true));
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) card.addEventListener(ev, () => { if (card.classList.contains('open')) show(false); });
