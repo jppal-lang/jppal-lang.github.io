@@ -33,6 +33,7 @@ const RULES = [
   'Nocą każdy wybiera coś na telefonie. Jedni używają swojej mocy, inni wskazują, kogo podejrzewają. Pierwszej nocy Czort tylko patrzy. Od drugiej będzie gasił światła.',
   'Rano powiem wam, w czyim domu zrobiło się ciemno. Potem naradzacie się i głosujecie, kto ma opuścić wioskę. Przy remisie zostają wszyscy.',
   'Kto odpadnie, idzie na dzwonnicę. Dalej może z wami rozmawiać, ale do końca gry ma już tylko jeden głos. Niech go dobrze wykorzysta.',
+  'I jeszcze jedno. Między wami może być Wiedźmak. Kto powie na głos, że nim jest, ten od razu idzie na dzwonnicę. Nieważne, czy mówił prawdę.',
 ];
 const RULES_END = (big) => `Wioska wygrywa, gdy pozbędzie się Czorta. Banda wygrywa, gdy będzie jej ${big ? 'więcej niż' : 'tylu, ilu'} pozostałych. A jeśli się pogubicie, zapytajcie mnie po cichu na telefonie.`;
 
@@ -101,7 +102,7 @@ export function lineFor(v) {
       const who = name(v, d.who);
       if (d.pardonedBy) return { text: `Stać! Sołtys zabiera głos. ${name(v, d.pardonedBy)} pokazuje pieczęć i ułaskawia. ${who} zostaje w wiosce.`, situation: `Wioska skazała osobę: ${who}. Ujawnia się Sołtys, to ${name(v, d.pardonedBy)}, i ją ułaskawia. ${who} zostaje w grze. Ogłoś to z hukiem.` };
       if (d.child) return { text: `Cicho! ${name(v, d.child)} staje na studni i wskazuje całą czarcią bandę: ${d.list.map((x) => name(v, x)).join(', ')}. Zgadza się co do jednego! Czort wyje, a wioska jest uratowana.` };
-      if (d.hunter) return { text: `Stać! ${name(v, d.hunter)} wychodzi na środek wsi ze srebrnym bełtem i wskazuje osobę: ${who}. Dym, siarka, wrzask! To był Czort!${d.heir ? ' Ale jego moc przejął ktoś inny i gra trwa.' : ' Wioska jest uratowana.'}` };
+      if (d.slip) return { text: `Wydało się! ${who} mówi, że jest Wiedźmakiem, a takich słów noc nie wybacza. Wieś przepędza tę osobę na dzwonnicę. ${d.czort ? 'I dobrze, bo to był Czort! Wioska jest uratowana.' : 'Czy to była prawda? Tego wam nie powiem.'}` };
       const fact = d.czort ? (d.heir ? 'To był Czort! Ale jego moc przejął ktoś inny i gra trwa' : 'To był Czort! Wioska jest uratowana')
         : d.band ? 'Ta osoba trzymała z Czortem, ale sam Czort wciąż jest w wiosce' : 'Ta osoba była po stronie wioski, czyli to pomyłka';
       return { text: `Z wioski odchodzi ${who}. ${fact}.`, situation: `Wioska wygnała osobę: ${who}. ${fact}. Ogłoś ten wynik.` };
@@ -115,9 +116,6 @@ export function lineFor(v) {
     default: return null;
   }
 }
-
-/** Wyzwanie Wiedźmaka, po którym nic się nie stało. */
-export const missLine = (by, target) => ({ text: `Stać! ${by} wychodzi na środek wsi jak Wiedźmak i wskazuje osobę: ${target}. Cisza. Nic się nie dzieje. Narada trwa.` });
 
 /** Wskazanie bandy, które się nie zgadza. Nie mówimy, ile imion było trafionych. */
 export const wrongCallLine = (by, list) => ({ text: `Cicho! ${by} staje na studni jak Dziecko niespodzianka i wskazuje całą bandę: ${list.join(', ')}. Nie zgadza się. Narada trwa.` });

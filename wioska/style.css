@@ -188,3 +188,6 @@ body{transition:background .8s}
 
 .tools{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:20px}.tools .btn{font-size:26px}
 .compact .tools{align-items:stretch;gap:8px;margin-top:14px}.compact .tools .btn{font-size:1rem}
+.talisman{float:right;width:84px;margin:0 0 6px 10px}
+.talisman g{transform-origin:40px 14px;animation:tremble .5s linear 6}
+@keyframes tremble{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(5deg)}}

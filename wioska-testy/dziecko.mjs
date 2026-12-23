@@ -23,18 +23,18 @@ try {
   await tv.click('#next'); await phase('night');
   await tv.click('#next'); await phase('dawn'); await tv.waitForTimeout(500); await tv.click('#next'); await phase('day');
 
-  await phones[2].click('#hunt-open'); await phones[2].getByText('Teraz nic tu nie zrobisz').waitFor();
-  await phones[1].click('#hunt-open'); await shot('43-telefon-zegar', phones[1]); await phones[1].locator('[data-clock]').click();
-  await phones[1].click('#hunt-open'); await phones[1].getByText('Sprężyna cofnięta').waitFor();
+  await phones[2].click('#powers-open'); await phones[2].getByText('Teraz nie masz tu mocy').waitFor();
+  await phones[1].click('#powers-open'); await shot('43-telefon-zegar', phones[1]); await phones[1].locator('[data-clock]').click();
+  await phones[1].click('#powers-open'); await phones[1].getByText('Sprężyna cofnięta').waitFor();
   await tv.click('#next'); await phase('vote'); await tv.click('#next'); await phase('sentence'); await tv.click('#next');
   await phase('dawn'); await tv.getByText('Nocy nie było').waitFor(); await tv.getByText('Ktoś ukradł wam całą noc').waitFor(); await shot('44-nocy-nie-bylo');
   await tv.click('#next'); await phase('day'); await tv.getByText('Narada, dzień 2').waitFor();
   step('Zegarmistrz zabiera noc');
   const child = phones[0];
-  await child.click('#hunt-open');
+  await child.click('#powers-open');
   await child.getByText('Wybrano 0 z 3').waitFor();
   for (const n of BAND) await child.locator('[data-accuse]', { hasText: n }).click();
-  await child.locator('#hunt-body').evaluate((x) => { x.scrollTop = 0; });
+  await child.locator('#powers-body').evaluate((x) => { x.scrollTop = 0; });
   await shot('40-telefon-dziecko', child);
   await child.locator('[data-call]').click();
   await phase('dusk'); await tv.getByText('Cała banda wskazana!').waitFor();

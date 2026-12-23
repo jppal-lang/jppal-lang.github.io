@@ -32,7 +32,6 @@ export function suspicion(s, id) {
       if (cleared && h.who !== cleared && h.votes[p.id] === cleared) v += 0.5;
     }
     for (const c of s.said) if (c.about === p.id && c.id !== id) v += c.kind === 'siarka' ? 2 : c.kind === 'czysto' ? -1 : 0.2;
-    if (s.shots.some((x) => x.target === p.id)) v -= 0.4; // przeżyła wyzwanie Wiedźmaka
     if (s.dawn?.whisper === p.id) v += 0.4;
     if (friends.has(p.id)) v -= 20;
     score[p.id] = v;
@@ -98,17 +97,6 @@ export function ballot(s, id) {
   return target;
 }
 
-/** Kogo bot wyzwie dziś jako Wiedźmak (albo ktoś, kto go udaje); null = nikogo. */
-export function huntPick(s, id) {
-  const me = s.players.find((p) => p.id === id);
-  if (!G.canHunt(s, me) || s.drunk === id) return null; // o drżącej ręce wie z własnej karty
-  if (G.inBand(me) && mood(s, id, 'lowy') >= 0.05) return null;
-  const score = suspicion(s, id);
-  const target = worst(score);
-  if (G.inBand(me)) return target;
-  return score[target] > 8 || living(s, id).length <= 5 ? target : null;
-}
-
 /** Kogo bot wskaże dziś jako całą bandę; null = jeszcze czeka. */
 export function callPick(s, id) {
   const me = s.players.find((p) => p.id === id);
@@ -132,7 +120,7 @@ function plan(s) {
   return said;
 }
 
-/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'hunt', 'call', 'plan', true albo false. */
+/** Krok wszystkich botów, wołany co chwilę przez TV. Zwraca 'pardon', 'call', 'plan', true albo false. */
 export function step(s, now) {
   const bots = s.players.filter((p) => p.bot);
   const elapsed = (now - s.startedAt) / 1000;
@@ -146,8 +134,6 @@ export function step(s, now) {
       moved = true;
     }
     if (elapsed > 30) for (const p of bots) {
-      const target = huntPick(s, p.id);
-      if (target && G.hunt(s, p.id, target, now)) return 'hunt';
       const list = callPick(s, p.id);
       if (list && G.callBand(s, p.id, list, now)) return 'call';
       // Zegarmistrz oszczędza wiosce noc, gdy zostało już niewiele domów
