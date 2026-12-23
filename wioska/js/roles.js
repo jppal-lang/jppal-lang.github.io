@@ -1,12 +1,13 @@
 // Postacie gry „Moja wioska”. Teksty widzi gracz na swoim telefonie.
 // side: 'wioska' albo 'czarty'. out: czy ta postać wychodzi nocą z domu (widzi to Sąsiadka).
+// kind: 'pechowiec' to ktoś po dobrej stronie, kto wiosce raczej przeszkadza.
 // ask: pytanie nocne; postacie bez nocnej mocy dostają PLOTKA, żeby każdy telefon wyglądał nocą tak samo.
 export const PLOTKA = 'Kogo podejrzewasz? Rano cała wioska usłyszy, o kim plotkuje się najwięcej.';
 
 export const ROLES = {
   jasnowidzka: {
     name: 'Jasnowidzka', side: 'wioska', out: true,
-    desc: 'Co noc sprawdzasz jedną osobę i rano wiesz, czy trzyma z Czortem. Uważaj: Kochanka Czorta umie się przed tobą ukryć.',
+    desc: 'Co noc sprawdzasz jedną osobę i rano wiesz, czy trzyma z Czortem. Uważaj: Kochanka Czorta umie się przed tobą ukryć, a Kominiarz pachnie dymem jak piekło.',
     ask: 'Komu zajrzysz w duszę?',
   },
   strazak: {
@@ -20,7 +21,7 @@ export const ROLES = {
   },
   sasiadka: {
     name: 'Sąsiadka z okna', side: 'wioska', out: true,
-    desc: 'Firanka, herbata i widok na całą wieś. Co noc obserwujesz jeden dom i rano wiesz, czy ktoś z niego wychodził. Nocą wychodzą: Czort, Bimbrownik, Jasnowidzka i Strażak.',
+    desc: 'Firanka, herbata i widok na całą wieś. Co noc obserwujesz jeden dom i rano wiesz, czy ktoś z niego wychodził. Nocą wychodzą: Czort, Bimbrownik, Wiedźma, Jasnowidzka, Strażak, Gajowy i Muzykant.',
     ask: 'Czyj dom obserwujesz zza firanki?',
   },
   sklepowa: {
@@ -34,6 +35,50 @@ export const ROLES = {
   gospodarz: {
     name: 'Gospodarz', side: 'wioska', out: false,
     desc: 'Nie masz żadnej mocy, ale masz głos, oczy i chłopski rozum. Szukaj tych, którzy kręcą.',
+  },
+  listonosz: {
+    name: 'Listonosz', side: 'wioska', out: false,
+    desc: 'Znasz ślady każdych butów w gminie. Co noc wskazujesz jeden dom i rano wiesz, ilu nocnych gości do niego przyszło.',
+    ask: 'Pod czyim domem sprawdzisz rano ślady?',
+  },
+  grabarz: {
+    name: 'Grabarz', side: 'wioska', out: false,
+    desc: 'Gdy nocą w czyimś domu zgaśnie światło, rano poznajesz kartę tej osoby. Możesz sprawdzić, kto mówił prawdę.',
+  },
+  kowal: {
+    name: 'Kowal', side: 'wioska', out: false,
+    desc: 'Masz drzwi z własnej kuźni. Pierwsza wizyta Czorta u ciebie się nie uda, a ty rano się o niej dowiesz. Druga już tak.',
+  },
+  gajowy: {
+    name: 'Gajowy', side: 'wioska', out: true,
+    desc: 'Co noc zastawiasz wnyki pod jednym domem. Jeśli Czort przyjdzie właśnie tam, rano poznasz dwa imiona, a jedno z nich to Czort.',
+    ask: 'Pod czyim domem zastawisz wnyki?',
+  },
+  nauczycielka: {
+    name: 'Nauczycielka', side: 'wioska', out: false,
+    desc: 'Cała wieś siedziała kiedyś w twojej klasie. Po pierwszej nocy poznajesz trzy imiona. Dokładnie jedna z tych osób jest z czarciej bandy.',
+  },
+  muzykant: {
+    name: 'Muzykant', side: 'wioska', out: true,
+    desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
+    ask: 'Pod czyim oknem zagrasz?',
+  },
+  glupek: {
+    name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
+    desc: 'Jesteś po stronie wioski, ale o tym nie wiesz: telefon pokazuje ci kartę kogoś innego. Ta moc nie działa, a wiadomości na karcie są zmyślone. Prawda wychodzi na jaw po grze.',
+  },
+  kominiarz: {
+    name: 'Kominiarz', side: 'wioska', kind: 'pechowiec', out: false,
+    desc: 'Jesteś po stronie wioski, ale pachniesz sadzą i dymem. Jasnowidzka bierze to za siarkę i widzi w tobie kogoś z bandy.',
+  },
+  spioch: {
+    name: 'Śpioch', side: 'wioska', kind: 'pechowiec', out: false,
+    desc: 'W dni parzyste (drugi, czwarty i tak dalej) przysypiasz na naradzie i twój głos się nie liczy. Zagłosować możesz, ale nikt go nie policzy.',
+  },
+  gadula: {
+    name: 'Gaduła', side: 'wioska', kind: 'pechowiec', out: false,
+    desc: 'Nie umiesz trzymać języka za zębami. Pierwszej nocy wskazujesz jedną osobę i niechcący zdradzasz Czortowi, jaką ma kartę.',
+    askFirst: 'O kim wygadasz się dziś Czortowi?',
   },
   czort: {
     name: 'Czort', side: 'czarty', out: true,
@@ -49,6 +94,11 @@ export const ROLES = {
     name: 'Bimbrownik', side: 'czarty', out: true,
     desc: 'Co noc częstujesz jedną osobę swoim wyrobem. Jej moc tej nocy zawodzi, a rano pamięta tylko tyle, że nic nie pamięta.',
     ask: 'Kogo dziś poczęstujesz?',
+  },
+  wiedzma: {
+    name: 'Wiedźma', side: 'czarty', out: true,
+    desc: 'Co noc rzucasz urok na jedną osobę. Następnego dnia jej głos się nie liczy. Ona dowie się o uroku rano, reszta dopiero przy liczeniu głosów.',
+    ask: 'Na kogo rzucisz urok?',
   },
   kretacz: {
     name: 'Krętacz', side: 'czarty', out: false,
@@ -76,16 +126,41 @@ export const BOTS = [
   ['Bot Tosia', 'zielarka, straszy przeziębieniem'],
 ];
 
-const BAND = (n) => ['czort', ...(n >= 7 ? ['kochanka'] : []), ...(n >= 10 ? ['bimbrownik'] : []), ...(n >= 13 ? ['kretacz'] : [])];
-const VILLAGE = ['jasnowidzka', 'strazak', 'soltys', 'sasiadka', 'sklepowa', 'szwagier', 'szwagier'];
+const bandSize = (n) => (n >= 13 ? 4 : n >= 10 ? 3 : n >= 7 ? 2 : 1);
+const unluckySize = (n) => (n >= 12 ? 2 : n >= 8 ? 1 : 0);
+const keys = (test) => Object.keys(ROLES).filter((k) => test(ROLES[k]));
 
-/** Skład postaci dla n graczy (5–15). */
-export function deck(n) {
+/** Postacie, z których losujemy skład. Czort i Jasnowidzka grają zawsze. */
+export const POOL = {
+  helpers: keys((r) => r.side === 'czarty').filter((k) => k !== 'czort'),
+  unlucky: keys((r) => r.kind === 'pechowiec'),
+  village: keys((r) => r.side === 'wioska' && !r.kind).filter((k) => k !== 'jasnowidzka'),
+};
+
+/** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant'];
+export function maskFor(cards, rnd) {
+  const free = MASKS.filter((k) => !cards.includes(k));
+  return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
+}
+
+function shuffled(list, rnd) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Skład postaci dla n graczy (5–15), za każdym razem inny. Liczby bandy i pechowców są stałe. */
+export function deck(n, rnd = Math.random) {
   if (n < MIN_PLAYERS || n > MAX_PLAYERS) throw new Error('Liczba graczy: 5–15.');
-  const band = BAND(n);
-  const k = n - band.length;
-  // w małej wiosce zostaje choć jeden Gospodarz, a Szwagrowie pojawiają się tylko parą
-  const village = VILLAGE.slice(0, k >= 7 ? 7 : Math.min(5, k - 1));
-  while (village.length < k) village.push('gospodarz');
-  return [...band, ...village];
+  const cards = ['czort', ...shuffled(POOL.helpers, rnd).slice(0, bandSize(n) - 1), 'jasnowidzka', ...shuffled(POOL.unlucky, rnd).slice(0, unluckySize(n))];
+  for (const k of shuffled(POOL.village, rnd)) {
+    const free = n - cards.length;
+    if (k === 'szwagier') { if (free >= 2) cards.push(k, k); } // Szwagrowie pojawiają się tylko parą
+    else if (free) cards.push(k);
+  }
+  return shuffled(cards, rnd);
 }

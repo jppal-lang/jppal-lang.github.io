@@ -28,7 +28,7 @@ try {
   // ściąga i prywatny czat w środku nocy
   const p = phones.Tomek;
   await p.click('[data-open=guide]');
-  await p.locator('#guide article').nth(10).waitFor({ state: 'attached' }); await shot('30-sciaga', p);
+  await p.locator('#guide article').nth(21).waitFor({ state: 'attached' }); await shot('30-sciaga', p);
   await p.locator('#guide [data-close]').click();
   await p.click('[data-open=chat]');
   const asked = () => aiCalls.filter((x) => x.data?.situation?.startsWith('Prywatny')).length;

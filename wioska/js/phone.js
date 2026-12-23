@@ -124,9 +124,10 @@ function sheet(name) {
   if (name === 'chat') renderTalk();
 }
 function renderGuide() {
-  const group = (side, title) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
+  const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, milczy, ale głosuje z dzwonnicy.</li></ol>
-    ${group('wioska', 'Strona wioski')}${group('czarty', 'Czarcia banda')}
+    <p>W wiosce mogą się pojawić 22 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+    ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderTalk() {

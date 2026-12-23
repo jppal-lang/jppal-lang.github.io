@@ -8,6 +8,7 @@ try {
   const tv = await page({ viewport: { width: 1600, height: 900 } });
   const shot = (n, p = tv) => p.screenshot({ path: path.join(OUT, n + '.png') });
   await tv.goto(BASE);
+  await tv.evaluate(() => localStorage.setItem('wioska.test.cards', JSON.stringify(['czort', 'kochanka', 'jasnowidzka', 'soltys', 'strazak', 'sasiadka', 'sklepowa', 'gospodarz'])));
   await tv.fill('#pin', '1111'); await tv.keyboard.press('Enter');
   await tv.getByText('To nie ten kod').waitFor();
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');

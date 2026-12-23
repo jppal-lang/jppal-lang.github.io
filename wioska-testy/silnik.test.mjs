@@ -10,7 +10,7 @@ function game(roles) {
   const s = G.newState(); s.size = 5;
   roles.forEach((_, i) => G.join(s, 'p' + i, 'Gracz' + i));
   G.start(s, 0);
-  s.players.forEach((p, i) => { p.role = p.first = roles[i]; });
+  s.players.forEach((p, i) => { p.role = p.first = roles[i]; p.mask = null; });
   G.advance(s, 0); // noc 1
   return s;
 }
@@ -19,13 +19,124 @@ const toNight2 = (s) => { while (!(s.phase === 'night' && s.round === 2)) G.adva
 const last = (s, i) => s.players[i].info.at(-1)?.text;
 
 test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
-  for (let n = 5; n <= 15; n++) {
-    const d = deck(n);
+  const seen = new Set();
+  for (let i = 0; i < 3300; i++) {
+    const n = 5 + i % 11;
+    const d = deck(n, mulberry(i));
+    d.forEach((r) => seen.add(r));
+    assert.equal(new Set(d).size, d.includes('szwagier') ? n - 1 : n, 'bez powtórek poza Szwagrami');
+    assert.ok(d.includes('jasnowidzka'));
     assert.equal(d.length, n);
     assert.equal(d.filter((r) => r === 'czort').length, 1);
     assert.ok(d.filter((r) => ROLES[r].side === 'czarty').length < n / 2 - 0.5);
     assert.ok([0, 2].includes(d.filter((r) => r === 'szwagier').length));
   }
+  const all = Object.values(ROLES);
+  const n = (f) => all.filter(f).length;
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [22, 13, 4, 5]);
+  assert.equal(seen.size, 22, 'każda postać kiedyś się trafia');
+});
+
+const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
+const infos = (s, i) => s.players[i].info.map((x) => x.text).join(' ');
+
+test('Listonosz liczy nocnych gości', () => {
+  const s = game(['czort', 'jasnowidzka', 'strazak', 'listonosz', 'gospodarz']); toNight2(s);
+  G.pick(s, 'p0', 'p4'); G.pick(s, 'p1', 'p4'); G.pick(s, 'p2', 'p4'); G.pick(s, 'p4', 'p3'); G.pick(s, 'p3', 'p4');
+  G.advance(s, 0);
+  assert.match(last(s, 3), /domem: 3\./);
+});
+
+test('Grabarz poznaje kartę osoby zgaszonej w nocy', () => {
+  const s = game(['czort', 'grabarz', 'sklepowa', 'gospodarz', 'soltys', 'kowal']); toNight2(s);
+  G.pick(s, 'p0', 'p4'); G.advance(s, 0);
+  assert.match(last(s, 1), /Gracz4: .*Sołtys/);
+});
+
+test('drzwi Kowala wytrzymują raz', () => {
+  const s = game(['czort', 'kowal', 'sklepowa', 'gospodarz', 'soltys', 'grabarz']); toNight2(s);
+  G.pick(s, 'p0', 'p1'); G.advance(s, 0);
+  assert.equal(s.dawn.victim, null); assert.match(last(s, 1), /klamkę/);
+  while (s.phase !== 'night') G.advance(s, 0);
+  G.pick(s, 'p0', 'p1'); G.advance(s, 0);
+  assert.equal(s.dawn.victim, 'p1');
+});
+
+test('Gajowy: wnyki dają dwa imiona, w tym Czorta', () => {
+  const s = game(['czort', 'gajowy', 'sklepowa', 'gospodarz', 'soltys', 'grabarz']); toNight2(s);
+  assert.doesNotMatch(infos(s, 1), /zadziałały/);
+  G.pick(s, 'p0', 'p3'); G.pick(s, 'p1', 'p3'); G.advance(s, 0);
+  const i = s.players[1].info.at(-1);
+  assert.equal(i.among.length, 2); assert.ok(i.among.includes('p0') && !i.among.includes('p1'));
+});
+
+test('Nauczycielka: trzy imiona i dokładnie jedno z bandy', () => {
+  const s = game(['czort', 'kretacz', 'nauczycielka', 'gospodarz', 'soltys', 'grabarz', 'kowal']); G.advance(s, 0);
+  const i = s.players[2].info[0];
+  assert.equal(new Set(i.among).size, 3);
+  assert.equal(i.among.filter((x) => ['p0', 'p1'].includes(x)).length, 1);
+  toNight2(s); G.advance(s, 0);
+  assert.equal(s.players[2].info.length, 1);
+});
+
+test('Muzykant ucisza Czorta i Bimbrownika, ale nie dwa razy z rzędu', () => {
+  const s = game(['czort', 'bimbrownik', 'muzykant', 'jasnowidzka', 'sasiadka', 'gospodarz', 'kowal']); toNight2(s);
+  G.pick(s, 'p2', 'p0'); G.pick(s, 'p0', 'p5'); G.pick(s, 'p4', 'p0'); G.advance(s, 0);
+  assert.equal(s.dawn.victim, null);
+  assert.match(last(s, 0), /kapela/); assert.match(last(s, 4), /nikt nie wychodził/);
+  while (s.phase !== 'night') G.advance(s, 0);
+  assert.equal(G.pick(s, 'p2', 'p0'), false);
+  G.pick(s, 'p2', 'p1'); G.pick(s, 'p1', 'p3'); G.pick(s, 'p3', 'p0'); G.advance(s, 0);
+  assert.match(last(s, 3), /siarką/);
+  while (s.phase !== 'night') G.advance(s, 0);
+  G.pick(s, 'p2', 'p0'); G.pick(s, 'p1', 'p2'); G.pick(s, 'p0', 'p5'); G.advance(s, 0);
+  assert.equal(s.dawn.victim, 'p5', 'Bimbrownik jest szybszy od Muzykanta');
+});
+
+test('Wiedźma zabiera głos na jeden dzień', () => {
+  const s = game(['czort', 'wiedzma', 'jasnowidzka', 'soltys', 'grabarz', 'gospodarz', 'kowal']);
+  G.pick(s, 'p1', 'p5'); G.advance(s, 0);
+  assert.match(last(s, 5), /urok/);
+  toVote(s); G.vote(s, 'p5', 'p0'); G.vote(s, 'p6', 'p0'); G.advance(s, 0);
+  assert.equal(s.tally.condemned, null); assert.ok(!('p5' in s.tally.votes));
+  toNight2(s); toVote(s); G.vote(s, 'p5', 'p0'); G.vote(s, 'p6', 'p0'); G.advance(s, 0);
+  assert.equal(s.tally.condemned, 'p0');
+});
+
+test('Wioskowy głupek nie wie, kim jest, a jego moc i wiadomości są na niby', () => {
+  const lies = new Set();
+  for (let seed = 1; seed < 400; seed++) {
+    const s = G.newState(); s.size = 9;
+    for (let i = 0; i < 9; i++) G.join(s, 'p' + i, 'Gracz' + i);
+    G.start(s, 0, mulberry(seed), ['glupek', 'czort', 'kochanka', 'jasnowidzka', 'gospodarz', 'soltys', 'kominiarz', 'szwagier', 'szwagier']);
+    const p = s.players[0];
+    const v = JSON.stringify(G.privateView(s, 'p0'));
+    assert.ok(!v.includes('glupek') && !v.includes('głupek'));
+    assert.equal(G.privateView(s, 'p0').role, p.mask);
+    assert.ok(!s.players.some((x) => x.role === p.mask));
+    assert.ok(!JSON.stringify(G.publicView(s, 0)).includes('mask'));
+    G.advance(s, 0); toNight2(s);
+    const t = G.targets(s, p);
+    G.pick(s, 'p1', 'p4'); G.pick(s, 'p0', 'p4'); G.advance(s, 0);
+    assert.ok(t.length); assert.equal(s.dawn.victim, 'p4', 'ani Strażak, ani Muzykant na niby nikogo nie ratuje');
+    for (const i of p.info) { assert.ok(!/undefined|null/.test(i.text)); lies.add(p.mask); }
+    while (s.phase !== 'night') G.advance(s, 0);
+    if (['strazak', 'muzykant'].includes(p.mask)) assert.ok(!G.targets(s, p).includes('p4'));
+  }
+  assert.ok(lies.size >= 6, [...lies].join());
+});
+
+test('pechowcy: Kominiarz, Śpioch i Gaduła', () => {
+  const s = game(['czort', 'kretacz', 'jasnowidzka', 'kominiarz', 'spioch', 'gospodarz', 'gadula', 'strazak']);
+  G.pick(s, 'p2', 'p3'); G.pick(s, 'p6', 'p7'); G.advance(s, 0);
+  assert.match(last(s, 2), /siarką/);
+  assert.match(last(s, 0), /Gracz7: .*Strażak/); assert.equal(s.players[1].info.length, 0);
+  toVote(s); G.vote(s, 'p4', 'p5'); G.vote(s, 'p1', 'p5'); G.advance(s, 0);
+  assert.equal(s.tally.condemned, 'p5', 'w dzień nieparzysty Śpioch głosuje');
+  G.advance(s, 0); G.advance(s, 0);
+  G.pick(s, 'p2', 'p0'); G.pick(s, 'p7', 'p3'); G.pick(s, 'p0', 'p3'); G.advance(s, 0);
+  toVote(s); G.vote(s, 'p4', 'p1'); G.vote(s, 'p2', 'p1'); G.advance(s, 0);
+  assert.equal(s.tally.condemned, null, 'w dzień parzysty Śpioch przysypia');
 });
 
 test('poczekalnia: minimum 3 osoby, powtórzone imiona, wyjście', () => {

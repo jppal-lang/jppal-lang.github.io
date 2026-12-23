@@ -11,13 +11,24 @@ export const TIPS = {
   sklepowa: 'Zero głosów bandy na skazanego może znaczyć, że banda broniła swojego. Zapisuj, kto jak głosował.',
   szwagier: 'Masz jedną pewną osobę. Trzymajcie się razem, ale nie zdradzajcie się od pierwszego dnia.',
   gospodarz: 'Pytaj, porównuj wersje i mów głośno, kogo podejrzewasz. Możesz też udawać kogoś z mocą, żeby odciągnąć Czorta.',
+  listonosz: 'Dwóch gości pod domem, gdzie zgasło światło, to Czort i ktoś jeszcze. Zapytaj głośno, kto tam był.',
+  grabarz: 'Porównaj kartę z tym, co ta osoba o sobie mówiła. Kto podawał się za tę samą postać, ten kłamie.',
+  kowal: 'Zachowuj się jak ktoś ważny, żeby Czort zmarnował na ciebie noc.',
+  gajowy: 'Zastawiaj wnyki tam, gdzie Czort najchętniej pójdzie: pod domem kogoś, komu wioska ufa.',
+  nauczycielka: 'Znasz trzy imiona od pierwszego ranka. Patrz, kto z tej trójki broni kogo, zanim powiesz to głośno.',
+  muzykant: 'Spokojna noc po twoim graniu to mocny trop. Uważaj tylko, żeby nie uciszyć Jasnowidzki.',
+  glupek: 'Nikt nie dostaje tej karty otwarcie. Jeśli twoje wiadomości kłócą się ze wszystkim, może to właśnie ty.',
+  kominiarz: 'Jeśli Jasnowidzka cię oskarży, powiedz, kim jesteś. Jej samej to też pomoże.',
+  spioch: 'W dni parzyste przekonuj innych, bo twój głos nie zadziała. W nieparzyste głosuj zawsze.',
+  gadula: 'Wskaż kogoś, kto twoim zdaniem i tak trzyma z bandą. Wtedy Czort niczego się nie dowie.',
   czort: 'Wymyśl sobie dobrą postać, zanim ktoś zapyta. Gaś tych, którym wioska ufa, a nie tych, z którymi się kłócisz.',
   kochanka: 'Nie broń Czorta zbyt głośno, bo gdy odpadnie, wszyscy przypomną sobie ciebie.',
   bimbrownik: 'Częstuj tych, którzy wyglądają na kogoś z mocą. Pusty raport Jasnowidzki to twoja robota.',
+  wiedzma: 'Zabieraj głos tym, którzy prowadzą naradę. Przy wyrównanym głosowaniu jeden głos ratuje Czorta.',
   kretacz: 'Rzucaj podejrzenia i zmieniaj temat. Możesz nawet dać się skazać, żeby ocalić Czorta.',
 };
-/** Od ilu osób postać może się pojawić. */
-export const FROM = { sasiadka: 6, kochanka: 7, sklepowa: 8, szwagier: 9, bimbrownik: 10, kretacz: 13 };
+/** Od ilu osób postać może się pojawić (brak wpisu: od 5). */
+export const FROM = { kochanka: 7, bimbrownik: 7, wiedzma: 7, kretacz: 7, glupek: 8, kominiarz: 8, spioch: 8, gadula: 8 };
 
 // k: rdzenie słów, po których rozpoznajemy pytanie bez pomocy AI
 export const FAQ = [
@@ -27,12 +38,14 @@ export const FAQ = [
   { q: 'Kiedy powiedzieć, kim jestem?', a: 'Zwykle dopiero, gdy masz ważny trop albo grozi ci wyrok. Kto ujawni się za wcześnie, ten kusi Czorta.', k: ['ujawni', 'powiedziec kim', 'przyzna', 'zdradzi'] },
   { q: 'Odpadłem z gry. Czy to koniec?', a: 'Nie. Z dzwonnicy dalej głosujesz: wszyscy, którzy odpadli, mają razem jeden głos. Nie mów innym, co wiesz, i nie używasz już mocy.', k: ['odpad', 'umar', 'martw', 'dzwonnic', 'zgina', 'nie zyje'] },
   { q: 'Co, jeśli jest remis?', a: 'Przy remisie nikt nie odchodzi. Do wyroku potrzeba co najmniej dwóch głosów i więcej niż na kogokolwiek innego.', k: ['remis', 'tyle samo', 'ile glosow'] },
-  { q: 'Dlaczego nikt nie odpadł w nocy?', a: 'Pierwszej nocy Czort nie gasi świateł. Później mógł go zatrzymać Strażak. Spokojna jest też noc po tym, jak Kochanka przejęła moc.', k: ['nikt nie odpad', 'nikt nie zgin', 'spokojna noc'] },
+  { q: 'Dlaczego nikt nie odpadł w nocy?', a: 'Pierwszej nocy Czort nie gasi świateł. Później mógł go zatrzymać Strażak, Muzykant albo drzwi Kowala. Spokojna jest też noc po tym, jak Kochanka przejęła moc.', k: ['nikt nie odpad', 'nikt nie zgin', 'spokojna noc'] },
   { q: 'Czort odpadł, a gra trwa. Dlaczego?', a: 'Jego moc przejęła Kochanka Czorta. Teraz ona jest Czortem i to ją trzeba znaleźć. Jasnowidzka już ją wyczuje.', k: ['gra trwa', 'przej', 'kochank'] },
-  { q: 'Czy informacje na mojej karcie mogą być fałszywe?', a: 'Nie dostaniesz kłamstwa, ale Jasnowidzka nie wyczuwa Kochanki. Po poczęstunku Bimbrownika moc zawodzi i karta mówi, że nic nie pamiętasz.', k: ['falszyw', 'nieprawd', 'bimbr', 'poczest', 'pomyl'] },
+  { q: 'Czy informacje na mojej karcie mogą być fałszywe?', a: 'Zwykle są prawdziwe. Zmyślone dostaje tylko Wioskowy głupek, który nie wie, że nim jest. Jasnowidzka nie wyczuwa Kochanki, a Kominiarza bierze za kogoś z bandy. Gdy moc zawiedzie, na przykład przez Bimbrownika, karta ci to powie.', k: ['falszyw', 'nieprawd', 'glupek', 'zmysl', 'bimbr', 'poczest', 'pomyl'] },
   { q: 'Czy możemy rozmawiać na osobności?', a: 'W dzień tak, szepty dodają smaku. W nocy wszyscy milczą i patrzą tylko w swój telefon.', k: ['osobnosc', 'szept', 'prywatn', 'rozmawia'] },
   { q: 'Skąd się biorą plotki o poranku?', a: 'Kto nie ma nocnej mocy, wskazuje nocą podejrzanego. Rano słychać, o kim szeptano najwięcej. To nie dowód, banda też szepcze.', k: ['plotk', 'szepcz'] },
   { q: 'Ilu jest złych?', a: 'Przy 5–6 osobach sam Czort, przy 7–9 dwoje, przy 10–12 troje, od 13 osób czworo.', k: ['ilu zlych', 'ile zlych', 'ilu jest', 'banda', 'ilu czort'] },
+  { q: 'Które postacie są dziś w grze?', a: 'Tego nikt nie wie. Zawsze grają Czort i Jasnowidzka, resztę Bajarz losuje z 22 postaci. Od 7 osób Czort ma pomocników, od 8 trafia się pechowiec.', k: ['ktore postac', 'jakie postac', 'sklad', 'w grze', 'pechow'] },
+  { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
   { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Czarcia banda wygrywa, gdy jest jej co najmniej tyle, ilu pozostałych.', k: ['konczy', 'wygryw', 'koniec gry'] },
   { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy.', k: ['bot', 'wirtualn', 'komputer'] },
   { q: 'Telefon mi zgasł. Co teraz?', a: 'Odblokuj go albo otwórz ten sam link jeszcze raz na tym samym telefonie. Karta i wybory wrócą.', k: ['telefon', 'zgas', 'odswiez', 'rozladow', 'link'] },
@@ -49,7 +62,7 @@ export function match(text) {
 
 export const SECRET = 'Tego nie powiem nawet za beczkę ogórków. Cudze karty są tajne, a ja sam ich w tej rozmowie nie znam. Szukaj śladów w głosach i w tym, co kto mówi.';
 /** Pytania o cudze karty odbijamy od razu, bez AI. */
-export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz)/.test(plain(text));
+export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|glup|kominiarz|spioch|gadul|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|glup|kominiarz|spioch|gadul)/.test(plain(text));
 
 /**
  * Polecenie dla AI. Dostaje wyłącznie to, co ten gracz już widzi na swoim telefonie,

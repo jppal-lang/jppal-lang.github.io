@@ -28,6 +28,8 @@ let asleep = false; // gra stanęła, bo ten ekran był zablokowany
 const keys = new Map(); // id → wspólny klucz z telefonem
 const narrator = new Narrator();
 const now = () => Date.now();
+/** Stały skład postaci, tylko dla testów na localhost. */
+const testCards = () => (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? load('wioska.test.cards') : null);
 
 // ——— Wysyłanie ———
 async function keyFor(id) {
@@ -194,7 +196,7 @@ function panel(s) {
 
 function ending(s) {
   const how = { noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień' };
-  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}"><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</li>`);
+  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}"><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</li>`);
   return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
 }
 
@@ -297,7 +299,7 @@ function toLobby() {
 $('next').addEventListener('click', () => {
   const s = game.state;
   if (s.phase === 'end') { toLobby(); return; }
-  if (s.phase === 'lobby') { if (!G.start(s, now())) return; }
+  if (s.phase === 'lobby') { if (!G.start(s, now(), Math.random, testCards())) return; }
   else { if (s.pausedLeft != null) G.pause(s, now()); G.advance(s, now()); }
   lastHeard = now();
   entered();
