@@ -22,6 +22,7 @@ export function suspicion(s, id) {
   for (const p of living(s, id)) {
     let v = mood(s, id, p.id);
     for (const i of me.info) if (i.about === p.id) v += i.band === true ? 10 : i.band === false ? -4 : i.out ? 0.4 : 0;
+    for (const i of me.info) if (i.among?.includes(p.id)) v += i.weight;
     for (const h of s.history) {
       const joined = h.votes[p.id] === h.who;
       if (h.band) v += joined ? -0.8 : 0.3;
@@ -41,11 +42,16 @@ export function nightPick(s, id) {
   const list = G.targets(s, me);
   if (!list.length) return null;
   const score = suspicion(s, id);
-  if (me.role === 'jasnowidzka') {
+  const role = G.privateView(s, id).role; // Wioskowy głupek też nie wie, że nim jest
+  if (role === 'jasnowidzka') {
     const fresh = list.filter((x) => !me.info.some((i) => i.about === x));
     if (fresh.length) return fresh.sort((a, b) => score[b] - score[a])[0];
   }
-  if (['strazak', 'czort', 'bimbrownik'].includes(me.role)) return choose(list, mood(s, id, 'noc'));
+  if (role === 'czort') {
+    const prize = me.info.find((i) => ['jasnowidzka', 'strazak', 'muzykant', 'gajowy'].includes(i.card) && list.includes(i.about));
+    if (prize) return prize.about;
+  }
+  if (['strazak', 'czort', 'bimbrownik', 'wiedzma', 'gadula'].includes(role)) return choose(list, mood(s, id, 'noc'));
   return list.sort((a, b) => score[b] - score[a])[0];
 }
 
