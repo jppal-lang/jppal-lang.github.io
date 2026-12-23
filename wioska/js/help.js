@@ -45,8 +45,9 @@ export const FAQ = [
   { q: 'Skąd się biorą plotki o poranku?', a: 'Kto nie ma nocnej mocy, wskazuje nocą podejrzanego. Rano słychać, o kim szeptano najwięcej. To nie dowód, banda też szepcze.', k: ['plotk', 'szepcz'] },
   { q: 'Ilu jest złych?', a: 'Przy 5–6 osobach sam Czort, przy 7–9 dwoje, przy 10–12 troje, od 13 osób czworo.', k: ['ilu zlych', 'ile zlych', 'ilu jest', 'banda', 'ilu czort'] },
   { q: 'Które postacie są dziś w grze?', a: 'Tego nikt nie wie. Zawsze grają Czort i Jasnowidzka, resztę Bajarz losuje z 22 postaci. Od 7 osób Czort ma pomocników, od 8 trafia się pechowiec.', k: ['ktore postac', 'jakie postac', 'sklad', 'w grze', 'pechow'] },
+  { q: 'Co to są maski Czorta?', a: 'Od 7 osób Czort dostaje trzy dobre postacie, których na pewno nie ma w grze, i rozdaje je bandzie do udawania. Wioska wie, że maski są, ale nie wie jakie.', k: ['mask', 'tajna narad', 'tajnej narad'] },
   { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
-  { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Czarcia banda wygrywa, gdy jest jej co najmniej tyle, ilu pozostałych.', k: ['konczy', 'wygryw', 'koniec gry'] },
+  { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Banda wygrywa, gdy zrówna się liczbą z resztą. Od 7 osób musi mieć przewagę, więc przy równych siłach jest jeszcze jedno głosowanie.', k: ['konczy', 'wygryw', 'koniec gry'] },
   { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy.', k: ['bot', 'wirtualn', 'komputer'] },
   { q: 'Telefon mi zgasł. Co teraz?', a: 'Odblokuj go albo otwórz ten sam link jeszcze raz na tym samym telefonie. Karta i wybory wrócą.', k: ['telefon', 'zgas', 'odswiez', 'rozladow', 'link'] },
   { q: 'Głupio mi kłamać rodzinie.', a: 'To tylko zabawa i wszyscy się na nią umówili. Jeśli wolisz, nie kłam, tylko odpowiadaj wymijająco albo pytaj innych.', k: ['glupio', 'wstyd', 'nie lubie klam'] },
@@ -71,6 +72,7 @@ export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnow
 export function chatPrompt(question, pub, priv, alive) {
   const facts = [];
   if (priv) facts.push(`Karta pytającego: ${ROLES[priv.role].name}. ${ROLES[priv.role].desc}`);
+  if (priv?.masks.length) facts.push(`Maski do udawania: ${priv.masks.map((m) => ROLES[m.role].name).join(', ')}. Tych postaci nie ma w grze.`);
   if (pub) facts.push(pub.phase === 'lobby' ? 'Gra się jeszcze nie zaczęła.' : `Runda ${pub.round}, żyje ${pub.players.filter((p) => p.alive).length} osób, pytający ${alive ? 'żyje' : 'odpadł i siedzi na dzwonnicy'}.`);
   for (const { f } of match(question).slice(0, 2)) facts.push(`Zasada: ${f.a}`);
   if (priv?.info.length) facts.push(`Jego ostatnia wiadomość: ${priv.info.at(-1).text}`);

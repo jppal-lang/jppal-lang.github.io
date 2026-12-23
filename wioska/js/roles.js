@@ -82,7 +82,7 @@ export const ROLES = {
   },
   czort: {
     name: 'Czort', side: 'czarty', out: true,
-    desc: 'Od drugiej nocy co noc gasisz światło w jednym domu. Wygrywasz, gdy czarcia banda będzie co najmniej tak liczna jak reszta wioski.',
+    desc: 'Od drugiej nocy co noc gasisz światło w jednym domu. Wygrywasz, gdy czarcia banda zrówna się liczbą z resztą wioski, a w grze od 7 osób, gdy ją przewyższy.',
     ask: 'W czyim domu zgaśnie światło?',
     askFirst: 'Tej nocy tylko się rozglądasz i nikogo nie zgasisz. Kto wygląda groźnie?',
   },
@@ -108,6 +108,7 @@ export const ROLES = {
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
+export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników i trzy maski, a do wygranej potrzebuje przewagi
 export const DEFAULT_SIZE = 10; // na tyle osób gramy, jeśli nikt tego nie zmieni; wolne domy zajmują wirtualni sąsiedzi
 export const MIN_PEOPLE = 3; // tylu prawdziwych graczy musi być przy stole
 /** Wirtualni sąsiedzi: imię i charakter, w którym AI układa ich kwestie. */
@@ -142,6 +143,12 @@ const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
+}
+
+/** Trzy dobre postacie, których dziś nie ma w grze i których nikt nie widzi na swojej karcie: nimi może udawać banda. */
+export function bluffs(cards, mask, rnd) {
+  const taken = [...cards, mask, 'glupek', 'szwagier']; // Szwagier musiałby wskazać drugiego
+  return shuffled([...POOL.village, ...POOL.unlucky].filter((k) => !taken.includes(k)), rnd).slice(0, 3);
 }
 
 function shuffled(list, rnd) {

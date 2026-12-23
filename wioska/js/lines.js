@@ -1,5 +1,5 @@
 // Teksty narratora: gotowe kwestie oraz jawny opis sytuacji dla AI. Czyste funkcje (testowane w Node).
-import { BOTS } from './roles.js';
+import { BOTS, BIG_VILLAGE } from './roles.js';
 
 export const stripTags = (t) => String(t || '').replace(/\[[a-z][a-z '-]{1,30}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -16,14 +16,21 @@ const VOTE = [
   'Narada skończona, pora na głosy. Bierzcie telefony i wskazujcie. Dzwonnica ma jeden wspólny głos.',
 ];
 
-/** Kwestia na wejście w fazę: { text, situation? }. Z `situation` tekst układa AI. */
+/** Wstęp do gry, zatwierdzony słowo w słowo. Stały tekst, więc nagranie czeka w pamięci pośrednika i nie kosztuje przy każdej grze. */
+const INTRO = [
+  '[whispers] Podejdźcie bliżej ognia. Jeszcze bliżej… Bo to, co opowiem, nie lubi światła.',
+  'Była sobie wioska na końcu drogi, tam, gdzie mapy się kończą, a psy boją się szczekać. Ludzie żyli tu spokojnie, dopóki pewnej nocy studnia nie zaczęła szeptać. Coś starszego niż las i starszego niż sam księżyc otworzyło pod ziemią oczy. I przysłało do was swojego sługę.',
+  'Czort jest już wśród was. Siedzi z wami przy tym ogniu. Uśmiecha się tak samo jak wy.',
+  'Nocą będzie gasił światła, dom po domu. W dzień będzie wam patrzył w oczy i przysięgał, że jest niewinny. Znajdźcie go, zanim zgaśnie ostatnie okno.',
+  '[whispers] A teraz spójrzcie w swoje karty. I nie ufajcie nikomu. Nawet mnie.',
+];
+const INTRO_BIG = 'Nie przyszedł sam. A w kieszeni ma trzy maski, twarze ludzi, których w tej wiosce nigdy nie było.';
+
+/** Kwestia na wejście w fazę: { text, situation? } albo { parts } czytane po kolei. Z `situation` tekst układa AI. */
 export function lineFor(v) {
   const n = v.round;
   switch (v.phase) {
-    case 'roles': return {
-      text: `Była sobie wioska, a w niej ${v.players.length} domów. Wszyscy się znali, dopóki nie wprowadził się Czort. Ja, Bajarz, wylosowałem wam role. Każdy ma swoją kartę na telefonie. Zajrzyjcie do niej tak, żeby nikt nie widział.`,
-      situation: `Początek gry. W wiosce mieszkają: ${v.players.map((p) => p.name).join(', ')}. Wśród nich ukrył się Czort. Każdy ma na telefonie tajną kartę postaci. Przedstaw się jako Bajarz, powiedz, że role są już wylosowane, i poproś, żeby każdy po cichu obejrzał swoją kartę.`,
-    };
+    case 'roles': return { parts: v.players.length >= BIG_VILLAGE ? [...INTRO.slice(0, 3), INTRO_BIG, ...INTRO.slice(3)] : INTRO };
     case 'night': return { text: any(NIGHT, n - 1) };
     case 'dawn': {
       const w = v.dawn.whisper ? ` A po wsi chodzi plotka. Najwięcej szepcze się o jednej osobie: ${name(v, v.dawn.whisper)}.` : '';

@@ -116,6 +116,33 @@ export class Narrator {
     if (!played && token === this.token) await this._device(stripTags(line));
   }
 
+  /** Dłuższa opowieść w częściach: ekran pokazuje tę, która jest czytana, a następna nagrywa się w tym czasie. */
+  async tellParts(parts, onStart = () => {}) {
+    this.stop();
+    const token = this.token;
+    const record = (i) => (this.mode === 'ai' && parts[i] ? this._record(parts[i]).catch(() => null) : null);
+    let next = record(0);
+    for (let i = 0; i < parts.length; i++) {
+      const src = await next;
+      if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
+      next = record(i + 1);
+      const text = stripTags(parts[i]);
+      onStart(text);
+      const heard = this.mode !== 'off' && ((src && await this._play(src)) || (token === this.token && await this._device(text)));
+      if (!heard && token === this.token) await this._read(text);
+      if (token !== this.token) { next?.then((u) => u && URL.revokeObjectURL(u)); return; }
+    }
+  }
+
+  /** Bez głosu: czas na przeczytanie tekstu z ekranu. */
+  _read(text) {
+    return new Promise((resolve) => {
+      const done = () => { clearTimeout(timer); this.finish = null; resolve(); };
+      const timer = setTimeout(done, 1500 + text.length * 55);
+      this.finish = done;
+    });
+  }
+
   _play(src) {
     return new Promise((resolve) => {
       const a = this.audio;
@@ -132,12 +159,12 @@ export class Narrator {
   _device(text) {
     const synth = globalThis.speechSynthesis;
     const voice = synth?.getVoices().find((v) => /^pl/i.test(v.lang));
-    if (!voice) return Promise.resolve(); // bez polskiego głosu lepiej sam tekst
+    if (!voice) return Promise.resolve(false); // bez polskiego głosu lepiej sam tekst
     return new Promise((resolve) => {
       const u = new SpeechSynthesisUtterance(text);
       Object.assign(u, { voice, lang: 'pl-PL', rate: 0.95, pitch: 0.85 });
       const guard = setTimeout(() => done(), 4000 + text.length * 110);
-      const done = () => { clearTimeout(guard); this.finish = null; resolve(); };
+      const done = () => { clearTimeout(guard); this.finish = null; resolve(true); };
       this.finish = done;
       u.onend = u.onerror = done;
       synth.speak(u);

@@ -61,8 +61,26 @@ try {
   }
   const who = (r) => NAMES.find((n) => role[n] === r);
   assert.ok(who('Czort') && who('Kochanka Czorta') && who('Jasnowidzka') && who('Sołtys') && who('Strażak') && who('Sąsiadka z okna') && who('Sklepowa') && who('Gospodarz'));
+  await tv.locator('#panel').getByText('Nawet mnie').waitFor(); // wstęp Bajarza czytany w częściach
   await shot('03-karty');
-  for (const n of NAMES) await phones[n].getByText('Wiem, kim jestem').click();
+  const plot = async (n, name) => { await phones[n].click('#plot-open'); await phones[n].locator('#plot h3').waitFor(); if (name) await shot(name, phones[n]); return phones[n].locator('#plot-body').innerText(); };
+  const lover0 = who('Kochanka Czorta'); const boss = who('Czort');
+  assert.match(await plot(who('Gospodarz')), /nic nie knujesz/);
+  await phones[who('Gospodarz')].locator('#plot [data-close]').click();
+  assert.match(await plot(lover0), /Czort wybiera maski/);
+  await plot(boss);
+  const given = phones[boss].locator('#plot article').first();
+  const mask = await given.locator('h4').innerText();
+  await given.locator('.btn', { hasText: lover0 }).click();
+  await given.locator('.btn[aria-pressed=true]', { hasText: lover0 }).waitFor();
+  await shot('03-telefon-maski', phones[boss]);
+  await phones[boss].locator('#plot [data-close]').click();
+  await phones[boss].locator('#actions [data-a=ready]').click();
+  await phones[lover0].locator('#plot h4', { hasText: mask }).waitFor();
+  await phones[lover0].locator('#plot [data-close]').click();
+  const seen = await peek(lover0); assert.ok(seen.t.includes(`Udawaj: ${mask}`)); await seen.release();
+  step('wstęp Bajarza i trzy maski Czorta');
+  for (const n of NAMES) if (n !== boss) await phones[n].locator('#actions [data-a=ready]').click();
   await phase('night');
   step('tajne karty, wszyscy gotowi, zapada noc');
 

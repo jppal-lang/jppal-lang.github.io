@@ -33,8 +33,8 @@ try {
   await host.click('#next'); await phase('roles');
   assert.equal(await host.locator('#private').isVisible(), false, 'nowa faza chowa prywatny widok');
   assert.ok(!/Jasnowidzka|Gospodarz|Kochanka|Strażak/.test(await host.locator('#stage').innerText()));
-  await host.click('#mine'); await mine.getByText('Wiem, kim jestem').click();
-  for (const p of phones) await p.getByText('Wiem, kim jestem').click();
+  await host.click('#mine'); await mine.locator('#actions [data-a=ready]').click();
+  for (const p of phones) await p.locator('#actions [data-a=ready]').click();
   await phase('night');
   await host.waitForFunction(() => document.getElementById('private').hidden);
   await phones[0].locator('#tale').getByText('Noc nad wioską').waitFor();
