@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
-import { deck, ROLES } from '../wioska/js/roles.js';
+import { deck, NIGHT_ORDER, ROLES } from '../wioska/js/roles.js';
 
 const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -34,8 +34,8 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
   const all = Object.values(ROLES);
   const n = (f) => all.filter(f).length;
-  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [24, 15, 4, 5]);
-  assert.equal(seen.size, 24, 'każda postać kiedyś się trafia');
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [25, 16, 4, 5]);
+  assert.equal(seen.size, 25, 'każda postać kiedyś się trafia');
 });
 
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
@@ -142,10 +142,54 @@ test('Dziecko niespodzianka: cała banda naraz wygrywa grę, pudło nic nie zdra
   assert.deepEqual([s.phase, s.winner], ['dusk', 'wioska']); G.advance(s, 0); assert.equal(s.phase, 'end');
   s = day(CAST); G.callBand(s, 'p2', ['p0', 'p1', 'p5'], 0);
   assert.equal(s.winner, null); assert.equal(G.callBand(s, 'p2', ['p0', 'p1', 'p4'], 0), false, 'tylko raz');
-  s = game(CAST); G.pick(s, 'p4', 'p2'); G.advance(s, 0); assert.match(last(s, 2), /szumi ci w głowie/);
+  s = game(CAST); G.pick(s, 'p4', 'p2'); G.advance(s, 0); assert.match(last(s, 2), /w głowie ci szumi/);
   while (s.phase !== 'day') G.advance(s, 0);
   G.callBand(s, 'p2', ['p0', 'p1', 'p4'], 0); assert.equal(s.winner, null, 'po bimbrze chybia');
   for (let i = 0; i < 400; i++) assert.ok(!deck(5 + i % 5).includes('dziecko'));
+});
+
+test('kolejność nocy: Bimbrownik, Muzykant, Wiedźma, Strażak, Czort, wiadomości', () => {
+  assert.deepEqual(NIGHT_ORDER.map((x) => x[0]), ['zegarmistrz', 'bimbrownik', 'muzykant', 'wiedzma', 'strazak', 'czort', 'wiadomosci']);
+  const CAST = ['czort', 'bimbrownik', 'wiedzma', 'muzykant', 'strazak', 'kowal', 'jasnowidzka', 'gospodarz', 'sasiadka', 'soltys'];
+  const night = (picks) => { const s = game(CAST); toNight2(s); for (const [a, b] of Object.entries(picks)) assert.ok(G.pick(s, a, b), a); G.advance(s, 0); return s; };
+  let s = night({ p1: 'p4', p4: 'p7', p0: 'p7' });
+  assert.equal(s.dawn.victim, 'p7', 'Bimbrownik przed Strażakiem');
+  s = night({ p3: 'p4', p4: 'p7', p0: 'p7' });
+  assert.equal(s.dawn.victim, 'p7', 'Muzykant przed Strażakiem');
+  s = night({ p1: 'p3', p3: 'p2', p2: 'p9' });
+  assert.equal(s.cursed, 'p9', 'uciszony Muzykant nie zatrzyma Wiedźmy');
+  s = night({ p3: 'p2', p2: 'p9' });
+  assert.equal(s.cursed, null, 'Muzykant przed Wiedźmą');
+  s = night({ p4: 'p5', p0: 'p5' });
+  assert.equal(s.doorUsed, false, 'Strażak przed drzwiami: nie zużywają się');
+  s = night({ p1: 'p5', p0: 'p5' });
+  assert.equal(s.dawn.victim, 'p5', 'po bimbrze drzwi nie pomagają');
+  s = night({ p6: 'p0', p0: 'p6' });
+  assert.equal(s.players[6].info.length, 0, 'kto odpadł, nie dostaje wiadomości');
+});
+
+test('Zegarmistrz zabiera noc raz w grze, po cichu', () => {
+  const CAST = ['czort', 'bimbrownik', 'zegarmistrz', 'glupek', 'soltys', 'sklepowa', 'gospodarz', 'jasnowidzka', 'spioch', 'grabarz'];
+  const toDay = (s) => { do G.advance(s, 0); while (s.phase !== 'day'); };
+  let s = game(CAST); toDay(s);
+  s.players[3].mask = 'zegarmistrz';
+  assert.equal(G.stopClock(s, 'p4'), false);
+  assert.equal(G.stopClock(s, 'p3'), true); assert.equal(s.skipNight, false, 'Głupkowi się tylko wydaje');
+  const before = JSON.stringify(G.publicView(s, 0));
+  assert.equal(G.stopClock(s, 'p2'), true);
+  assert.equal(JSON.stringify(G.publicView(s, 0)), before, 'nikt tego nie widzi');
+  const news = s.players.map((p) => p.info.length);
+  const phases = [];
+  do { G.advance(s, 0); phases.push(s.phase); } while (s.phase !== 'day');
+  assert.deepEqual(phases, ['vote', 'sentence', 'dawn', 'day']);
+  assert.deepEqual([s.round, s.dawn.stolen, s.dawn.victim], [2, true, null]);
+  assert.deepEqual(s.players.map((p) => p.info.length), news);
+  assert.equal(G.stopClock(s, 'p2'), false);
+  while (s.phase !== 'night') G.advance(s, 0);
+  assert.equal(s.round, 3, 'następna noc już nadchodzi');
+  s = game(CAST); G.pick(s, 'p1', 'p2'); toDay(s);
+  assert.match(last(s, 2), /palce/);
+  G.stopClock(s, 'p2'); assert.equal(s.skipNight, false, 'po bimbrze nic to nie daje');
 });
 
 test('Listonosz liczy nocnych gości', () => {
@@ -187,7 +231,7 @@ test('Nauczycielka: trzy imiona i dokładnie jedno z bandy', () => {
   assert.equal(s.players[2].info.length, 1);
 });
 
-test('Muzykant ucisza Czorta i Bimbrownika, ale nie dwa razy z rzędu', () => {
+test('Muzykant ucisza Czorta, ale nie dwa razy z rzędu', () => {
   const s = game(['czort', 'bimbrownik', 'muzykant', 'jasnowidzka', 'sasiadka', 'gospodarz', 'kowal']); toNight2(s);
   G.pick(s, 'p2', 'p0'); G.pick(s, 'p0', 'p5'); G.pick(s, 'p4', 'p0'); G.advance(s, 0);
   assert.equal(s.dawn.victim, null);
@@ -195,7 +239,8 @@ test('Muzykant ucisza Czorta i Bimbrownika, ale nie dwa razy z rzędu', () => {
   while (s.phase !== 'night') G.advance(s, 0);
   assert.equal(G.pick(s, 'p2', 'p0'), false);
   G.pick(s, 'p2', 'p1'); G.pick(s, 'p1', 'p3'); G.pick(s, 'p3', 'p0'); G.advance(s, 0);
-  assert.match(last(s, 3), /siarką/);
+  assert.match(last(s, 3), /poczęstował/, 'Bimbrownik zdążył przed kapelą');
+  assert.doesNotMatch(infos(s, 1), /kapela/);
   while (s.phase !== 'night') G.advance(s, 0);
   G.pick(s, 'p2', 'p0'); G.pick(s, 'p1', 'p2'); G.pick(s, 'p0', 'p5'); G.advance(s, 0);
   assert.equal(s.dawn.victim, 'p5', 'Bimbrownik jest szybszy od Muzykanta');

@@ -1,10 +1,10 @@
-// Dziecko niespodzianka wskazuje całą bandę i wioska od razu wygrywa: TV, 3 telefony i 7 wirtualnych sąsiadów.
+// Zegarmistrz zabiera noc, potem Dziecko niespodzianka wskazuje całą bandę i wioska od razu wygrywa: TV, 3 telefony i 7 wirtualnych sąsiadów.
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { BASE, OUT, errors, page, step, finish } from './zaplecze.mjs';
 
 const BAND = ['Bot Zenek', 'Bot Bronka', 'Bot Gienek'];
-const CARDS = ['dziecko', 'soltys', 'gospodarz', 'czort', 'kochanka', 'kretacz', 'jasnowidzka', 'sklepowa', 'grabarz', 'spioch'];
+const CARDS = ['dziecko', 'zegarmistrz', 'gospodarz', 'czort', 'kochanka', 'kretacz', 'jasnowidzka', 'sklepowa', 'grabarz', 'spioch'];
 try {
   const tv = await page({ viewport: { width: 1600, height: 900 } });
   const shot = (n, p = tv) => p.screenshot({ path: path.join(OUT, n + '.png') });
@@ -23,7 +23,13 @@ try {
   await tv.click('#next'); await phase('night');
   await tv.click('#next'); await phase('dawn'); await tv.waitForTimeout(500); await tv.click('#next'); await phase('day');
 
-  await phones[1].click('#hunt-open'); await phones[1].getByText('Teraz nic tu nie zrobisz').waitFor();
+  await phones[2].click('#hunt-open'); await phones[2].getByText('Teraz nic tu nie zrobisz').waitFor();
+  await phones[1].click('#hunt-open'); await shot('43-telefon-zegar', phones[1]); await phones[1].locator('[data-clock]').click();
+  await phones[1].click('#hunt-open'); await phones[1].getByText('Sprężyna cofnięta').waitFor();
+  await tv.click('#next'); await phase('vote'); await tv.click('#next'); await phase('sentence'); await tv.click('#next');
+  await phase('dawn'); await tv.getByText('Nocy nie było').waitFor(); await tv.getByText('Ktoś ukradł wam całą noc').waitFor(); await shot('44-nocy-nie-bylo');
+  await tv.click('#next'); await phase('day'); await tv.getByText('Narada, dzień 2').waitFor();
+  step('Zegarmistrz zabiera noc');
   const child = phones[0];
   await child.click('#hunt-open');
   await child.getByText('Wybrano 0 z 3').waitFor();

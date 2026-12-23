@@ -1,5 +1,5 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
-import { ROLES, BIG_VILLAGE, CHILD_FROM, bandSize } from './roles.js';
+import { ROLES, BIG_VILLAGE, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
@@ -34,7 +34,7 @@ function choose(a, target) {
   act(pending);
   render();
 }
-const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, hunt: !!priv?.hunted, call: !!priv?.called, pardon: pub.phase !== 'sentence' })[p.a];
+const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, hunt: !!priv?.hunted, call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
 
 async function onMessage(m) {
   if (m.t === 'pub') {
@@ -144,8 +144,9 @@ function sheet(name) {
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
-    <p>W wiosce mogą się pojawić 24 postacie. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+    <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
+    <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderPlot() {
@@ -173,7 +174,9 @@ function renderPowers() {
       <div class="picks">${pick('data-aim', pub.players.filter((x) => x.alive && x.id !== id), (x) => x === aim)}${aim ? `<button class="btn main wide" data-hunt>Rzucam wyzwanie: ${nameOf(aim)}</button>` : ''}</div>`);
   if (priv.canCall && pending?.a !== 'call') parts.push(`<h3>Dziecko wskazuje bandę</h3><p>${band ? 'To wskazanie na niby i zawsze się nie zgadza, ale wioska pomyśli, że to ty jesteś Dzieckiem niespodzianką.' : 'Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa.'} Wskaż tyle osób: ${n}. Liczą się też te z dzwonnicy. Zobaczą to wszyscy, a okazja jest tylko jedna.</p>
       <div class="picks">${pick('data-accuse', pub.players.filter((x) => x.id !== id), (x) => accused.includes(x))}${accused.length === n ? `<button class="btn main wide" data-call>To jest cała banda</button>` : `<p class="wide">Wybrano ${accused.length} z ${n}</p>`}</div>`);
-  html($('hunt-body'), parts.join('') || `<h3>Teraz nic tu nie zrobisz</h3><p>Raz w grze Wiedźmak może tu wyzwać Czorta${pub.players.length >= CHILD_FROM ? ', a Dziecko niespodzianka wskazać całą bandę' : ''}. Ty popatrz chwilę dla niepoznaki. Pamiętaj, że ktoś może to też robić na niby.</p>`);
+  if (priv.clocked || pending?.a === 'clock') parts.push('<h3>Sprężyna cofnięta</h3><p>Zobaczymy, czy noc nadejdzie.</p>');
+  else if (priv.canClock) parts.push('<h3>Zegar na dzwonnicy</h3><p>Najbliższa noc nie nadejdzie: nikt nie użyje mocy, także dobrzy. Możesz to zrobić raz w grze. Bajarz ogłosi rano, że nocy nie było, ale nie powie, kto ją zabrał.</p><button class="btn main" data-clock>Cofam sprężynę</button>');
+  html($('hunt-body'), parts.join('') || `<h3>Teraz nic tu nie zrobisz</h3><p>Raz w grze Wiedźmak może tu wyzwać Czorta, a Zegarmistrz zabrać noc.${pub.players.length >= CHILD_FROM ? ' Dziecko niespodzianka może wskazać całą bandę.' : ''} Ty popatrz chwilę dla niepoznaki. Pamiętaj, że ktoś może to też robić na niby.</p>`);
 }
 function renderTalk() {
   const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
@@ -211,7 +214,8 @@ document.body.addEventListener('click', (e) => {
     if (accused.includes(x)) accused = accused.filter((y) => y !== x);
     else if (accused.length < bandSize(pub.players.length)) accused.push(x);
     renderPowers();
-  } else if ('call' in b.dataset) { choose('call', accused); sheet(null); }
+  } else if ('clock' in b.dataset) { choose('clock'); sheet(null); }
+  else if ('call' in b.dataset) { choose('call', accused); sheet(null); }
   else if ('close' in b.dataset) sheet(null);
   else if (b.closest('.chips')) ask(b.textContent);
 });

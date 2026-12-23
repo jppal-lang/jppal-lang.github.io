@@ -78,6 +78,7 @@ async function onMessage(m) {
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
   else if (act.a === 'hunt') { ok = G.hunt(s, id, act.target, now()); if (ok) { dayPower('hunt'); return; } }
+  else if (act.a === 'clock') ok = G.stopClock(s, id);
   else if (act.a === 'call') { ok = G.callBand(s, id, act.target, now()); if (ok) { dayPower('call'); return; } }
   else if (act.a === 'pardon') { ok = G.pardon(s, id, now()); if (ok) { entered(); return; } }
   if (!ok) { sendPublic(); return; }
@@ -229,7 +230,7 @@ function panel(s) {
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
       return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
-    case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
+    case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
       ${s.shots.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} rzuca wyzwanie. Cel: ${nameOf(x.target)}. Nic się nie dzieje.</p>`).join('')}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
