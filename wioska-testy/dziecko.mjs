@@ -12,6 +12,7 @@ try {
   await tv.goto(BASE);
   await tv.evaluate((c) => localStorage.setItem('wioska.test.cards', JSON.stringify(c)), CARDS); // karty w kolejności graczy
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
+  await tv.evaluate(async () => Object.assign((await import(new URL('js/engine.js', location.href).href)).SEER, { chance: 1, idle: 1, fool: 0 })); // jasnowidz przyjdzie na pewno
   await tv.click('#open'); await tv.locator('.qr').waitFor();
   const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
   const phones = [];
@@ -30,6 +31,10 @@ try {
   await phase('dawn'); await tv.getByText('Nocy nie było').waitFor(); await tv.getByText('Ktoś ukradł wam całą noc').waitFor(); await shot('44-nocy-nie-bylo');
   await tv.click('#next'); await phase('day'); await tv.getByText('Narada, dzień 2').waitFor();
   step('Zegarmistrz zabiera noc');
+  await tv.getByText('Drogą od lasu przyszedł Wędrowny jasnowidz').waitFor(); await tv.waitForTimeout(500); await shot('45-jasnowidz');
+  await phones[2].getByText('Wędrowny jasnowidz: Wciąż jest wśród was').waitFor({ timeout: 20000 }); await shot('46-telefon-jasnowidz', phones[2]);
+  await tv.getByText('Wędrowny jasnowidz: Wciąż jest wśród was').waitFor({ timeout: 40000 }); await shot('47-jasnowidz-narada');
+  step('Wędrowny jasnowidz mówi, jakie karty wciąż są w grze');
   const child = phones[0];
   await child.click('#powers-open');
   await child.getByText('Wybrano 0 z 3').waitFor();

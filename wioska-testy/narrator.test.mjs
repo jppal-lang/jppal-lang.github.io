@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
 import { ROLES } from '../wioska/js/roles.js';
-import { lineFor, storyParts, stripTags, DARK_TALES } from '../wioska/js/lines.js';
+import { lineFor, storyParts, stripTags, DARK_TALES, POISONED, SEER_CARDS } from '../wioska/js/lines.js';
 
 test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed końcem', () => {
   for (let seed = 1; seed <= 60; seed++) {
@@ -58,4 +58,13 @@ test('Ostatnie tchnienie: najpierw opowieść i wyjaśnienie, imię dopiero na k
   assert.equal(parts.length, 2); assert.ok(!parts[0].includes('Ela') && parts[0].includes('zagłosować jeszcze raz'));
   assert.ok(parts[1].startsWith('Serce, które stanęło') && parts[1].includes('Ela') && text.length < 600);
   assert.equal(lineFor({ phase: 'day', round: 4, players: [], breath: null }), null);
+});
+
+test('Wędrowny jasnowidz: każda dobra karta ma swoje zdanie i odmianę, a kwestie mówią to, co trzeba', () => {
+  for (const [k, r] of Object.entries(ROLES)) if (r.side === 'wioska' && k !== 'glupek') assert.ok(SEER_CARDS[k].startsWith(r.name) && POISONED[k], k);
+  const say = (seer) => lineFor({ phase: 'day', round: 3, players: [], breath: null, seer: { fool: false, poisoned: null, cards: [], ...seer } });
+  assert.match(say({ cards: ['kowal', 'sklepowa', 'muzykant'] }).text, /Wciąż jest wśród was Kowal, Sklepowa i Muzykant\./);
+  assert.match(say({ poisoned: 'jasnowidzka' }).text, /Tej nocy ktoś zatruł Jasnowidzkę\.$/);
+  assert.match(say({ fool: true }).text, /Wioskowy głupek/);
+  for (const p of say({ cards: ['kowal', 'dziecko'] }).parts) assert.ok(p.length < 600);
 });

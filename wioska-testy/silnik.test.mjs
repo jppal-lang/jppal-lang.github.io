@@ -573,3 +573,43 @@ test('Ostatnie tchnienie: tylko gdy banda wyraźnie prowadzi, raz dziennie, najw
     assert.equal(G.breathOf(two), null, 'przy dwóch żywych jeden głos rozstrzygałby grę');
   } finally { G.BREATH.chance = chance; }
 });
+
+/** Dzień 3; `change` ustawia stan tuż przed świtem. */
+function seerGame(seed, change = () => {}) {
+  const s = darkGame([], seed); s.dark = false;
+  while (s.phase !== 'dawn') G.advance(s, 0);
+  s.players.forEach((p) => { p.alive = true; }); s.winner = null; s.seer = null; s.drunk = null;
+  change(s); G.advance(s, 0);
+  return s;
+}
+
+test('Wędrowny jasnowidz: prawdziwe karty żywych osób z wioski, zatruta karta albo Głupek, bez imion i raz w grze', () => {
+  const { chance, idle } = G.SEER; G.SEER.chance = G.SEER.idle = 1;
+  const kinds = { cards: 0, poisoned: 0, fool: 0 };
+  try {
+    for (let seed = 1; seed < 400; seed++) {
+      const s = seerGame(seed * 7919, (g) => {
+        const good = g.players.filter((p) => !G.inBand(p));
+        good[0].role = 'glupek'; good[0].mask = 'kowal'; good[1].alive = false; g.pardonUsed = seed % 2 === 0;
+        g.drunk = g.players[seed % g.players.length].id;
+      });
+      const v = G.publicView(s, 0).seer;
+      const real = s.players.filter((p) => p.alive && !G.inBand(p)).map((p) => p.role);
+      const served = s.players.find((p) => p.id === s.drunk);
+      if (v.fool) { kinds.fool++; assert.deepEqual([v.cards, v.poisoned], [[], null]); }
+      else if (v.poisoned) { kinds.poisoned++; assert.equal(v.poisoned, served.role); assert.deepEqual(v.cards, []); assert.ok(real.includes(v.poisoned) && v.poisoned !== 'glupek'); }
+      else {
+        kinds.cards++;
+        assert.ok([2, 3].includes(v.cards.length) && new Set(v.cards).size === v.cards.length);
+        assert.ok(v.cards.every((c) => real.includes(c) && c !== 'glupek' && !(s.pardonUsed && c === 'soltys')));
+        assert.ok(!served.alive || G.inBand(served) || !v.cards.includes(served.role), 'zatrutej karty nie wymienia razem z innymi');
+      }
+      assert.deepEqual(Object.keys(v).sort(), ['cards', 'fool', 'poisoned'], 'publicznie bez imion');
+      s.phase = 'dawn'; s.round += 1; G.advance(s, 0);
+      assert.equal(G.seerOf(s), null, 'drugi raz nie przychodzi');
+    }
+    assert.ok(Object.values(kinds).every((n) => n > 20), JSON.stringify(kinds));
+    assert.equal(seerGame(5, (g) => { g.eventsOn = false; }).seer, null, 'wydarzenia wyłączone');
+    assert.equal(seerGame(5, (g) => { g.round = 1; }).seer, null, 'nie pierwszego dnia');
+  } finally { Object.assign(G.SEER, { chance, idle }); }
+});

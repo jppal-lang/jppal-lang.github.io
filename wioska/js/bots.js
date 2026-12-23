@@ -3,7 +3,7 @@
 // Grają uczciwie: korzystają tylko ze swojej karty (privateView) i z tego, co widzą wszyscy.
 // Rozmowy przy stole nie słyszą, dlatego w głosowaniu częściowo idą za głosami prawdziwych graczy.
 import * as G from './engine.js';
-import { bandSize } from './roles.js';
+import { bandSize, ROLES } from './roles.js';
 
 /** Stały „nastrój” 0–1 dla pary osób w danej rundzie, żeby wypowiedź zgadzała się z głosem. */
 function mood(s, ...parts) {
@@ -15,15 +15,19 @@ function mood(s, ...parts) {
 const choose = (list, x) => list[Math.floor(x * list.length)];
 const living = (s, id) => s.players.filter((p) => p.alive && p.id !== id);
 
+const friends = (s, id) => new Set(G.privateView(s, id).mates.map((m) => m.id));
+
 /** Jak bardzo bot podejrzewa każdą żywą osobę. */
 export function suspicion(s, id) {
   const me = s.players.find((p) => p.id === id);
-  const friends = new Set(G.privateView(s, id).mates.map((m) => m.id));
+  const mates = friends(s, id);
   const score = {};
+  const sure = s.seer?.fool ? 8.5 : 10; // wiadomo, że ktoś dostaje zmyślone wiadomości, może właśnie ja
+  const claims = claimsOf(s);
   const cleared = s.players.find((p) => p.end?.cause === 'czarnonoc')?.id; // kartę tej osoby znają wszyscy, była po stronie wioski
   for (const p of living(s, id)) {
     let v = mood(s, id, p.id);
-    for (const i of me.info) if (i.about === p.id) v += i.band === true ? 10 : i.band === false ? -4 : i.out ? 0.4 : 0;
+    for (const i of me.info) if (i.about === p.id) v += i.band === true ? sure : i.band === false ? -sure * 0.4 : i.out ? 0.4 : 0;
     for (const i of me.info) if (i.among?.includes(p.id)) v += i.weight;
     for (const h of s.history) {
       const joined = h.votes[p.id] === h.who;
@@ -32,12 +36,31 @@ export function suspicion(s, id) {
       if (cleared && h.who !== cleared && h.votes[p.id] === cleared) v += 0.5;
     }
     for (const c of s.said) if (c.about === p.id && c.id !== id) v += c.kind === 'siarka' ? 2 : c.kind === 'czysto' ? -1 : 0.2;
+    const said = claims.find((c) => c.id === p.id);
+    if (said) {
+      const same = claims.filter((c) => c.card === said.card).length;
+      if (said.card !== 'szwagier' && me.alive && me.role === said.card) v += 10; // to moja karta, więc ta osoba kłamie
+      else v += same > (said.card === 'szwagier' ? 2 : 1) ? 1.2 : -1.2;
+    }
     if (s.dawn?.whisper === p.id) v += 0.4;
-    if (friends.has(p.id)) v -= 20;
+    if (mates.has(p.id)) v -= 20;
     score[p.id] = v;
   }
   return score;
 }
+/** Karty, do których przyznali się żywi po wizycie Wędrownego jasnowidza. */
+const claimsOf = (s) => (s.seer?.claims || []).filter((c) => s.players.some((p) => p.id === c.id && p.alive));
+
+/** Ujawnienie karty po wizycie jasnowidza: dobry sąsiad mówi prawdę, banda czasem się podszywa. Zwraca kartę albo null. */
+export function claim(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const seen = G.seerOf(s);
+  const cards = (seen?.poisoned ? [seen.poisoned] : seen?.cards || []).filter((c) => c !== 'wiedzmak'); // kto powie, że jest Wiedźmakiem, tego wieś wynajmuje
+  if (!me.alive || !cards.length) return null;
+  if (G.inBand(me)) return mood(s, id, 'podszycie') < 0.15 ? choose(cards, mood(s, id, 'cudza karta')) : null;
+  return cards.includes(me.role) && mood(s, id, 'przyznanie') < 0.5 ? me.role : null;
+}
+
 const worst = (score) => Object.entries(score).sort((a, b) => b[1] - a[1])[0]?.[0];
 
 export function nightPick(s, id) {
@@ -51,8 +74,9 @@ export function nightPick(s, id) {
     if (fresh.length) return fresh.sort((a, b) => score[b] - score[a])[0];
   }
   if (role === 'czort') {
-    const prize = me.info.find((i) => ['jasnowidzka', 'strazak', 'muzykant', 'gajowy'].includes(i.card) && list.includes(i.about));
-    if (prize) return prize.about;
+    const known = [...me.info.map((i) => [i.card, i.about]), ...claimsOf(s).map((c) => [c.card, c.id]), ...(s.seer?.served ? [[s.seer.poisoned, s.seer.served]] : [])];
+    const prize = known.find(([card, x]) => ['jasnowidzka', 'strazak', 'muzykant', 'gajowy'].includes(card) && list.includes(x) && !friends(s, id).has(x));
+    if (prize) return prize[1];
   }
   if (['strazak', 'czort', 'bimbrownik', 'wiedzma', 'gadula'].includes(role)) return choose(list, mood(s, id, 'noc'));
   return list.sort((a, b) => score[b] - score[a])[0];
@@ -63,9 +87,10 @@ const SAY = {
   czysto: ['Ręczę za jedną osobę: {x}.', 'Kto jak kto, ale {x} ma czyste sumienie.'],
   podejrzenie: ['Nie podoba mi się dziś {x}.', 'Coś kręci {x}, ja to widzę.', '{x} za cicho siedzi, a cicha woda brzegi rwie.', 'Mój pies szczeka tylko na jedną osobę: {x}.'],
   nic: ['Ja tam nic nie wiem, ja tylko sieję i orzę.', 'U mnie spokój, tylko krowa patrzy podejrzliwie.', 'Nie znam się, ale się wypowiem: ktoś tu kłamie.', 'Najpierw rosół, potem oskarżenia.'],
+  karta: ['Jasnowidz mówił o mnie. Moja karta to {k}.', 'Dobrze, powiem wprost. Moja karta to {k}.', 'Nie ma co się kryć. {k}, to ja.'],
 };
 
-/** Jedno zdanie na naradę: { id, kind, about, text }. */
+/** Jedno zdanie na naradę: { id, kind, about, card, text }. */
 export function sentence(s, id) {
   const me = s.players.find((p) => p.id === id);
   const score = suspicion(s, id);
@@ -78,9 +103,11 @@ export function sentence(s, id) {
     const clean = me.info.findLast((i) => i.band === false && alive(i.about));
     if (clean) { kind = 'czysto'; about = clean.about; }
   }
+  const card = kind === 'siarka' ? null : claim(s, id);
+  if (card) kind = 'karta';
   const spare = SAY[kind].filter((t) => !s.said.some((c) => c.template === t));
   const template = choose(spare.length ? spare : SAY[kind], mood(s, id, 'zdanie'));
-  return { id, kind, about: kind === 'nic' ? null : about, template, text: template.replace('{x}', s.players.find((p) => p.id === about).name) };
+  return { id, kind, about: ['nic', 'karta'].includes(kind) ? null : about, ...(card ? { card } : {}), template, text: template.replace('{k}', card && ROLES[card].name).replace('{x}', s.players.find((p) => p.id === about).name) };
 }
 
 export function ballot(s, id) {
@@ -130,7 +157,9 @@ export function step(s, now) {
   } else if (s.phase === 'day') {
     if (!s.plan) { s.plan = plan(s); return s.plan.length ? 'plan' : false; }
     if (s.said.length < s.plan.length && elapsed > 8 + s.said.length * 7) {
-      s.said.push(s.plan[s.said.length]);
+      const line = s.plan[s.said.length];
+      s.said.push(line);
+      if (line.card) s.seer.claims.push({ id: line.id, card: line.card });
       moved = true;
     }
     if (elapsed > 30) for (const p of bots) {

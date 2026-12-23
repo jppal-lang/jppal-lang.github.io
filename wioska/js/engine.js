@@ -16,9 +16,15 @@ export const DARK = { from: 10, first: 3, lead: 2, chance: 0.7,
  * `chance` losuje się co rano, żeby samo wydarzenie nie mówiło na pewno, kto wygrywa.
  */
 export const BREATH = { max: 3, below: 2, living: 3, chance: 0.7 };
+/**
+ * Wędrowny jasnowidz: raz w grze, rano, od dnia `first`. Losuje dwie lub trzy dobre karty żywych osób i mówi, że wciąż są w grze (bez imion).
+ * Jeśli kogoś z wylosowanych Bimbrownik poczęstował tej nocy, mówi tylko o tym. Czasem zamiast kart mówi, że jest wśród żywych Wioskowy głupek.
+ * Przychodzi zwykle, gdy wioska przegrywa: na osobę z bandy przypada mniej niż `below` osób z wioski. `idle` to szansa w pozostałe dni.
+ */
+export const SEER = { first: 2, below: 2, chance: 0.7, idle: 0.1, fool: 0.35 };
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, eventsOn: true, dark: false, breaths: [],
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, eventsOn: true, dark: false, breaths: [], seer: null,
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -107,6 +113,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   s.skipNight = false;
   s.dark = s.eventsOn && s.players.length >= DARK.from && rnd() < DARK.chance;
   s.breaths = [];
+  s.seer = null;
   s.drunk = null;
   if (hasMasks(s.players.length)) {
     // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
@@ -467,13 +474,45 @@ function resolveVote(s, now) {
 function lastBreath(s) {
   const good = alive(s).filter((p) => !inBand(p)).length;
   const band = alive(s).length - good;
-  if (!s.eventsOn || s.breaths.length >= BREATH.max || good + band < BREATH.living || good >= band * BREATH.below) return;
+  if (s.breaths.length >= BREATH.max || good + band < BREATH.living || good >= band * BREATH.below) return;
   const [lucky] = draw(s, dead(s).filter((p) => p.spent && p.missed && !s.breaths.some((b) => b.who === p.id)), 1, 'tchnienie');
   if (!lucky || luck(s, 'dzwon') >= BREATH.chance) return;
   lucky.spent = false;
   s.breaths.push({ who: lucky.id, round: s.round });
   s.log.push(`Dzień ${s.round}: Ostatnie tchnienie i jeszcze jeden głos ma ${lucky.name}.`);
 }
+
+/** Wydarzenia poranka: najwyżej jedno dziennie. */
+function morning(s) {
+  if (!s.eventsOn) return;
+  lastBreath(s);
+  if (s.breaths.at(-1)?.round !== s.round) visit(s);
+}
+
+/** Karty, które jasnowidz może wymienić: prawdziwe, żywych osób z wioski i jeszcze nieznane wszystkim. */
+function hiddenCards(s) {
+  const known = ['glupek', ...(s.pardonUsed ? ['soltys'] : []), ...(s.calls.length ? ['dziecko'] : [])];
+  return [...new Set(alive(s).filter((p) => !inBand(p)).map((p) => p.role))].filter((r) => !known.includes(r));
+}
+
+function visit(s) {
+  if (s.seer || s.round < SEER.first) return;
+  const good = alive(s).filter((p) => !inBand(p)).length;
+  const behind = good < (alive(s).length - good) * SEER.below;
+  if (luck(s, 'gość') >= (behind ? SEER.chance : SEER.idle)) return;
+  const cards = hiddenCards(s);
+  const fool = alive(s).some((p) => p.role === 'glupek') && (cards.length < 2 || luck(s, 'głupek') < SEER.fool);
+  if (!fool && cards.length < 2) return; // jedna karta to za mało, jasnowidz poczeka
+  const size = luck(s, 'ile kart') < 0.5 ? 2 : 3;
+  const drawn = fool ? [] : cards.map((c) => [luck(s, 'karta' + c), c]).sort((a, b) => a[0] - b[0]).slice(0, size).map((x) => x[1]);
+  const served = alive(s).find((p) => p.id === s.drunk && !inBand(p) && drawn.includes(p.role));
+  // served (kto) zna tylko silnik i banda, wszyscy słyszą samą nazwę karty; claims: kto przyznał się potem do karty
+  s.seer = { round: s.round, fool, poisoned: served?.role || null, served: served?.id || null, cards: served ? [] : drawn, claims: [] };
+  s.log.push(`Dzień ${s.round}: Wędrowny jasnowidz mówi, ${served ? `że tej nocy zatruto kartę ${ROLES[served.role].name}` : `że wśród żywych jest ${fool ? 'Wioskowy głupek' : drawn.map((c) => ROLES[c].name).join(', ')}`}.`);
+}
+
+/** Co dziś powiedział Wędrowny jasnowidz: { fool, poisoned, cards } albo null. */
+export const seerOf = (s) => (s.phase === 'day' && s.seer?.round === s.round ? { fool: s.seer.fool, poisoned: s.seer.poisoned, cards: s.seer.cards } : null);
 
 /** Kto ma dziś Ostatnie tchnienie. */
 export const breathOf = (s) => (s.phase === 'day' && s.breaths.at(-1)?.round === s.round ? s.breaths.at(-1).who : null);
@@ -519,7 +558,7 @@ export function advance(s, now) {
       nextNight(s, now);
       break;
     case 'night': resolveNight(s, now); break;
-    case 'dawn': s.said = []; s.plan = null; s.slips = {}; if (s.winner) enter(s, 'end', 0, now); else { lastBreath(s); enter(s, 'day', s.dayLen, now); } break;
+    case 'dawn': s.said = []; s.plan = null; s.slips = {}; if (s.winner) enter(s, 'end', 0, now); else { morning(s); enter(s, 'day', s.dayLen, now); } break;
     case 'day': s.votes = {}; enter(s, 'vote', TIMES.vote, now); break;
     case 'shot': resolveShot(s, null, now); break;
     case 'vote': resolveVote(s, now); break;
@@ -588,6 +627,7 @@ export function publicView(s, now) {
     slipsNeeded: s.phase === 'day' ? marksNeeded(s) : 0,
     calls: s.phase === 'day' ? s.calls.filter((x) => x.round === s.round).map(({ by, list }) => ({ by, list })) : [],
     breath: breathOf(s),
+    seer: seerOf(s),
     hired: s.phase === 'shot' ? s.hired : null,
     dawn: s.phase === 'dawn' || s.phase === 'day' ? s.dawn : null,
     tally: ['sentence', 'dusk'].includes(s.phase) ? s.tally : null,

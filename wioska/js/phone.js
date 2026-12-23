@@ -1,5 +1,6 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
 import { ROLES, hasMasks, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
+import { seerShort } from './lines.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
@@ -86,7 +87,7 @@ function screen() {
     case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
       away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz. ${spare(p)}</p>`, '']
-      : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>', ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
+      : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>' + (pub.seer && (!pub.say || pub.say.includes(seerShort(pub.seer))) ? `<p>Wędrowny jasnowidz: ${seerShort(pub.seer)}</p>` : ''), ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
     case 'shot':
       if (!priv?.canShoot) return [`<h1>Srebrny bełt</h1><p>Wieś wynajmuje Wiedźmaka. Strzela ${nameOf(pub.hired)}.</p>`, ''];
       if (pending?.a === 'shoot') return ['<h1>Bełt w locie</h1>', ''];
@@ -161,6 +162,7 @@ function renderGuide() {
     <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
     <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Bajarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
+    <h3>Wędrowny jasnowidz</h3><p>Raz w grze, od drugiego dnia, Bajarz może przyprowadzić gościa. Zwykle robi to, gdy wioska przegrywa. Jasnowidz nie podaje imion. Mówi, które dwie lub trzy dobre karty wciąż są w grze i co potrafią. Jeśli którąś z nich Bimbrownik poczęstował tej nocy, mówi tylko, jaką kartę zatruto. Może też zdradzić, że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderPlot() {
