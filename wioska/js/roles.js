@@ -65,7 +65,11 @@ export const ROLES = {
   },
   wiedzmak: {
     name: 'Wiedźmak', side: 'wioska', out: false,
-    desc: 'Znasz wszystkie zmory, utopce i czorty w okolicy. Raz w grze, w dzień, wyzywasz jedną osobę na oczach całej wsi. Jeśli to Czort, odpada od razu. Jeśli nie, nic się nie dzieje, a okazja przepada. Przeżyjesz też pierwszy nocny atak Czorta.',
+    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na plecach miecz, w sakwie jeden srebrny bełt na najgorszą z bestii. Raz w grze, w dzień, wyzywasz jedną osobę na oczach całej wsi. Jeśli to Czort, odpada od razu. Jeśli nie, bełt przepada. Przeżyjesz też pierwszy nocny atak Czorta.',
+  },
+  dziecko: {
+    name: 'Dziecko niespodzianka', side: 'wioska', out: false,
+    desc: 'Obiecane komuś, zanim się urodziło. Nikt nie pamięta komu, a ono patrzy na was tak, jakby pamiętało. Raz w grze, w dzień, wskazujesz całą czarcią bandę naraz. Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa. Jeśli nie, okazja przepada. W nocy nic cię nie chroni.',
   },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
@@ -113,6 +117,7 @@ export const ROLES = {
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
 export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników i trzy maski, a do wygranej potrzebuje przewagi
+export const CHILD_FROM = 10; // od tylu osób gra Dziecko niespodzianka: przy mniejszej bandzie łatwo byłoby zgadnąć
 export const DEFAULT_SIZE = 10; // na tyle osób gramy, jeśli nikt tego nie zmieni; wolne domy zajmują wirtualni sąsiedzi
 export const MIN_PEOPLE = 3; // tylu prawdziwych graczy musi być przy stole
 /** Wirtualni sąsiedzi: imię i charakter, w którym AI układa ich kwestie. */
@@ -131,7 +136,8 @@ export const BOTS = [
   ['Bot Tosia', 'zielarka, straszy przeziębieniem'],
 ];
 
-const bandSize = (n) => (n >= 13 ? 4 : n >= 10 ? 3 : n >= 7 ? 2 : 1);
+/** Ile osób liczy czarcia banda w grze na n graczy. */
+export const bandSize = (n) => (n >= 13 ? 4 : n >= 10 ? 3 : n >= 7 ? 2 : 1);
 const unluckySize = (n) => (n >= 12 ? 2 : n >= 8 ? 1 : 0);
 const keys = (test) => Object.keys(ROLES).filter((k) => test(ROLES[k]));
 
@@ -142,17 +148,19 @@ export const POOL = {
   village: keys((r) => r.side === 'wioska' && !r.kind).filter((k) => k !== 'jasnowidzka'),
 };
 
+const allowed = (k, n) => k !== 'dziecko' || n >= CHILD_FROM;
+
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko'];
 export function maskFor(cards, rnd) {
-  const free = MASKS.filter((k) => !cards.includes(k));
+  const free = MASKS.filter((k) => !cards.includes(k) && allowed(k, cards.length));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
 }
 
 /** Trzy dobre postacie, których dziś nie ma w grze i których nikt nie widzi na swojej karcie: nimi może udawać banda. */
 export function bluffs(cards, mask, rnd) {
   const taken = [...cards, mask, 'glupek', 'szwagier']; // Szwagier musiałby wskazać drugiego
-  return shuffled([...POOL.village, ...POOL.unlucky].filter((k) => !taken.includes(k)), rnd).slice(0, 3);
+  return shuffled([...POOL.village, ...POOL.unlucky].filter((k) => !taken.includes(k) && allowed(k, cards.length)), rnd).slice(0, 3);
 }
 
 function shuffled(list, rnd) {
@@ -173,6 +181,7 @@ export function deck(n, rnd = Math.random) {
   const cards = ['czort', ...shuffled(POOL.helpers, rnd).slice(0, bandSize(n) - 1), 'jasnowidzka', ...shuffled(POOL.unlucky, rnd).slice(0, unluckySize(n))];
   for (const k of shuffled(POOL.village, rnd)) {
     if (TOUGH.includes(k) && cards.some((c) => TOUGH.includes(c))) continue;
+    if (!allowed(k, n)) continue;
     const free = n - cards.length;
     if (k === 'szwagier') { if (free >= 2) cards.push(k, k); } // Szwagrowie pojawiają się tylko parą
     else if (free) cards.push(k);

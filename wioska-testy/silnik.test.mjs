@@ -34,8 +34,8 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
   const all = Object.values(ROLES);
   const n = (f) => all.filter(f).length;
-  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [23, 14, 4, 5]);
-  assert.equal(seen.size, 23, 'każda postać kiedyś się trafia');
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [24, 15, 4, 5]);
+  assert.equal(seen.size, 24, 'każda postać kiedyś się trafia');
 });
 
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
@@ -49,6 +49,7 @@ test('maski: od 7 osób trzy postacie spoza gry, Czort rozdaje, pomocnik widzi t
     G.start(s, 0, mulberry(seed));
     if (n < 7) { assert.equal(s.masks.length, 0); continue; }
     assert.equal(new Set(s.masks.map((m) => m.role)).size, 3);
+    if (n < 10) assert.ok(![...s.masks.map((m) => m.role), ...s.players.map((p) => p.mask)].includes('dziecko'));
     for (const m of s.masks) {
       assert.equal(ROLES[m.role].side, 'wioska');
       assert.ok(!s.players.some((p) => p.role === m.role || p.mask === m.role), 'nikt nie widzi u siebie tej karty');
@@ -123,6 +124,28 @@ test('Wiedźmak po bimbrze: ochrona nie działa, ale się nie zużywa, a bełt t
   const n = game(['czort', 'bimbrownik', 'wiedzmak', 'jasnowidzka', 'soltys', 'sasiadka', 'gospodarz', 'grabarz']); toNight2(n);
   G.pick(n, 'p1', 'p2'); G.pick(n, 'p0', 'p2'); G.advance(n, 0);
   assert.equal(n.dawn.victim, 'p2');
+});
+
+test('Dziecko niespodzianka: cała banda naraz wygrywa grę, pudło nic nie zdradza', () => {
+  const day = (roles) => { const s = game(roles); while (s.phase !== 'day') G.advance(s, 0); return s; };
+  const CAST = ['czort', 'kochanka', 'dziecko', 'glupek', 'bimbrownik', 'soltys', 'sasiadka', 'gospodarz', 'kowal', 'grabarz'];
+  let s = day(CAST);
+  s.players[3].mask = 'dziecko';
+  assert.equal(G.callBand(s, 'p5', ['p0', 'p1', 'p4'], 0), false);
+  for (const bad of [['p0', 'p1'], ['p0', 'p1', 'p1'], ['p0', 'p1', 'p2'], ['p0', 'p1', 'x'], null]) assert.equal(G.callBand(s, 'p2', bad, 0), false);
+  assert.equal(G.callBand(s, 'p3', ['p0', 'p1', 'p4'], 0), true, 'Głupek wskazuje na niby');
+  assert.equal(G.callBand(s, 'p0', ['p1', 'p4', 'p5'], 0), true, 'banda udaje');
+  assert.deepEqual([s.phase, s.winner], ['day', null]);
+  assert.deepEqual(Object.keys(G.publicView(s, 0).calls[0]), ['by', 'list']);
+  s.players[1].alive = false; // liczą się też ci z dzwonnicy
+  assert.equal(G.callBand(s, 'p2', ['p4', 'p0', 'p1'], 0), true);
+  assert.deepEqual([s.phase, s.winner], ['dusk', 'wioska']); G.advance(s, 0); assert.equal(s.phase, 'end');
+  s = day(CAST); G.callBand(s, 'p2', ['p0', 'p1', 'p5'], 0);
+  assert.equal(s.winner, null); assert.equal(G.callBand(s, 'p2', ['p0', 'p1', 'p4'], 0), false, 'tylko raz');
+  s = game(CAST); G.pick(s, 'p4', 'p2'); G.advance(s, 0); assert.match(last(s, 2), /szumi ci w głowie/);
+  while (s.phase !== 'day') G.advance(s, 0);
+  G.callBand(s, 'p2', ['p0', 'p1', 'p4'], 0); assert.equal(s.winner, null, 'po bimbrze chybia');
+  for (let i = 0; i < 400; i++) assert.ok(!deck(5 + i % 5).includes('dziecko'));
 });
 
 test('Listonosz liczy nocnych gości', () => {
