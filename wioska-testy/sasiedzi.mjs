@@ -19,8 +19,15 @@ try {
   }
   await tv.getByText('Graczy: 4, wirtualnych: 6').waitFor();
   await tv.click('#less'); await tv.getByText('Gramy na 9 osób').waitFor();
+  await tv.click('#seats');
+  await tv.locator('#seating [data-seat]').nth(8).waitFor();
+  for (const n of ['Halina', 'Grażyna']) await tv.locator('#seating .btn', { hasText: n }).click();
+  await tv.locator('#seating [data-seat^=bot]').first().click();
+  await shot('12-miejsca');
+  await tv.click('#seats-ok'); await tv.locator('#seating').waitFor({ state: 'hidden' });
   await shot('13-poczekalnia-boty');
   await tv.click('#next'); await phase('roles');
+  assert.deepEqual(await tv.evaluate(() => JSON.parse(localStorage.getItem('wioska.tv.v1')).state.players.slice(0, 3).map((p) => p.bot ? 'bot' : p.name)), ['Halina', 'Grażyna', 'bot']);
   await tv.click('#go');
   for (const n of NAMES) await phones[n].locator('#actions [data-a=ready]').click();
   await phase('night');

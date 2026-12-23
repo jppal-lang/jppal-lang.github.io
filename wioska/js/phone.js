@@ -78,7 +78,7 @@ function screen() {
       if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
       return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked) + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
-    case 'dawn': return [`<h1>${pub.dawn.victim === id ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
+    case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
       away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? ['<h1>Narada</h1><p>Możesz rozmawiać i podpowiadać, komu chcesz. ' + spare(p) + '</p>', '']
       : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>', ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
@@ -147,6 +147,7 @@ function renderGuide() {
     <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
+    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto siedzi obok niej, z prawej albo z lewej, przypadkiem. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderPlot() {

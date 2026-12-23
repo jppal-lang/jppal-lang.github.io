@@ -49,6 +49,7 @@ export function lineFor(v) {
     case 'night': return { text: any(NIGHT, n - 1) };
     case 'dawn': {
       if (v.dawn.stolen) return { text: 'Zegar na dzwonnicy wybił północ i od razu świt. Ktoś ukradł wam całą noc!' };
+      if (v.dawn.second) return { text: `Tej nocy ciemność była głodna. Przyszła Czarnonoc i zgasiła dwa światła zamiast jednego. Na dzwonnicę idą: ${name(v, v.dawn.victim)} i ${name(v, v.dawn.second)}.` };
       const w = v.dawn.whisper ? ` A po wsi chodzi plotka. Najwięcej szepcze się o jednej osobie: ${name(v, v.dawn.whisper)}.` : '';
       const wF = v.dawn.whisper ? ` Najwięcej plotek krąży o osobie: ${name(v, v.dawn.whisper)} (to tylko plotka, nie dowód).` : '';
       const who = name(v, v.dawn.victim);
