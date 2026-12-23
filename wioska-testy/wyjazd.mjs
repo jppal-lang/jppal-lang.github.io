@@ -36,6 +36,8 @@ try {
   await host.reload(); await host.click('#resume'); await host.locator('#go').click(); // przerwany wstęp wraca do wyboru i wznawia grę
   assert.equal(await host.locator('#private').isVisible(), false, 'nowa faza chowa prywatny widok');
   assert.ok(!/Jasnowidzka|Gospodarz|Kochanka|Strażak/.test(await host.locator('#stage').innerText()));
+  assert.equal(await phones[0].locator('#plot-open').isVisible(), false, 'przy 10 osobach nie ma masek ani Tajnej narady');
+  assert.ok(!(await phones[0].locator('#actions').innerText()).includes('narad') && !(await phones[0].locator('#tale').innerText()).includes('narad'));
   await host.click('#mine'); await mine.locator('#actions [data-a=ready]').click();
   for (const p of phones) await p.locator('#actions [data-a=ready]').click();
   await phase('night');

@@ -131,7 +131,9 @@ export const NIGHT_ORDER = [
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
-export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników i trzy maski, a do wygranej potrzebuje przewagi
+export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników, a do wygranej potrzebuje przewagi
+/** Trzy maski dla bandy. Przy 10 osobach ich nie ma, bo tam wioska ma i tak pod górkę. */
+export const hasMasks = (n) => n >= BIG_VILLAGE && n !== 10;
 export const CHILD_FROM = 10; // od tylu osób gra Dziecko niespodzianka: przy mniejszej bandzie łatwo byłoby zgadnąć
 export const DEFAULT_SIZE = 10; // na tyle osób gramy, jeśli nikt tego nie zmieni; wolne domy zajmują wirtualni sąsiedzi
 export const MIN_PEOPLE = 3; // tylu prawdziwych graczy musi być przy stole

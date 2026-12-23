@@ -9,6 +9,7 @@ Gra towarzyska z ukrytymi rolami dla 3–15 osób: https://prografit.pl/wioska/.
 - **Łączność:** publiczny broker MQTT. Wiadomości szyfruje klucz pokoju z kodu QR, a role dodatkowo osobny klucz każdego telefonu (ECDH).
 - **Bajarz:** teksty i głos z pośrednika `familiada-ai` (wspólne limity z Familiadą). Bez niego działają gotowe teksty i głos urządzenia. AI dostaje tylko jawne fakty.
 - **Postacie** (`js/roles.js`): 25: 16 mieszkańców, 4 pechowców, 4 pomocników i Czort. Skład losuje się co grę, zawsze z Czortem i Jasnowidzką. Wioskowy głupek ma pole `mask`: na telefonie widzi cudzą kartę. Kolejność nocnych skutków jest w `NIGHT_ORDER`.
+- **Maski** (`hasMasks`): od 7 osób banda dostaje trzy dobre postacie spoza gry do udawania, ale nie w grze na 10 osób.
 - **Czarnonoc** (`DARK`, `wanderer`): od 10 osób, raz na grę, od trzeciej nocy, przy udanym ataku i przewadze wioski co najmniej dwa do jednego. Szansa 70% losuje się na starcie. Drugą ofiarą jest ktoś dobry z zawodem z `DARK.jobs`; opowieść (`DARK_TALES`) wyjawia jego kartę. Gdy nikogo takiego nie ma, Czarnonoc czeka. Wyłącznik jest w poczekalni.
 - **Ściąga i czat** (`js/help.js`): postacie, porady i najczęstsze pytania. Gotowe pytania i pytania o cudze karty nie wołają AI. AI dostaje tylko kartę pytającego, najwyżej 12 pytań z telefonu na grę.
 - **Ochrona kredytów:** bez telefonów przez 90 s albo bez żadnych wyborów gra sama się zatrzymuje.

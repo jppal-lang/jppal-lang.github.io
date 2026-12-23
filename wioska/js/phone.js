@@ -1,5 +1,5 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
-import { ROLES, BIG_VILLAGE, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
+import { ROLES, hasMasks, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
 import { Room, parseCode, makeIdentity, sharedKey, idFromPub, seal, unseal, b64u, unb64u } from './net.js';
@@ -57,7 +57,7 @@ async function onMessage(m) {
 
 // ——— Rysowanie ———
 /** Tajna narada jest na każdym telefonie, żeby sam przycisk nikogo nie zdradzał. */
-const plotting = () => pub?.phase === 'roles' && pub.players.length >= BIG_VILLAGE;
+const plotting = () => pub?.phase === 'roles' && hasMasks(pub.players.length);
 const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
 const maskList = () => priv.masks.map((m) => `<p>${m.to === id ? 'Udawaj' : nameOf(m.to)}: <b>${ROLES[m.role].name}</b></p>`).join('');
 const buttons = (a, ids, current, extra = '') => `<div class="picks">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
