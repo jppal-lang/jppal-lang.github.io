@@ -148,6 +148,8 @@ export function step(s, now) {
       if (target && G.hunt(s, p.id, target, now)) return 'hunt';
       const list = callPick(s, p.id);
       if (list && G.callBand(s, p.id, list, now)) return 'call';
+      // Zegarmistrz oszczędza wiosce noc, gdy zostało już niewiele domów
+      if (G.canClock(s, p) && s.drunk !== p.id && living(s, p.id).length <= 6) moved = G.stopClock(s, p.id) || moved;
     }
   } else if (s.phase === 'vote') {
     const waiting = s.players.some((p) => !p.bot && !s.votes[p.id] && G.canVote(p));

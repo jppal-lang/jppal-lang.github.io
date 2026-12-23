@@ -60,7 +60,7 @@ export const ROLES = {
   },
   muzykant: {
     name: 'Muzykant', side: 'wioska', out: true,
-    desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
+    desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Tylko Bimbrownik jest szybszy i zdąży kogoś poczęstować. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
     ask: 'Pod czyim oknem zagrasz?',
   },
   wiedzmak: {
@@ -70,6 +70,10 @@ export const ROLES = {
   dziecko: {
     name: 'Dziecko niespodzianka', side: 'wioska', out: false,
     desc: 'Obiecane komuś, zanim się urodziło. Nikt nie pamięta komu, a ono patrzy na was tak, jakby pamiętało. Raz w grze, w dzień, wskazujesz całą czarcią bandę naraz. Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa. Jeśli nie, okazja przepada. W nocy nic cię nie chroni.',
+  },
+  zegarmistrz: {
+    name: 'Zegarmistrz', side: 'wioska', out: false,
+    desc: 'Naprawiasz zegar na dzwonnicy i znasz jego sekret: wystarczy cofnąć jedną sprężynę, a noc w ogóle nie nadejdzie. Raz w grze, w dzień, robisz to po cichu na telefonie. Nikt wtedy nie użyje nocnej mocy, ani Czort, ani wioska.',
   },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
@@ -114,6 +118,17 @@ export const ROLES = {
   },
 };
 
+/** Kolejność nocy. Wszyscy wybierają naraz, a skutki liczymy po kolei: kto został uciszony wcześniej, ten już nie działa. */
+export const NIGHT_ORDER = [
+  ['zegarmistrz', 'Zegarmistrz: jeśli zabrał noc, nic więcej się nie dzieje.'],
+  ['bimbrownik', 'Bimbrownik częstuje. Moc tej osoby zawodzi.'],
+  ['muzykant', 'Muzykant gra. Moc tej osoby zawodzi, chyba że to Bimbrownik, bo on już swoje zrobił.'],
+  ['wiedzma', 'Wiedźma rzuca urok.'],
+  ['strazak', 'Strażak staje pod domem.'],
+  ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i pierwszy atak na Wiedźmaka.'],
+  ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Listonosz, Grabarz, Gajowy, Nauczycielka, Sklepowa i Gaduła. Kto właśnie odpadł, już ich nie dostanie.'],
+];
+
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
 export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników i trzy maski, a do wygranej potrzebuje przewagi
@@ -151,7 +166,7 @@ export const POOL = {
 const allowed = (k, n) => k !== 'dziecko' || n >= CHILD_FROM;
 
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz'];
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k) && allowed(k, cards.length));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
