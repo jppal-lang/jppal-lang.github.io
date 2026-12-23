@@ -10,9 +10,15 @@ export const NONE = 'none';
  */
 export const DARK = { from: 10, first: 3, lead: 2, chance: 0.7,
   jobs: ['gajowy', 'strazak', 'muzykant', 'listonosz', 'grabarz', 'kominiarz', 'zegarmistrz', 'glupek'] };
+/**
+ * Ostatnie tchnienie: najwyżej `max` razy w grze, rano, gdy na każdą żywą osobę z bandy przypada mniej niż `below` osób z wioski.
+ * Przy dwóch żywych (`living`) nie przychodzi, bo wtedy jeden głos, być może z bandy, rozstrzygałby całą grę.
+ * `chance` losuje się co rano, żeby samo wydarzenie nie mówiło na pewno, kto wygrywa.
+ */
+export const BREATH = { max: 3, below: 2, living: 3, chance: 0.7 };
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, darkOn: true, dark: false, breath: null,
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, eventsOn: true, dark: false, breaths: [],
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -84,7 +90,7 @@ export function setSize(s, n) {
   return true;
 }
 
-export function setDark(s, on) { if (s.phase === 'lobby') s.darkOn = !!on; }
+export function setEvents(s, on) { if (s.phase === 'lobby') s.eventsOn = !!on; }
 
 /** `cards` podają tylko testy; w grze skład zawsze jest losowany. */
 export function start(s, now, rnd = Math.random, cards = null) {
@@ -99,8 +105,8 @@ export function start(s, now, rnd = Math.random, cards = null) {
   s.hired = null;
   s.calls = [];
   s.skipNight = false;
-  s.dark = s.darkOn && s.players.length >= DARK.from && rnd() < DARK.chance;
-  s.breath = null;
+  s.dark = s.eventsOn && s.players.length >= DARK.from && rnd() < DARK.chance;
+  s.breaths = [];
   s.drunk = null;
   if (hasMasks(s.players.length)) {
     // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
@@ -114,8 +120,8 @@ export function start(s, now, rnd = Math.random, cards = null) {
 /** Nowa gra z tymi samymi graczami. */
 export function backToLobby(s) {
   const players = s.players.filter((p) => !p.bot).map((p) => ({ id: p.id, name: p.name, role: null, alive: true, info: [] }));
-  const { dayLen, size, darkOn } = s;
-  Object.assign(s, newState(), { players, dayLen, size, darkOn });
+  const { dayLen, size, eventsOn } = s;
+  Object.assign(s, newState(), { players, dayLen, size, eventsOn });
 }
 
 // ——— Działania graczy ———
@@ -424,7 +430,6 @@ function resolveNight(s, now) {
   else s.log.push(`Noc ${s.round}: spokojna.`);
   if (second) {
     s.dark = false;
-    s.breath = { who: null, round: 0 }; // Czarnonoc przyszła, więc ktoś może dostać Ostatnie tchnienie
     kill(s, second, 'czarnonoc');
     s.log.push(`Noc ${s.round}: Czarnonoc zabrała jeszcze jedną osobę: ${second.name} (${ROLES[second.role].name}).`);
   }
@@ -456,17 +461,22 @@ function resolveVote(s, now) {
 }
 
 /**
- * Ostatnie tchnienie: raz w grze, po Czarnonocy, Bajarz oddaje głos jednej osobie z dzwonnicy, której głos był chybiony.
- * Chybiony, czyli wskazana osoba nie została tego dnia skazana. Jej strona się nie liczy, bo zdradzałoby to kartę.
+ * Ostatnie tchnienie: gdy banda wyraźnie prowadzi, Bajarz oddaje głos jednej osobie z dzwonnicy, której głos był chybiony.
+ * Chybiony, czyli wskazana osoba nie została tego dnia skazana. Losują wszyscy tacy, także z bandy, bo inaczej los zdradzałby karty.
  */
 function lastBreath(s) {
-  if (!s.breath || s.breath.who) return;
-  const [lucky] = draw(s, dead(s).filter((p) => p.spent && p.missed), 1, 'tchnienie');
-  if (!lucky) return; // jeszcze nikt, może jutro
+  const good = alive(s).filter((p) => !inBand(p)).length;
+  const band = alive(s).length - good;
+  if (!s.eventsOn || s.breaths.length >= BREATH.max || good + band < BREATH.living || good >= band * BREATH.below) return;
+  const [lucky] = draw(s, dead(s).filter((p) => p.spent && p.missed && !s.breaths.some((b) => b.who === p.id)), 1, 'tchnienie');
+  if (!lucky || luck(s, 'dzwon') >= BREATH.chance) return;
   lucky.spent = false;
-  s.breath = { who: lucky.id, round: s.round };
+  s.breaths.push({ who: lucky.id, round: s.round });
   s.log.push(`Dzień ${s.round}: Ostatnie tchnienie i jeszcze jeden głos ma ${lucky.name}.`);
 }
+
+/** Kto ma dziś Ostatnie tchnienie. */
+export const breathOf = (s) => (s.phase === 'day' && s.breaths.at(-1)?.round === s.round ? s.breaths.at(-1).who : null);
 
 function resolveSentence(s, now) {
   const p = find(s, s.tally.condemned);
@@ -577,7 +587,7 @@ export function publicView(s, now) {
     slips: s.phase === 'day' ? s.slips : {},
     slipsNeeded: s.phase === 'day' ? marksNeeded(s) : 0,
     calls: s.phase === 'day' ? s.calls.filter((x) => x.round === s.round).map(({ by, list }) => ({ by, list })) : [],
-    breath: s.phase === 'day' && s.breath?.round === s.round ? s.breath.who : null,
+    breath: breathOf(s),
     hired: s.phase === 'shot' ? s.hired : null,
     dawn: s.phase === 'dawn' || s.phase === 'day' ? s.dawn : null,
     tally: ['sentence', 'dusk'].includes(s.phase) ? s.tally : null,

@@ -528,37 +528,48 @@ test('Czarnonoc: tylko przy przewadze wioski, udanym ataku, od trzeciej nocy i o
   assert.equal(attack(early, 5), null);
   let on = 0;
   for (let n = 5; n <= 15; n++) for (let seed = 0; seed < 40; seed++) for (const allow of [true, false]) {
-    const g = G.newState(); g.size = 5; G.setDark(g, allow);
+    const g = G.newState(); g.size = 5; G.setEvents(g, allow);
     for (let i = 0; i < n; i++) G.join(g, 'p' + i, 'G' + i);
     G.start(g, 0, mulberry(seed));
     if (n < 10 || !allow) assert.equal(g.dark, false); else on += g.dark;
-    if (!seed) { G.backToLobby(g); assert.equal(g.darkOn, allow); }
+    if (!seed) { G.backToLobby(g); assert.equal(g.eventsOn, allow); }
   }
   assert.ok(on > 120 && on < 220, `losuje się przy części gier (${on} z 240)`);
 });
 
-test('Ostatnie tchnienie: po Czarnonocy, raz, tylko dla osoby z dzwonnicy z chybionym głosem', () => {
-  const s = darkGame([1, 4]);
-  const [ghost, hitter, saver] = [s.players[1], s.players[4], s.players[6]];
-  const toDay = () => { while (s.phase !== 'day') G.advance(s, 0); };
-  attack(s, 6); // odpadają p6 i Grabarz p9
-  assert.equal(s.dawn.second, 'p9');
-  toDay(); assert.equal(G.publicView(s, 0).breath, null, 'nikt jeszcze nie głosował z dzwonnicy');
+/** Dzień 3 bez Czarnonocy; żyją p0 (Czort) i `living`, reszta siedzi na dzwonnicy z chybionym głosem. */
+function breathGame(living) {
+  const s = darkGame([]); s.dark = false;
+  while (s.phase !== 'dawn') G.advance(s, 0);
+  s.players.forEach((p, i) => { if (i && !living.includes(i)) { p.alive = false; p.spent = true; p.missed = true; } });
   G.advance(s, 0);
-  G.vote(s, 'p1', 'p7'); G.vote(s, 'p4', 'p8'); G.vote(s, 'p6', G.NONE); G.vote(s, 'p3', 'p8'); G.vote(s, 'p5', 'p8');
-  G.advance(s, 0); assert.equal(s.tally.condemned, 'p8');
-  assert.deepEqual([ghost, hitter, saver].map((p) => [p.spent, p.missed]), [[true, true], [true, false], [false, false]]);
-  G.advance(s, 0); toDay();
-  assert.equal(G.publicView(s, 0).breath, 'p1', 'jedyny chybiony głos');
-  assert.deepEqual([G.canVote(ghost), G.canVote(hitter)], [true, false]);
-  G.advance(s, 0); assert.equal(G.vote(s, 'p1', 'p5'), true); G.advance(s, 0);
-  assert.equal(ghost.spent, true); G.advance(s, 0);
-  if (!s.winner) { toDay(); assert.equal(G.publicView(s, 0).breath, null); assert.equal(ghost.spent, true, 'drugi raz już nie'); }
-});
+  return s;
+}
 
-test('Ostatnie tchnienie: bez Czarnonocy nie przychodzi', () => {
-  const s = darkGame([1, 4]); s.dark = false;
-  attack(s, 6); while (s.phase !== 'vote') G.advance(s, 0);
-  G.vote(s, 'p1', 'p7'); while (s.phase !== 'day') G.advance(s, 0);
-  assert.equal(G.publicView(s, 0).breath, null); assert.equal(s.players[1].spent, true);
+test('Ostatnie tchnienie: tylko gdy banda wyraźnie prowadzi, raz dziennie, najwyżej trzy razy, za każdym razem kto inny', () => {
+  assert.equal(breathGame([2, 3, 4, 5, 6, 7, 8]).breaths.length, 0, 'gra wyrównana');
+  const s = breathGame([2, 3, 4, 5, 6, 7, 8]);
+  const band = s.players.filter((p) => p.alive && G.inBand(p)).length;
+  let good = 0;
+  for (const p of s.players) if (p.alive && !G.inBand(p) && ++good >= band * G.BREATH.below) { p.alive = false; p.spent = true; p.missed = true; }
+  const chance = G.BREATH.chance; G.BREATH.chance = 1;
+  try {
+    const saved = JSON.stringify(s);
+    for (let i = 0; i < 6; i++) {
+      s.phase = 'dawn'; s.round += 1; G.advance(s, 0);
+      const who = G.breathOf(s);
+      assert.equal(!!who, i < G.BREATH.max);
+      if (who) { assert.equal(G.canVote(s.players.find((p) => p.id === who)), true); assert.equal(G.publicView(s, 0).breath, who); }
+    }
+    assert.equal(new Set(s.breaths.map((b) => b.who)).size, G.BREATH.max);
+    const off = JSON.parse(saved); off.eventsOn = false; off.phase = 'dawn'; G.advance(off, 0);
+    assert.equal(G.breathOf(off), null, 'wydarzenia wyłączone');
+    const hit = JSON.parse(saved); hit.players.forEach((p) => { p.missed = false; }); hit.phase = 'dawn'; G.advance(hit, 0);
+    assert.equal(G.breathOf(hit), null, 'nikt nie chybił');
+    const two = JSON.parse(saved); let left = 1;
+    two.players.forEach((p) => { if (p.role !== 'czort' && (G.inBand(p) || left-- <= 0)) { p.alive = false; p.spent = true; p.missed = true; } });
+    two.phase = 'dawn'; G.advance(two, 0);
+    assert.equal(two.players.filter((p) => p.alive).length, 2);
+    assert.equal(G.breathOf(two), null, 'przy dwóch żywych jeden głos rozstrzygałby grę');
+  } finally { G.BREATH.chance = chance; }
 });

@@ -228,12 +228,12 @@ function slipRows(s) {
 
 function panel(s) {
   const say = spoken ? `<p>${esc(spoken)}</p>` : '';
-  const breath = s.breath?.round === s.round;
+  const breath = G.breathOf(s);
   const list = (rows) => `<ul class="votes ${rows.length > 6 ? 'many' : ''}">${rows.join('')}</ul>`;
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      ${Math.max(s.size, s.players.length) >= G.DARK.from ? `<div class="tools"><button class="btn" id="dark" aria-pressed="${s.darkOn}">Czarnonoc: ${s.darkOn ? 'może przyjść' : 'wyłączona'}</button></div>` : ''}</div></div>`;
+      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button></div></div></div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
@@ -241,7 +241,7 @@ function panel(s) {
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.second ? 'Czarnonoc!' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : breath && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
-      ${breath && (s.said.length || !say) ? `<p>Ostatnie tchnienie: ${nameOf(s.breath.who)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
+      ${breath && (s.said.length || !say) ? `<p>Ostatnie tchnienie: ${nameOf(breath)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}${s.dawn.job ? ` (${ROLES[s.dawn.job].name})` : ''}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'shot': return `<h1>Srebrny bełt: ${nameOf(s.hired)}</h1>${say || '<p>Wieś wynajmuje Wiedźmaka. Jeden strzał na oczach wszystkich.</p>'}`;
@@ -353,7 +353,7 @@ $('table').addEventListener('click', () => showPrivate(false));
 $('panel').addEventListener('click', async (e) => {
   if (e.target.id === 'go') choose('outro');
   if (e.target.id === 'rules') choose('rules');
-  if (e.target.id === 'dark') { G.setDark(game.state, !game.state.darkOn); changed(); }
+  if (e.target.id === 'events') { G.setEvents(game.state, !game.state.eventsOn); changed(); }
   if (e.target.id !== 'share') return;
   try {
     if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
