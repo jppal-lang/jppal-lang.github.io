@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moja wioska</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0d2027">
+  <link rel="icon" href="../ikona.svg">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main class="phone">
+    <header><b id="me">Moja wioska</b><span id="where"></span></header>
+    <p class="offline" id="offline" hidden>Brak połączenia z grą, próbuję ponownie</p>
+    <section id="view" aria-live="polite"></section>
+    <button class="card" id="card" hidden aria-label="Twoja karta. Przytrzymaj, aby zobaczyć.">
+      <span class="back"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 32h36v22H14z" fill="#80573a"/><path d="M32 10 6 34l4 4 22-20 22 20 4-4z" fill="#f3ead6"/><path d="M20 36h9v9h-9zM35 36h9v9h-9z" fill="#ffc45c"/></svg><span id="card-hint"></span></span>
+      <span class="front" id="front"></span>
+    </button>
+    <section id="actions"></section>
+    <details id="help" hidden><summary>Kto może mieszkać w tej wiosce</summary><dl id="cast"></dl></details>
+  </main>
+  <script type="module" src="../js/phone.js"></script>
+</body>
+</html>

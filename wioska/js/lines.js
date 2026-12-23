@@ -1,0 +1,56 @@
+// Teksty narratora: gotowe kwestie oraz jawny opis sytuacji dla AI. Czyste funkcje (testowane w Node).
+export const stripTags = (t) => String(t || '').replace(/\[[a-z][a-z '-]{1,30}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
+
+const any = (list, seed) => list[seed % list.length];
+const name = (v, id) => v.players.find((p) => p.id === id)?.name || '';
+
+const NIGHT = [
+  '[whispers] Noc nad wioską. Psy ucichły, a furtki skrzypią, choć nie ma wiatru. Weźcie telefony i wybierzcie po cichu.',
+  '[whispers] Ciemno jak w kominie. Porządni ludzie śpią, a kto nie śpi, ten ma coś na sumieniu. Telefony w dłoń.',
+  '[whispers] Księżyc wlazł za chmurę. Ktoś przemyka pod płotem i na pewno nie jest to kot. Wybierajcie.',
+];
+const VOTE = [
+  'Koniec gadania! Każdy wskazuje na telefonie, kto ma opuścić wioskę. Dzwonnica też głosuje.',
+  'Narada skończona, pora na głosy. Bierzcie telefony i wskazujcie. Dzwonnica ma jeden wspólny głos.',
+];
+
+/** Kwestia na wejście w fazę: { text, situation? }. Z `situation` tekst układa AI. */
+export function lineFor(v) {
+  const n = v.round;
+  switch (v.phase) {
+    case 'roles': return {
+      text: `Była sobie wioska, a w niej ${v.players.length} domów. Wszyscy się znali, dopóki nie wprowadził się Czort. Ja, Bajarz, wylosowałem wam role. Każdy ma swoją kartę na telefonie. Zajrzyjcie do niej tak, żeby nikt nie widział.`,
+      situation: `Początek gry. W wiosce mieszkają: ${v.players.map((p) => p.name).join(', ')}. Wśród nich ukrył się Czort. Każdy ma na telefonie tajną kartę postaci. Przedstaw się jako Bajarz, powiedz, że role są już wylosowane, i poproś, żeby każdy po cichu obejrzał swoją kartę.`,
+    };
+    case 'night': return { text: any(NIGHT, n - 1) };
+    case 'dawn': {
+      const w = v.dawn.whisper ? ` A po wsi chodzi plotka. Najwięcej szepcze się o jednej osobie: ${name(v, v.dawn.whisper)}.` : '';
+      const wF = v.dawn.whisper ? ` Najwięcej plotek krąży o osobie: ${name(v, v.dawn.whisper)} (to tylko plotka, nie dowód).` : '';
+      const who = name(v, v.dawn.victim);
+      return who
+        ? { text: `Pieje kogut, a w jednym domu ciemno. Zgasło światło, na dzwonnicę idzie ${who}.${w}`, situation: `Poranek dnia ${n}. W nocy Czort zgasił światło w jednym domu. Z gry odpada: ${who} i idzie na dzwonnicę, skąd dalej głosuje.${wF} Ogłoś to wiosce i zachęć do narady.` }
+        : { text: `Pieje kogut i wszystkie okna świecą. Tej nocy nikt nie odpadł.${w}`, situation: `Poranek dnia ${n}. Tej nocy nikt nie odpadł, wszystkie domy świecą.${wF} Ogłoś to wiosce i zachęć do narady, bo Czort wciąż tu jest.` };
+    }
+    case 'vote': return { text: any(VOTE, n - 1) };
+    case 'sentence': {
+      const c = name(v, v.tally.condemned);
+      if (!c) return { text: 'Głosy się rozjechały jak wozy na rozstajach. Dziś nikt nie opuszcza wioski.' };
+      return { text: `Wioska zdecydowała: ${c}.${v.pardonUsed ? '' : ' Jeśli jest wśród nas Sołtys, to ostatnia chwila na ułaskawienie.'}` };
+    }
+    case 'dusk': {
+      const d = v.dusk;
+      const who = name(v, d.who);
+      if (d.pardonedBy) return { text: `Stać! Sołtys zabiera głos. ${name(v, d.pardonedBy)} pokazuje pieczęć i ułaskawia. ${who} zostaje w wiosce.`, situation: `Wioska skazała osobę: ${who}. Ujawnia się Sołtys, to ${name(v, d.pardonedBy)}, i ją ułaskawia. ${who} zostaje w grze. Ogłoś to z hukiem.` };
+      const fact = d.czort ? (d.heir ? 'To był Czort! Ale jego moc przejął ktoś inny i gra trwa' : 'To był Czort! Wioska jest uratowana')
+        : d.band ? 'Ta osoba trzymała z Czortem, ale sam Czort wciąż jest w wiosce' : 'Ta osoba była po stronie wioski, czyli to pomyłka';
+      return { text: `Z wioski odchodzi ${who}. ${fact}.`, situation: `Wioska wygnała osobę: ${who}. ${fact}. Ogłoś ten wynik.` };
+    }
+    case 'end': {
+      const czort = v.players.filter((p) => p.role === 'czort').map((p) => p.name).join(' i ');
+      return v.winner === 'wioska'
+        ? { text: `Wioska wygrywa! Czort to ${czort}. Można spać spokojnie, przynajmniej do następnej gry.`, situation: `Koniec gry, wygrała wioska. Czortem na końcu gry był gracz: ${czort}. Pogratuluj wiosce i zażartuj na pożegnanie.` }
+        : { text: `Czort wygrywa! Pod tą maską krył się ktoś dobrze wam znany: ${czort}. Wioska należy do czartów.`, situation: `Koniec gry, wygrała czarcia banda. Czortem był gracz: ${czort}. Pogratuluj im z przekąsem i pociesz wioskę.` };
+    }
+    default: return null;
+  }
+}
