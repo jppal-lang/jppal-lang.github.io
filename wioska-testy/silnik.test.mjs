@@ -270,7 +270,7 @@ test('Sołtys ułaskawia raz i nie siebie', () => {
   assert.equal(G.pardon(s, 'p4', 0), false);
 });
 
-test('głosowanie: remis i „nikogo” nie skazują, dzwonnica ma jeden wspólny głos', () => {
+test('głosowanie: remis nie skazuje, kto odpadł, ma jeden głos do końca gry', () => {
   const s = game(SEVEN); toNight2(s);
   G.pick(s, 'p0', 'p6'); G.advance(s, 0);
   while (s.phase !== 'vote') G.advance(s, 0);
@@ -278,8 +278,12 @@ test('głosowanie: remis i „nikogo” nie skazują, dzwonnica ma jeden wspóln
   G.vote(s, 'p6', 'p0');
   assert.equal(G.vote(s, 'p5', 'p6'), false);
   G.advance(s, 0);
-  assert.equal(s.tally.bell, 'p0');
+  assert.equal(s.tally.votes.p6, 'p0');
   assert.equal(s.tally.condemned, 'p0');
+  toVote(s);
+  assert.equal(G.vote(s, 'p6', 'p1'), false, 'głos z dzwonnicy już padł');
+  assert.equal(G.vote(s, 'p0', G.NONE), true); G.advance(s, 0);
+  assert.equal(s.players[0].spent, false, 'zachowany głos zostaje');
 });
 
 test('Sklepowa liczy głosy bandy', () => {

@@ -2,11 +2,11 @@
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
 import { ROLES, PLOTKA, deck, maskFor, bluffs, BIG_VILLAGE, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
-export const TIMES = { roles: 150, night: 60, nightMin: 12, dawn: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
+export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [],
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null,
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -83,9 +83,10 @@ export function start(s, now, rnd = Math.random, cards = null) {
   if (!canStart(s)) return false;
   for (let i = botsNeeded(s), k = 0; k < i; k++) s.players.push({ id: 'bot' + k, name: BOTS[k][0], bot: true, role: null, alive: true, info: [] });
   if (cards?.length !== s.players.length) cards = deck(s.players.length, rnd);
-  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
+  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
   Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], seed: Math.floor(rnd() * 2 ** 31) });
   s.masks = [];
+  s.story = null;
   if (s.players.length >= BIG_VILLAGE) {
     // na początek jedna maska dla Czorta, reszta dla pomocników; prawdziwi gracze przed wirtualnymi
     const wearers = s.players.filter(inBand).sort((a, b) => !!a.bot - !!b.bot || (b.role === 'czort') - (a.role === 'czort'));
@@ -119,8 +120,12 @@ export function pick(s, id, target) {
   return true;
 }
 
+/** Kto odpadł, ma do końca gry jeden głos. „Nikt” oznacza na dzwonnicy: zachowuję głos. */
+export const canVote = (p) => p.alive || !p.spent;
+
 export function vote(s, id, target) {
-  if (s.phase !== 'vote' || !find(s, id)) return false;
+  const p = find(s, id);
+  if (s.phase !== 'vote' || !p || !canVote(p)) return false;
   if (target !== NONE && !find(s, target)?.alive) return false;
   s.votes[id] = target;
   return true;
@@ -128,7 +133,7 @@ export function vote(s, id, target) {
 
 export function setReady(s, id) {
   const p = find(s, id);
-  if (!p || !['roles', 'day'].includes(s.phase) || (s.phase === 'day' && !p.alive)) return false;
+  if (!p || !['roles', 'dawn', 'day'].includes(s.phase) || (s.phase !== 'roles' && !p.alive)) return false;
   s.ready[id] = true;
   return true;
 }
@@ -177,7 +182,7 @@ function checkWin(s) {
   if (!a.some((p) => p.role === 'czort')) s.winner = 'wioska';
   else {
     const lead = a.filter(inBand).length - a.filter((p) => !inBand(p)).length;
-    // w dużej wiosce przy równych siłach zostaje jeszcze jedno głosowanie, w którym może przeważyć dzwonnica
+    // w dużej wiosce przy równych siłach zostaje jeszcze jedno głosowanie, w którym mogą przeważyć głosy z dzwonnicy
     if (lead > 0 || (lead === 0 && s.players.length < BIG_VILLAGE)) s.winner = 'czarty';
   }
   return s.winner;
@@ -310,14 +315,16 @@ const mute = (s, p) => p.id === s.cursed || (p.role === 'spioch' && s.round % 2 
 function resolveVote(s, now) {
   const votes = {};
   for (const p of alive(s)) if (s.votes[p.id] && !mute(s, p)) votes[p.id] = s.votes[p.id];
-  // Zgaszeni mają na dzwonnicy jeden wspólny głos: decyduje ich większość, przy remisie Dzwon milczy.
-  const ghosts = dead(s).map((p) => s.votes[p.id]).filter(Boolean);
-  const bell = leader(count(ghosts))?.id || null;
-  const counts = count([...Object.values(votes), ...(bell ? [bell] : [])]);
+  for (const p of dead(s)) {
+    if (!s.votes[p.id] || s.votes[p.id] === NONE) continue;
+    votes[p.id] = s.votes[p.id];
+    p.spent = true;
+  }
+  const counts = count(Object.values(votes));
   const top = leader(counts);
   const condemned = top && top.id !== NONE && top.n >= 2 ? top.id : null;
   const topPerson = leader(Object.fromEntries(Object.entries(counts).filter(([k]) => k !== NONE)))?.id || null;
-  s.tally = { votes, bell, counts, condemned, top: topPerson };
+  s.tally = { votes, counts, condemned, top: topPerson };
   enter(s, 'sentence', condemned ? TIMES.sentence : TIMES.sentenceNone, now);
 }
 
@@ -359,6 +366,12 @@ export function advance(s, now) {
   return true;
 }
 
+/** Ustawia zegar fazy od nowa, także w czasie pauzy. */
+export function setClock(s, seconds, now) {
+  if (s.pausedLeft != null) s.pausedLeft = seconds * 1000;
+  else s.deadline = now + seconds * 1000;
+}
+
 export function pause(s, now) {
   if (!s.deadline && s.pausedLeft == null) return false;
   if (s.pausedLeft == null) { s.pausedLeft = Math.max(0, s.deadline - now); s.deadline = 0; }
@@ -379,7 +392,9 @@ export function tick(s, now) {
     // krótka noc zdradzałaby, kto szybko klika, dlatego trwa co najmniej nightMin
     night: () => now - s.startedAt >= TIMES.nightMin * 1000 && a.every((p) => s.picks[p.id]),
     day: () => (people.some((p) => p.alive) ? Object.keys(s.ready).length >= readyNeeded(s) : now - s.startedAt > TIMES.dayBots * 1000),
-    vote: () => s.players.every((p) => s.votes[p.id]),
+    // o świcie każdy ma czas przeczytać kartę, bo w dzień karty są zamknięte
+    dawn: () => (s.winner ? now - s.startedAt > TIMES.dawnEnd * 1000 : a.some((p) => !p.bot) && a.every((p) => p.bot || s.ready[p.id])),
+    vote: () => s.players.every((p) => s.votes[p.id] || !canVote(p)),
   }[s.phase];
   if (early?.() || (s.deadline && now >= s.deadline)) return advance(s, now);
   return false;
@@ -390,8 +405,9 @@ function progress(s) {
   const a = alive(s);
   if (s.phase === 'roles') return [Object.keys(s.ready).length, s.players.filter((p) => !p.bot).length];
   if (s.phase === 'night') return [a.filter((p) => s.picks[p.id]).length, a.length];
+  if (s.phase === 'dawn') return s.winner || !a.some((p) => !p.bot) ? null : [Object.keys(s.ready).length, a.filter((p) => !p.bot).length];
   if (s.phase === 'day') return a.some((p) => !p.bot) ? [Object.keys(s.ready).length, readyNeeded(s)] : null;
-  if (s.phase === 'vote') return [Object.keys(s.votes).length, s.players.length];
+  if (s.phase === 'vote') return [Object.keys(s.votes).length, s.players.filter(canVote).length];
   return null;
 }
 
@@ -401,7 +417,7 @@ export function publicView(s, now) {
   return {
     phase: s.phase, round: s.round, pardonUsed: s.pardonUsed, paused: s.pausedLeft != null,
     left: s.pausedLeft ?? (s.deadline ? Math.max(0, s.deadline - now) : null),
-    players: s.players.map((p) => ({ id: p.id, name: p.name, alive: p.alive, bot: !!p.bot, ...(end ? { role: p.role, first: p.first, mask: p.mask, end: p.end } : {}) })),
+    players: s.players.map((p) => ({ id: p.id, name: p.name, alive: p.alive, bot: !!p.bot, spent: !!p.spent, ...(end ? { role: p.role, first: p.first, mask: p.mask, end: p.end } : {}) })),
     progress: progress(s),
     said: s.phase === 'day' ? s.said.map(({ id, text }) => ({ id, text })) : [],
     dawn: s.phase === 'dawn' || s.phase === 'day' ? s.dawn : null,

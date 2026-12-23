@@ -32,11 +32,11 @@ export const FROM = { kochanka: 7, bimbrownik: 7, wiedzma: 7, kretacz: 7, glupek
 
 // k: rdzenie słów, po których rozpoznajemy pytanie bez pomocy AI
 export const FAQ = [
-  { q: 'Czy mogę kłamać?', a: 'Tak, każdy może mówić o sobie, co chce, także po dobrej stronie. Nie wolno tylko pokazywać karty na telefonie.', k: ['klam', 'oszuk', 'blef', 'udawa', 'pokaz'] },
+  { q: 'Czy mogę kłamać?', a: 'Tak, każdy może mówić o sobie, co chce, także po dobrej stronie. Nie wolno tylko pokazywać karty, dlatego w dzień karty są zamknięte.', k: ['klam', 'oszuk', 'blef', 'udawa', 'pokaz'] },
   { q: 'Nie mam mocy. Co mam robić?', a: 'Pytaj, porównuj wersje i zapamiętuj głosy. Mów głośno, kogo podejrzewasz i dlaczego. Twój głos waży tyle samo co każdy inny.', k: ['nie mam mocy', 'nudz', 'gospodarz', 'co mam robi', 'co robi'] },
   { q: 'Po co głosować pierwszego dnia, skoro nic nie wiemy?', a: 'Bo wyrok to jedyny sposób na Czorta, a z głosów dużo widać: kto kogo broni i kto się chowa. Możecie też zagłosować na „Nikt”.', k: ['pierwsz', 'nic nie wie', 'po co glos'] },
   { q: 'Kiedy powiedzieć, kim jestem?', a: 'Zwykle dopiero, gdy masz ważny trop albo grozi ci wyrok. Kto ujawni się za wcześnie, ten kusi Czorta.', k: ['ujawni', 'powiedziec kim', 'przyzna', 'zdradzi'] },
-  { q: 'Odpadłem z gry. Czy to koniec?', a: 'Nie. Z dzwonnicy dalej głosujesz: wszyscy, którzy odpadli, mają razem jeden głos. Nie mów innym, co wiesz, i nie używasz już mocy.', k: ['odpad', 'umar', 'martw', 'dzwonnic', 'zgina', 'nie zyje'] },
+  { q: 'Odpadłem z gry. Czy to koniec?', a: 'Nie. Z dzwonnicy dalej rozmawiasz ze wszystkimi w dzień, tylko nie używasz już mocy. Masz też jeden głos do końca gry. Zachowaj go na ważne głosowanie.', k: ['odpad', 'umar', 'martw', 'dzwonnic', 'zgina', 'nie zyje'] },
   { q: 'Co, jeśli jest remis?', a: 'Przy remisie nikt nie odchodzi. Do wyroku potrzeba co najmniej dwóch głosów i więcej niż na kogokolwiek innego.', k: ['remis', 'tyle samo', 'ile glosow'] },
   { q: 'Dlaczego nikt nie odpadł w nocy?', a: 'Pierwszej nocy Czort nie gasi świateł. Później mógł go zatrzymać Strażak, Muzykant albo drzwi Kowala. Spokojna jest też noc po tym, jak Kochanka przejęła moc.', k: ['nikt nie odpad', 'nikt nie zgin', 'spokojna noc'] },
   { q: 'Czort odpadł, a gra trwa. Dlaczego?', a: 'Jego moc przejęła Kochanka Czorta. Teraz ona jest Czortem i to ją trzeba znaleźć. Jasnowidzka już ją wyczuje.', k: ['gra trwa', 'przej', 'kochank'] },
@@ -49,6 +49,7 @@ export const FAQ = [
   { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
   { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Banda wygrywa, gdy zrówna się liczbą z resztą. Od 7 osób musi mieć przewagę, więc przy równych siłach jest jeszcze jedno głosowanie.', k: ['konczy', 'wygryw', 'koniec gry'] },
   { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy.', k: ['bot', 'wirtualn', 'komputer'] },
+  { q: 'Dlaczego nie mogę otworzyć karty?', a: 'W dzień i podczas głosowania karty są zamknięte, żeby nikt ich nie pokazywał. Otworzysz ją w nocy i o świcie, więc zapamiętaj, co przeczytasz.', k: ['otworz', 'zamknie', 'nie widze kart', 'zajrzec'] },
   { q: 'Telefon mi zgasł. Co teraz?', a: 'Odblokuj go albo otwórz ten sam link jeszcze raz na tym samym telefonie. Karta i wybory wrócą.', k: ['telefon', 'zgas', 'odswiez', 'rozladow', 'link'] },
   { q: 'Głupio mi kłamać rodzinie.', a: 'To tylko zabawa i wszyscy się na nią umówili. Jeśli wolisz, nie kłam, tylko odpowiadaj wymijająco albo pytaj innych.', k: ['glupio', 'wstyd', 'nie lubie klam'] },
 ];
@@ -73,7 +74,7 @@ export function chatPrompt(question, pub, priv, alive) {
   const facts = [];
   if (priv) facts.push(`Karta pytającego: ${ROLES[priv.role].name}. ${ROLES[priv.role].desc}`);
   if (priv?.masks.length) facts.push(`Maski do udawania: ${priv.masks.map((m) => ROLES[m.role].name).join(', ')}. Tych postaci nie ma w grze.`);
-  if (pub) facts.push(pub.phase === 'lobby' ? 'Gra się jeszcze nie zaczęła.' : `Runda ${pub.round}, żyje ${pub.players.filter((p) => p.alive).length} osób, pytający ${alive ? 'żyje' : 'odpadł i siedzi na dzwonnicy'}.`);
+  if (pub) facts.push(pub.phase === 'lobby' ? 'Gra się jeszcze nie zaczęła.' : `Runda ${pub.round}, żyje ${pub.players.filter((p) => p.alive).length} osób, pytający ${alive ? 'żyje' : 'odpadł, siedzi na dzwonnicy i może rozmawiać'}.`);
   for (const { f } of match(question).slice(0, 2)) facts.push(`Zasada: ${f.a}`);
   if (priv?.info.length) facts.push(`Jego ostatnia wiadomość: ${priv.info.at(-1).text}`);
   let situation = 'Prywatny czat gracza z Bajarzem.';

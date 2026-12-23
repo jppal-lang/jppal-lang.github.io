@@ -88,13 +88,15 @@ export function ballot(s, id) {
   const total = Object.values(people).reduce((a, b) => a + b, 0);
   for (const [t, n] of Object.entries(people)) if (t in score) score[t] += (G.inBand(me) ? 1.2 : 0.8) * (n / total);
   const target = worst(score);
+  // na dzwonnicy jest jeden głos do końca gry: czeka na pewny trop albo na ostatnie domy
+  if (!me.alive && !(score[target] > 8 || living(s, id).length <= 4)) return G.NONE;
   if (!target || (score[target] < 1.2 && (people[G.NONE] || 0) > total / 2)) return G.NONE;
   return target;
 }
 
 /** Kto i co powie w dzisiejszej naradzie: najwyżej 6 osób, co dzień od innej. */
 function plan(s) {
-  const bots = s.players.filter((p) => p.bot && p.alive);
+  const bots = s.players.filter((p) => p.bot); // z dzwonnicy też wolno rozmawiać
   const from = bots.length ? s.round % bots.length : 0;
   const speakers = [...bots.slice(from), ...bots.slice(0, from)].slice(0, 6);
   const said = [];
@@ -116,8 +118,8 @@ export function step(s, now) {
       moved = true;
     }
   } else if (s.phase === 'vote') {
-    const waiting = s.players.some((p) => !p.bot && !s.votes[p.id]);
-    if (!waiting || s.deadline - now < 6000) for (const p of bots) if (!s.votes[p.id]) moved = G.vote(s, p.id, ballot(s, p.id)) || moved;
+    const waiting = s.players.some((p) => !p.bot && !s.votes[p.id] && G.canVote(p));
+    if (!waiting || s.deadline - now < 6000) for (const p of bots) if (!s.votes[p.id] && G.canVote(p)) moved = G.vote(s, p.id, ballot(s, p.id)) || moved;
   } else if (s.phase === 'sentence') {
     const mayor = bots.find((p) => G.canPardon(s, p));
     // ułaskawia tylko kogoś, komu naprawdę ufa

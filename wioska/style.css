@@ -159,6 +159,7 @@ body{transition:background .8s}
 .picks .btn[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:#2b1a04}
 .picks .wide{grid-column:1/-1}
 .tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.choice{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0}
 .tools .wide{grid-column:1/-1}
 .sheet .picks{margin-top:12px}
 .sheet{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;background:var(--ink);--deep:#142f37;--line:#3b5d63;--lamp:#ffc45c;--dim:#b4c4bf}

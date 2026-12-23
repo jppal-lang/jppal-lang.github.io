@@ -12,8 +12,8 @@ const NIGHT = [
   '[whispers] Księżyc wlazł za chmurę. Ktoś przemyka pod płotem i na pewno nie jest to kot. Wybierajcie.',
 ];
 const VOTE = [
-  'Koniec gadania! Każdy wskazuje na telefonie, kto ma opuścić wioskę. Dzwonnica też głosuje.',
-  'Narada skończona, pora na głosy. Bierzcie telefony i wskazujcie. Dzwonnica ma jeden wspólny głos.',
+  'Koniec gadania! Każdy wskazuje na telefonie, kto ma opuścić wioskę. Kto na dzwonnicy ma jeszcze głos, też może go oddać.',
+  'Narada skończona, pora na głosy. Bierzcie telefony i wskazujcie. Dzwonnica niech się zastanowi, bo ma po jednym głosie do końca gry.',
 ];
 
 /** Wstęp do gry, zatwierdzony słowo w słowo. Stały tekst, więc nagranie czeka w pamięci pośrednika i nie kosztuje przy każdej grze. */
@@ -22,22 +22,37 @@ const INTRO = [
   'Była sobie wioska na końcu drogi, tam, gdzie mapy się kończą, a psy boją się szczekać. Ludzie żyli tu spokojnie, dopóki pewnej nocy studnia nie zaczęła szeptać. Coś starszego niż las i starszego niż sam księżyc otworzyło pod ziemią oczy. I przysłało do was swojego sługę.',
   'Czort jest już wśród was. Siedzi z wami przy tym ogniu. Uśmiecha się tak samo jak wy.',
   'Nocą będzie gasił światła, dom po domu. W dzień będzie wam patrzył w oczy i przysięgał, że jest niewinny. Znajdźcie go, zanim zgaśnie ostatnie okno.',
-  '[whispers] A teraz spójrzcie w swoje karty. I nie ufajcie nikomu. Nawet mnie.',
 ];
 const INTRO_BIG = 'Nie przyszedł sam. A w kieszeni ma trzy maski, twarze ludzi, których w tej wiosce nigdy nie było.';
 
-/** Kwestia na wejście w fazę: { text, situation? } albo { parts } czytane po kolei. Z `situation` tekst układa AI. */
+const OUTRO = ['[whispers] A teraz spójrzcie w swoje karty. I nie ufajcie nikomu. Nawet mnie.'];
+const RULES = [
+  'Słuchajcie uważnie, bo powtarzać nie lubię.',
+  'Każdy z was ma na telefonie kartę. Nie pokazujcie jej nikomu. Mówić o niej możecie, co chcecie. Kłamać też wolno.',
+  'Nocą każdy wybiera coś na telefonie. Jedni używają swojej mocy, inni wskazują, kogo podejrzewają. Pierwszej nocy Czort tylko patrzy. Od drugiej będzie gasił światła.',
+  'Rano powiem wam, w czyim domu zrobiło się ciemno. Potem naradzacie się i głosujecie, kto ma opuścić wioskę. Przy remisie zostają wszyscy.',
+  'Kto odpadnie, idzie na dzwonnicę. Dalej może z wami rozmawiać, ale do końca gry ma już tylko jeden głos. Niech go dobrze wykorzysta.',
+];
+const RULES_END = (big) => `Wioska wygrywa, gdy pozbędzie się Czorta. Banda wygrywa, gdy będzie jej ${big ? 'więcej niż' : 'tylu, ilu'} pozostałych. A jeśli się pogubicie, zapytajcie mnie po cichu na telefonie.`;
+
+/** Początek gry czytany w częściach: 'intro', potem na życzenie 'rules', na koniec 'outro'. */
+export function storyParts(stage, playerCount) {
+  const big = playerCount >= BIG_VILLAGE;
+  if (stage === 'intro') return big ? [...INTRO.slice(0, 3), INTRO_BIG, ...INTRO.slice(3)] : INTRO;
+  return stage === 'rules' ? [...RULES, RULES_END(big)] : OUTRO;
+}
+
+/** Kwestia na wejście w fazę: { text, situation? } Z `situation` tekst układa AI. */
 export function lineFor(v) {
   const n = v.round;
   switch (v.phase) {
-    case 'roles': return { parts: v.players.length >= BIG_VILLAGE ? [...INTRO.slice(0, 3), INTRO_BIG, ...INTRO.slice(3)] : INTRO };
     case 'night': return { text: any(NIGHT, n - 1) };
     case 'dawn': {
       const w = v.dawn.whisper ? ` A po wsi chodzi plotka. Najwięcej szepcze się o jednej osobie: ${name(v, v.dawn.whisper)}.` : '';
       const wF = v.dawn.whisper ? ` Najwięcej plotek krąży o osobie: ${name(v, v.dawn.whisper)} (to tylko plotka, nie dowód).` : '';
       const who = name(v, v.dawn.victim);
       return who
-        ? { text: `Pieje kogut, a w jednym domu ciemno. Zgasło światło, na dzwonnicę idzie ${who}.${w}`, situation: `Poranek dnia ${n}. W nocy Czort zgasił światło w jednym domu. Z gry odpada: ${who} i idzie na dzwonnicę, skąd dalej głosuje.${wF} Ogłoś to wiosce i zachęć do narady.` }
+        ? { text: `Pieje kogut, a w jednym domu ciemno. Zgasło światło, na dzwonnicę idzie ${who}.${w}`, situation: `Poranek dnia ${n}. W nocy Czort zgasił światło w jednym domu. Z gry odpada: ${who} i idzie na dzwonnicę, skąd dalej rozmawia, ale ma już tylko jeden głos do końca gry.${wF} Ogłoś to wiosce i zachęć do narady.` }
         : { text: `Pieje kogut i wszystkie okna świecą. Tej nocy nikt nie odpadł.${w}`, situation: `Poranek dnia ${n}. Tej nocy nikt nie odpadł, wszystkie domy świecą.${wF} Ogłoś to wiosce i zachęć do narady, bo Czort wciąż tu jest.` };
     }
     case 'vote': return { text: any(VOTE, n - 1) };

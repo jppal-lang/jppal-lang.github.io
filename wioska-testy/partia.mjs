@@ -61,7 +61,14 @@ try {
   }
   const who = (r) => NAMES.find((n) => role[n] === r);
   assert.ok(who('Czort') && who('Kochanka Czorta') && who('Jasnowidzka') && who('Sołtys') && who('Strażak') && who('Sąsiadka z okna') && who('Sklepowa') && who('Gospodarz'));
-  await tv.locator('#panel').getByText('Nawet mnie').waitFor(); // wstęp Bajarza czytany w częściach
+  // wstęp czytany w częściach, potem wybór: gra albo zasady
+  await tv.locator('#rules').waitFor();
+  assert.equal(await tv.locator('#next').isVisible(), false);
+  await shot('03-wybor');
+  await tv.click('#rules');
+  await tv.locator('#panel').getByText('Kłamać też wolno').waitFor(); await shot('03-zasady');
+  await tv.locator('#panel').getByText('więcej niż pozostałych').waitFor();
+  await tv.locator('#panel').getByText('Nawet mnie').waitFor();
   await shot('03-karty');
   const plot = async (n, name) => { await phones[n].click('#plot-open'); await phones[n].locator('#plot h3').waitFor(); if (name) await shot(name, phones[n]); return phones[n].locator('#plot-body').innerText(); };
   const lover0 = who('Kochanka Czorta'); const boss = who('Czort');
@@ -79,7 +86,7 @@ try {
   await phones[lover0].locator('#plot h4', { hasText: mask }).waitFor();
   await phones[lover0].locator('#plot [data-close]').click();
   const seen = await peek(lover0); assert.ok(seen.t.includes(`Udawaj: ${mask}`)); await seen.release();
-  step('wstęp Bajarza i trzy maski Czorta');
+  step('wstęp i zasady Bajarza, trzy maski Czorta');
   for (const n of NAMES) if (n !== boss) await phones[n].locator('#actions [data-a=ready]').click();
   await phase('night');
   step('tajne karty, wszyscy gotowi, zapada noc');
@@ -102,7 +109,10 @@ try {
   await tv.waitForTimeout(2200); await shot('06-swit');
   await phones[seer].getByText('Masz nową wiadomość').waitFor();
   let c = await peek(seer); assert.match(c.t, /siarką/); await shot('07-telefon-wiadomosc', phones[seer]); await c.release();
-  await phase('day'); await tv.waitForTimeout(2200); await shot('08-narada'); await shot('08-telefon-dzien', phones[farmer]);
+  for (const n of NAMES) await phones[n].getByText('Przeczytane').click();
+  await phase('day');
+  for (const n of NAMES) await phones[n].locator('#card').waitFor({ state: 'hidden' }); // w dzień kart nie da się otworzyć
+  await tv.waitForTimeout(2200); await shot('08-narada'); await shot('08-telefon-dzien', phones[farmer]);
   assert.equal(await phones[farmer].evaluate(() => document.body.className), 'day');
   step('świt i wiadomość tylko dla Jasnowidzki');
 
@@ -121,25 +131,27 @@ try {
   await tap(czort, farmer); await tv.getByText('Wybrało: 1 z 8').waitFor();
   await next(); await tv.getByText(`W domu ciemno: ${farmer}`).waitFor();
   await tv.waitForTimeout(2200); await shot('10-zgaslo');
-  await phase('day'); await next(); await phase('vote');
-  await phones[farmer].locator('#view').getByText('jeden wspólny głos').waitFor();
+  await next(); await phase('day'); await phones[farmer].getByText('Masz jeszcze jeden głos').waitFor(); await tv.getByText('głosów w zapasie: 1').waitFor();
+  await next(); await phase('vote');
+  await phones[farmer].locator('#view').getByText('jedyny głos do końca gry').waitFor();
   assert.equal(await phones[farmer].evaluate(() => document.body.className), 'dead');
   await phones[farmer].waitForTimeout(900); await shot('10-telefon-dzwonnica', phones[farmer]);
   for (const n of NAMES) await tap(n, n === czort ? seer : czort);
-  await phase('sentence'); await tv.getByText('dzwonnica').waitFor(); await next();
+  await phase('sentence'); await tv.getByText('(z dzwonnicy)').waitFor(); await next();
   await tv.getByText('To był Czort, ale…').waitFor();
-  c = await peek(lover); assert.match(c.t, /^Czort/); await c.release();
   await tv.waitForTimeout(2200); await shot('11-spadkobierczyni');
   step('Czort odpada, Kochanka przejmuje moc, dzwonnica głosuje');
 
   // przeładowanie telewizora: gra wraca zapauzowana
   await phase('night');
+  c = await peek(lover); assert.match(c.t, /^Czort/); await c.release();
   await tv.reload(); await tv.click('#resume'); await tv.getByText('Gra odtworzona').waitFor();
   await tv.click('#pause');
   await tap(lover, seer); await tv.getByText('Wybrało: 1 z 6').waitFor();
   await next(); await tv.getByText('Wszystkie okna świecą').waitFor();
-  await phase('day'); await next(); await phase('vote');
-  for (const n of NAMES) await tap(n, n === lover ? seer : lover);
+  await next(); await phase('day'); await next(); await phase('vote');
+  await phones[farmer].getByText('z dzwonnicy już padł').waitFor();
+  for (const n of NAMES) if (n !== farmer) await tap(n, n === lover ? seer : lover);
   await phase('sentence'); await next(); await tv.getByRole('heading', { name: 'To był Czort!' }).waitFor(); await next();
   await phase('end'); await tv.getByText('Wioska wygrywa').waitFor();
   await tv.waitForTimeout(2200); await shot('12-koniec');
