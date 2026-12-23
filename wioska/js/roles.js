@@ -65,7 +65,7 @@ export const ROLES = {
   },
   wiedzmak: {
     name: 'Wiedźmak', side: 'wioska', out: false,
-    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: Czort nie zgasi cię w nocy, a gdy spróbuje, o świcie zobaczysz, że talizman zadrżał. Nie mów jednak na głos, kim jesteś. Kto powie, że jest Wiedźmakiem, od razu idzie na dzwonnicę.',
+    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: Czort nie zgasi cię w nocy, a gdy spróbuje, o świcie zobaczysz, że talizman zadrżał. Nie mów pochopnie, kim jesteś. Kto powie na głos, że jest Wiedźmakiem, tego wieś wynajmuje: ma jeden strzał srebrnym bełtem, a potem idzie na dzwonnicę. Twój bełt zabija tylko Czorta.',
   },
   dziecko: {
     name: 'Dziecko niespodzianka', side: 'wioska', out: false,

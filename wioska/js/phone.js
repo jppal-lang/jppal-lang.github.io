@@ -19,6 +19,8 @@ let tvPub = '';
 let pub = null;
 let priv = null;
 let wanted = false; // chcę być w grze: ponawiaj prośbę, aż TV potwierdzi
+let aim = ''; // wskazana osoba, jeszcze przed potwierdzeniem
+let accused = [];
 let pending = null; // ostatni wybór, dopóki TV go nie potwierdzi
 let seenInfo = 0;
 
@@ -34,7 +36,7 @@ function choose(a, target) {
   act(pending);
   render();
 }
-const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, slip: (priv?.slip || null) === p.target, call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
+const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, slip: (priv?.slip || null) === p.target, shoot: pub.phase !== 'shot', call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
 
 async function onMessage(m) {
   if (m.t === 'pub') {
@@ -43,6 +45,8 @@ async function onMessage(m) {
     pub = m.s;
     if (turned) {
       pending = null;
+      aim = '';
+      accused = [];
       if (['night', 'vote'].includes(m.s.phase)) sheet(null); // pora wybierać, nie czytać
       if (navigator.vibrate) navigator.vibrate(pub.phase === 'night' ? [60, 80, 60] : 60); }
     if (pub.phase === 'lobby') { priv = null; seenInfo = 0; }
@@ -83,6 +87,11 @@ function screen() {
       away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? ['<h1>Narada</h1><p>Możesz rozmawiać i podpowiadać, komu chcesz. ' + spare(p) + '</p>', '']
       : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>', ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
+    case 'shot':
+      if (!priv?.canShoot) return [`<h1>Srebrny bełt</h1><p>Wieś wynajmuje Wiedźmaka. Strzela ${nameOf(pub.hired)}.</p>`, ''];
+      if (pending?.a === 'shoot') return ['<h1>Bełt w locie</h1>', ''];
+      return ['<h1>Masz jeden strzał</h1><p>Wskaż, w kogo celujesz. Zobaczą to wszyscy, a potem idziesz na dzwonnicę.</p>',
+        `<div class="picks">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-aim="${x.id}" aria-pressed="${x.id === aim}">${esc(x.name)}</button>`).join('')}${aim ? `<button class="btn main wide" data-shoot>Strzelam: ${nameOf(aim)}</button>` : ''}</div>`];
     case 'vote':
       if (away && p.spent) return ['<h1>Głosowanie</h1><p>Twój jedyny głos z dzwonnicy już padł. Możesz jeszcze przekonywać innych.</p>', ''];
       return [`<h1>Kto ma odejść?</h1><p>${away ? 'To twój jedyny głos do końca gry. Możesz go oddać teraz albo zachować.' : 'Po głosowaniu wszyscy zobaczą, kto na kogo głosował.'}</p>`,
@@ -107,7 +116,7 @@ function render() {
   $('plot-open').hidden = !p || !priv || !plotting();
   if ($('plot-open').hidden) $('plot').hidden = true;
   $('powers-open').hidden = !p?.alive || !priv || pub.phase !== 'day';
-  if ($('powers-open').hidden) { $('powers').hidden = true; aim = ''; accused = []; }
+  if ($('powers-open').hidden) $('powers').hidden = true;
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -149,7 +158,7 @@ function renderGuide() {
     <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
-    <h3>Wiedźmak musi milczeć</h3><p>Kto powie na głos, że jest Wiedźmakiem, idzie na dzwonnicę, nawet jeśli kłamał. W dzień zaznaczacie to w „Mocach dnia”. Gdy zrobi to większość prawdziwych graczy z wioski, dzień się kończy. Bajarz nie zdradza, czy to była prawda.</p>
+    <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
     <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
@@ -166,8 +175,6 @@ function renderPlot() {
       ${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p><div class="picks">${wearers.map((w) => `<button class="btn" data-mask="${m.i}" data-to="${w.id}" aria-pressed="${w.id === m.to}"${priv.ready ? ' disabled' : ''}>${esc(w.name)}</button>`).join('')}</div></article>`).join('')}`);
   }
 }
-let aim = '';
-let accused = [];
 /** Jak Tajna narada: przycisk ma każdy, żeby nikt nie zdradzał się samym telefonem. */
 function renderPowers() {
   const band = ROLES[priv.role].side === 'czarty';
@@ -182,7 +189,7 @@ function renderPowers() {
   const people = pub.players.filter((x) => x.alive && !x.bot && x.id !== id);
   const marked = pending?.a === 'slip' ? pending.target : priv.slip;
   if (marked) parts.push(`<h3>Ktoś się zdradził?</h3><p>Zaznaczasz: ${nameOf(marked)}. Potrzeba osób: ${pub.slipsNeeded}. Wszyscy widzą, kto zaznaczył.</p><button class="btn" data-unslip>Cofam</button>`);
-  else if (people.length) parts.push(`<h3>Ktoś się zdradził?</h3><p>Jeśli ktoś powiedział na głos, że jest Wiedźmakiem, wskaż tę osobę. Gdy zrobi to większość (dziś: ${pub.slipsNeeded}), osoba idzie na dzwonnicę i dzień się kończy, nawet jeśli kłamała. Wszyscy widzą, kto zaznaczył.</p>
+  else if (people.length) parts.push(`<h3>Ktoś się zdradził?</h3><p>Jeśli ktoś powiedział na głos, że jest Wiedźmakiem, wskaż tę osobę. Gdy zrobi to połowa graczy (dziś: ${pub.slipsNeeded}), wieś ją wynajmuje: narada się kończy, osoba ma jeden strzał, a potem idzie na dzwonnicę. Wszyscy widzą, kto zaznaczył.</p>
       <div class="picks">${pick('data-aim', people, (x) => x === aim)}${aim ? `<button class="btn main wide" data-slip>Potwierdzam, „jestem Wiedźmakiem” mówi ${nameOf(aim)}</button>` : ''}</div>`);
   html($('powers-body'), parts.join(''));
 }
@@ -215,8 +222,9 @@ document.body.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.open) sheet(b.dataset.open);
   else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
-  else if (b.dataset.aim) { aim = b.dataset.aim; renderPowers(); }
+  else if (b.dataset.aim) { aim = b.dataset.aim; render(); }
   else if ('slip' in b.dataset) { choose('slip', aim); aim = ''; sheet(null); }
+  else if ('shoot' in b.dataset) choose('shoot', aim);
   else if ('unslip' in b.dataset) { choose('slip', null); sheet(null); }
   else if (b.dataset.accuse) {
     const x = b.dataset.accuse;

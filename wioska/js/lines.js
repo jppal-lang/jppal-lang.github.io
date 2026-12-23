@@ -33,7 +33,7 @@ const RULES = [
   'Nocą każdy wybiera coś na telefonie. Jedni używają swojej mocy, inni wskazują, kogo podejrzewają. Pierwszej nocy Czort tylko patrzy. Od drugiej będzie gasił światła.',
   'Rano powiem wam, w czyim domu zrobiło się ciemno. Potem naradzacie się i głosujecie, kto ma opuścić wioskę. Przy remisie zostają wszyscy.',
   'Kto odpadnie, idzie na dzwonnicę. Dalej może z wami rozmawiać, ale do końca gry ma już tylko jeden głos. Niech go dobrze wykorzysta.',
-  'I jeszcze jedno. Między wami może być Wiedźmak. Kto powie na głos, że nim jest, ten od razu idzie na dzwonnicę. Nieważne, czy mówił prawdę.',
+  'I jeszcze jedno. Między wami może być Wiedźmak. Kto powie na głos, że nim jest, tego wieś wynajmie: dostanie jeden strzał srebrnym bełtem, a potem pójdzie na dzwonnicę. Kłamca zawsze chybi.',
 ];
 const RULES_END = (big) => `Wioska wygrywa, gdy pozbędzie się Czorta. Banda wygrywa, gdy będzie jej ${big ? 'więcej niż' : 'tylu, ilu'} pozostałych. A jeśli się pogubicie, zapytajcie mnie po cichu na telefonie.`;
 
@@ -92,6 +92,7 @@ export function lineFor(v) {
         : { text: `Pieje kogut i wszystkie okna świecą. Tej nocy nikt nie odpadł.${w}`, situation: `Poranek dnia ${n}. Tej nocy nikt nie odpadł, wszystkie domy świecą.${wF} Ogłoś to wiosce i zachęć do narady, bo Czort wciąż tu jest.` };
     }
     case 'vote': return { text: any(VOTE, n - 1) };
+    case 'shot': return { text: `Cisza! ${name(v, v.hired)} mówi, że jest Wiedźmakiem. Wieś sypie grosz do czapki i wynajmuje. Jest jeden srebrny bełt i jeden strzał. Celuj dobrze, bo potem czeka dzwonnica.` };
     case 'sentence': {
       const c = name(v, v.tally.condemned);
       if (!c) return { text: 'Głosy się rozjechały jak wozy na rozstajach. Dziś nikt nie opuszcza wioski.' };
@@ -102,7 +103,13 @@ export function lineFor(v) {
       const who = name(v, d.who);
       if (d.pardonedBy) return { text: `Stać! Sołtys zabiera głos. ${name(v, d.pardonedBy)} pokazuje pieczęć i ułaskawia. ${who} zostaje w wiosce.`, situation: `Wioska skazała osobę: ${who}. Ujawnia się Sołtys, to ${name(v, d.pardonedBy)}, i ją ułaskawia. ${who} zostaje w grze. Ogłoś to z hukiem.` };
       if (d.child) return { text: `Cicho! ${name(v, d.child)} staje na studni i wskazuje całą czarcią bandę: ${d.list.map((x) => name(v, x)).join(', ')}. Zgadza się co do jednego! Czort wyje, a wioska jest uratowana.` };
-      if (d.slip) return { text: `Wydało się! ${who} mówi, że jest Wiedźmakiem, a takich słów noc nie wybacza. Wieś przepędza tę osobę na dzwonnicę. ${d.czort ? 'I dobrze, bo to był Czort! Wioska jest uratowana.' : 'Czy to była prawda? Tego wam nie powiem.'}` };
+      if (d.slip) {
+        const target = name(v, d.target);
+        const gone = `Na dzwonnicę idzie ${who}.`;
+        if (d.hit) return { text: `Świst, dym i wrzask! Bełt trafia osobę: ${target}. To był Czort!${d.heir ? ' Ale jego moc przejął ktoś inny i gra trwa.' : ' Wioska jest uratowana.'} ${gone}` };
+        if (d.czort) return { text: `${target ? `Bełt leci w osobę: ${target}. Pudło!` : 'Strzał nie padł.'} ${gone} I nagle śmierdzi siarką, bo to był Czort! Wioska jest uratowana.` };
+        return { text: `${target ? `Świst! Cel: ${target}. Pudło, nic się nie dzieje.` : 'Cisza. Strzał nie padł, a bełt przepadł.'} ${gone} Czy to był prawdziwy Wiedźmak? Tego wam nie powiem.` };
+      }
       const fact = d.czort ? (d.heir ? 'To był Czort! Ale jego moc przejął ktoś inny i gra trwa' : 'To był Czort! Wioska jest uratowana')
         : d.band ? 'Ta osoba trzymała z Czortem, ale sam Czort wciąż jest w wiosce' : 'Ta osoba była po stronie wioski, czyli to pomyłka';
       return { text: `Z wioski odchodzi ${who}. ${fact}.`, situation: `Wioska wygnała osobę: ${who}. ${fact}. Ogłoś ten wynik.` };

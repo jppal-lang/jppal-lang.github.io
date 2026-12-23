@@ -78,6 +78,7 @@ async function onMessage(m) {
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
   else if (act.a === 'slip') { ok = G.markSlip(s, id, act.target, now()); if (ok && s.phase !== 'day') { entered(); return; } }
+  else if (act.a === 'shoot') { ok = G.shoot(s, id, act.target, now()); if (ok) { entered(); return; } }
   else if (act.a === 'clock') ok = G.stopClock(s, id);
   else if (act.a === 'call') { ok = G.callBand(s, id, act.target, now()); if (ok) { bandCalled(); return; } }
   else if (act.a === 'pardon') { ok = G.pardon(s, id, now()); if (ok) { entered(); return; } }
@@ -242,6 +243,7 @@ function panel(s) {
       ${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}${s.dawn.job ? ` (${ROLES[s.dawn.job].name})` : ''}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
+    case 'shot': return `<h1>Srebrny bełt: ${nameOf(s.hired)}</h1>${say || '<p>Wieś wynajmuje Wiedźmaka. Jeden strzał na oczach wszystkich.</p>'}`;
     case 'vote': return `<h1>Kto ma odejść?</h1>${say || '<p>Zagłosuj na telefonie.</p>'}`;
     case 'sentence': {
       const { votes, condemned } = s.tally;
@@ -254,7 +256,7 @@ function panel(s) {
     case 'dusk': {
       if (veiled) return '<h1>Wieś wstrzymuje oddech…</h1>';
       const d = s.dusk;
-      const head = d.slip ? (d.czort ? 'To był Czort!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
+      const head = d.slip ? (d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.target ? 'Pudło!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
       return `<h1>${head}</h1>${say}`;
     }
     default: return '';
@@ -262,7 +264,7 @@ function panel(s) {
 }
 
 function ending(s) {
-  const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', talizman: 'za słowa „jestem Wiedźmakiem”, dzień' };
+  const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
   const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}"><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</li>`);
   return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
 }
@@ -321,10 +323,11 @@ function render() {
   $('next').hidden = s.story === 'choice';
   $('next').textContent = s.story ? 'Pomiń' : s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? 'Jeszcze raz' : 'Dalej';
   $('next').disabled = s.phase === 'lobby' && !G.canStart(s);
+  drawTimer();
 }
 function drawTimer() {
   const { left, paused } = G.publicView(game.state, now());
-  const show = left != null && (!game.state.story || game.state.story === 'choice') && ['roles', 'night', 'day', 'vote'].includes(game.state.phase);
+  const show = left != null && (!game.state.story || game.state.story === 'choice') && ['roles', 'night', 'day', 'shot', 'vote'].includes(game.state.phase);
   const sec = Math.ceil((left || 0) / 1000);
   $('timer').textContent = show ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : '';
   $('timer').classList.toggle('soon', show && !paused && sec <= 10);

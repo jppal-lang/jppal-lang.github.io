@@ -1,4 +1,4 @@
-// Czort atakuje Wiedźmaka: rano nikt nie odpada, a znak talizmanu widać tylko na karcie Wiedźmaka. TV, 3 telefony i 2 wirtualnych sąsiadów.
+// Czort atakuje Wiedźmaka: rano nikt nie odpada, a znak talizmanu widać tylko na karcie Wiedźmaka. W dzień wieś go wynajmuje i bełt trafia Czorta. TV, 3 telefony i 2 wirtualnych sąsiadów.
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { BASE, OUT, errors, page, step, finish } from './zaplecze.mjs';
@@ -38,11 +38,18 @@ try {
   step('talizman Wiedźmaka drży tylko na jego karcie');
   await next(); await phase('day');
   for (const p of [czort, seer]) { await p.click('#powers-open'); await p.locator('[data-aim]', { hasText: 'Kuba' }).click(); await p.locator('[data-slip]').click(); }
-  await phase('dusk'); await tv.getByText('Na dzwonnicę: Kuba').waitFor(); await tv.getByText('Tego wam nie powiem').waitFor();
-  await tv.screenshot({ path: path.join(OUT, '46-wydalo-sie.png') });
+  await phase('shot'); await tv.getByText('Srebrny bełt: Kuba').waitFor();
+  await seer.getByText('Strzela Kuba').waitFor();
+  await tv.waitForTimeout(500); await tv.screenshot({ path: path.join(OUT, '46-wynajecie.png') });
+  await hunter.locator('#actions [data-aim]', { hasText: 'Zenon' }).click(); await hunter.locator('#actions [data-aim]', { hasText: 'Halina' }).click();
+  await hunter.screenshot({ path: path.join(OUT, '46-telefon-strzal.png') });
+  await hunter.locator('[data-shoot]').click();
+  await phase('dusk'); await tv.getByText('To był Czort!', { exact: true }).waitFor();
+  await tv.screenshot({ path: path.join(OUT, '47-trafiony.png') });
   await hunter.getByText('Odchodzisz na dzwonnicę').waitFor();
+  await phase('end'); await tv.getByText('Wioska wygrywa').first().waitFor(); await tv.locator('.cast').getByText('srebrny bełt, dzień 2').waitFor();
   assert.deepEqual(errors, []);
-  step('kto mówi, że jest Wiedźmakiem, idzie na dzwonnicę');
+  step('wieś wynajmuje Wiedźmaka, bełt trafia Czorta');
   await finish();
 } catch (e) {
   await finish(e);
