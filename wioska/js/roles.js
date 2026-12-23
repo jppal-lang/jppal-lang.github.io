@@ -65,7 +65,7 @@ export const ROLES = {
   },
   wiedzmak: {
     name: 'Wiedźmak', side: 'wioska', out: false,
-    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na plecach miecz, w sakwie jeden srebrny bełt na najgorszą z bestii. Raz w grze, w dzień, wyzywasz jedną osobę na oczach całej wsi. Jeśli to Czort, odpada od razu. Jeśli nie, bełt przepada. Przeżyjesz też pierwszy nocny atak Czorta.',
+    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: Czort nie zgasi cię w nocy, a gdy spróbuje, o świcie zobaczysz, że talizman zadrżał. Nie mów jednak na głos, kim jesteś. Kto powie, że jest Wiedźmakiem, od razu idzie na dzwonnicę.',
   },
   dziecko: {
     name: 'Dziecko niespodzianka', side: 'wioska', out: false,
@@ -125,7 +125,7 @@ export const NIGHT_ORDER = [
   ['muzykant', 'Muzykant gra. Moc tej osoby zawodzi, chyba że to Bimbrownik, bo on już swoje zrobił.'],
   ['wiedzma', 'Wiedźma rzuca urok.'],
   ['strazak', 'Strażak staje pod domem.'],
-  ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i pierwszy atak na Wiedźmaka.'],
+  ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i talizman Wiedźmaka.'],
   ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Listonosz, Grabarz, Gajowy, Nauczycielka, Sklepowa i Gaduła. Kto właśnie odpadł, już ich nie dostanie.'],
 ];
 
@@ -176,7 +176,7 @@ export function maskFor(cards, rnd) {
 
 /** Trzy dobre postacie, których dziś nie ma w grze i których nikt nie widzi na swojej karcie: nimi może udawać banda. */
 export function bluffs(cards, mask, rnd) {
-  const taken = [...cards, mask, 'glupek', 'szwagier']; // Szwagier musiałby wskazać drugiego
+  const taken = [...cards, mask, 'glupek', 'szwagier', 'wiedzmak']; // Szwagier musiałby wskazać drugiego, a za Wiedźmaka nie wolno się podawać
   return shuffled([...POOL.village, ...POOL.unlucky].filter((k) => !taken.includes(k) && allowed(k, cards.length)), rnd).slice(0, 3);
 }
 
@@ -189,7 +189,7 @@ function shuffled(list, rnd) {
   return a;
 }
 
-/** Obie postacie przeżywają pierwszy atak, więc w jednej grze jest najwyżej jedna z nich. */
+/** Obie postacie są odporne na atak Czorta (Kowal raz, Wiedźmak zawsze), więc w jednej grze jest najwyżej jedna z nich. */
 export const TOUGH = ['kowal', 'wiedzmak'];
 
 /** Skład postaci dla n graczy (5–15), za każdym razem inny. Liczby bandy i pechowców są stałe. */

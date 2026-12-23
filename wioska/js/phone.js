@@ -34,7 +34,7 @@ function choose(a, target) {
   act(pending);
   render();
 }
-const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, hunt: !!priv?.hunted, call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
+const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, slip: (priv?.slip || null) === p.target, call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
 
 async function onMessage(m) {
   if (m.t === 'pub') {
@@ -56,6 +56,7 @@ async function onMessage(m) {
 }
 
 // ——— Rysowanie ———
+const TALISMAN = '<svg class="talisman" viewBox="0 0 80 96" aria-hidden="true"><path d="M8 2Q40 30 72 2" fill="none" stroke="currentColor" stroke-width="3"/><g><circle cx="40" cy="56" r="30" fill="#c3ccd4" stroke="#4a555e" stroke-width="4"/><path d="M40 32v48M23 44l34 24M57 44 23 68" stroke="#8f2118" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="56" r="6" fill="#8f2118"/></g></svg>';
 /** Tajna narada jest na każdym telefonie, żeby sam przycisk nikogo nie zdradzał. */
 const plotting = () => pub?.phase === 'roles' && hasMasks(pub.players.length);
 const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
@@ -105,8 +106,8 @@ function render() {
   $('tools').hidden = !p;
   $('plot-open').hidden = !p || !priv || !plotting();
   if ($('plot-open').hidden) $('plot').hidden = true;
-  $('hunt-open').hidden = !p?.alive || !priv || pub.phase !== 'day';
-  if ($('hunt-open').hidden) { $('hunt').hidden = true; aim = ''; accused = []; }
+  $('powers-open').hidden = !p?.alive || !priv || pub.phase !== 'day';
+  if ($('powers-open').hidden) { $('powers').hidden = true; aim = ''; accused = []; }
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -125,7 +126,8 @@ function render() {
     const r = ROLES[priv.role];
     const fresh = news() > seenInfo && pub.phase !== 'roles';
     $('card-hint').textContent = fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
-    html($('front'), `<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
+    const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
+    html($('front'), `${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
     if (plotting()) renderPlot();
@@ -138,7 +140,7 @@ const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowied
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
 function sheet(name) {
-  for (const s of ['guide', 'chat', 'plot', 'hunt']) $(s).hidden = s !== name;
+  for (const s of ['guide', 'chat', 'plot', 'powers']) $(s).hidden = s !== name;
   if (name === 'chat') renderTalk();
 }
 function renderGuide() {
@@ -147,6 +149,7 @@ function renderGuide() {
     <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
+    <h3>Wiedźmak musi milczeć</h3><p>Kto powie na głos, że jest Wiedźmakiem, idzie na dzwonnicę, nawet jeśli kłamał. W dzień zaznaczacie to w „Mocach dnia”. Gdy zrobi to większość prawdziwych graczy z wioski, dzień się kończy. Bajarz nie zdradza, czy to była prawda.</p>
     <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
@@ -171,13 +174,17 @@ function renderPowers() {
   const n = bandSize(pub.players.length);
   const pick = (attr, list, on) => list.map((x) => `<button class="btn" ${attr}="${x.id}" aria-pressed="${on(x.id)}">${esc(x.name)}</button>`).join('');
   const parts = [];
-  if (priv.canHunt && pending?.a !== 'hunt') parts.push(`<h3>Wyzwanie Wiedźmaka</h3><p>${band ? 'To wyzwanie na niby: nic się nie stanie, ale wioska pomyśli, że to ty jesteś Wiedźmakiem.' : 'Jeśli to Czort, odpadnie od razu. Jeśli nie, nic się nie stanie.'} Zobaczą to wszyscy, a wyzwanie masz tylko jedno.</p>
-      <div class="picks">${pick('data-aim', pub.players.filter((x) => x.alive && x.id !== id), (x) => x === aim)}${aim ? `<button class="btn main wide" data-hunt>Rzucam wyzwanie: ${nameOf(aim)}</button>` : ''}</div>`);
   if (priv.canCall && pending?.a !== 'call') parts.push(`<h3>Dziecko wskazuje bandę</h3><p>${band ? 'To wskazanie na niby i zawsze się nie zgadza, ale wioska pomyśli, że to ty jesteś Dzieckiem niespodzianką.' : 'Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa.'} Wskaż tyle osób: ${n}. Liczą się też te z dzwonnicy. Zobaczą to wszyscy, a okazja jest tylko jedna.</p>
       <div class="picks">${pick('data-accuse', pub.players.filter((x) => x.id !== id), (x) => accused.includes(x))}${accused.length === n ? `<button class="btn main wide" data-call>To jest cała banda</button>` : `<p class="wide">Wybrano ${accused.length} z ${n}</p>`}</div>`);
   if (priv.clocked || pending?.a === 'clock') parts.push('<h3>Sprężyna cofnięta</h3><p>Zobaczymy, czy noc nadejdzie.</p>');
   else if (priv.canClock) parts.push('<h3>Zegar na dzwonnicy</h3><p>Najbliższa noc nie nadejdzie: nikt nie użyje mocy, także dobrzy. Możesz to zrobić raz w grze. Bajarz ogłosi rano, że nocy nie było, ale nie powie, kto ją zabrał.</p><button class="btn main" data-clock>Cofam sprężynę</button>');
-  html($('hunt-body'), parts.join('') || `<h3>Teraz nic tu nie zrobisz</h3><p>Raz w grze Wiedźmak może tu wyzwać Czorta, a Zegarmistrz zabrać noc.${pub.players.length >= CHILD_FROM ? ' Dziecko niespodzianka może wskazać całą bandę.' : ''} Ty popatrz chwilę dla niepoznaki. Pamiętaj, że ktoś może to też robić na niby.</p>`);
+  if (!parts.length) parts.push(`<h3>Teraz nie masz tu mocy</h3><p>Raz w grze Zegarmistrz może tu zabrać noc${pub.players.length >= CHILD_FROM ? ', a Dziecko niespodzianka wskazać całą bandę' : ''}. Ktoś może to też robić na niby.</p>`);
+  const people = pub.players.filter((x) => x.alive && !x.bot && x.id !== id);
+  const marked = pending?.a === 'slip' ? pending.target : priv.slip;
+  if (marked) parts.push(`<h3>Ktoś się zdradził?</h3><p>Zaznaczasz: ${nameOf(marked)}. Potrzeba osób: ${pub.slipsNeeded}. Wszyscy widzą, kto zaznaczył.</p><button class="btn" data-unslip>Cofam</button>`);
+  else if (people.length) parts.push(`<h3>Ktoś się zdradził?</h3><p>Jeśli ktoś powiedział na głos, że jest Wiedźmakiem, wskaż tę osobę. Gdy zrobi to większość (dziś: ${pub.slipsNeeded}), osoba idzie na dzwonnicę i dzień się kończy, nawet jeśli kłamała. Wszyscy widzą, kto zaznaczył.</p>
+      <div class="picks">${pick('data-aim', people, (x) => x === aim)}${aim ? `<button class="btn main wide" data-slip>Potwierdzam, „jestem Wiedźmakiem” mówi ${nameOf(aim)}</button>` : ''}</div>`);
+  html($('powers-body'), parts.join(''));
 }
 function renderTalk() {
   const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
@@ -209,7 +216,8 @@ document.body.addEventListener('click', (e) => {
   if (b.dataset.open) sheet(b.dataset.open);
   else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
   else if (b.dataset.aim) { aim = b.dataset.aim; renderPowers(); }
-  else if ('hunt' in b.dataset) { choose('hunt', aim); sheet(null); }
+  else if ('slip' in b.dataset) { choose('slip', aim); aim = ''; sheet(null); }
+  else if ('unslip' in b.dataset) { choose('slip', null); sheet(null); }
   else if (b.dataset.accuse) {
     const x = b.dataset.accuse;
     if (accused.includes(x)) accused = accused.filter((y) => y !== x);

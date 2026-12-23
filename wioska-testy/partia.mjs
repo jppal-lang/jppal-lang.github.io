@@ -116,16 +116,15 @@ try {
   assert.equal(await phones[farmer].evaluate(() => document.body.className), 'day');
   step('świt i wiadomość tylko dla Jasnowidzki');
 
-  // wyzwanie Wiedźmaka: przycisk ma każdy, banda rzuca je na niby
-  await phones[farmer].click('#hunt-open'); await phones[farmer].getByText('Teraz nic tu nie zrobisz').waitFor(); await phones[farmer].locator('#hunt [data-close]').click();
-  await phones[lover].click('#hunt-open'); await phones[lover].locator('[data-aim]', { hasText: seer }).click();
-  await shot('08-telefon-wyzwanie', phones[lover]);
-  await phones[lover].locator('[data-hunt]').click();
-  await tv.getByText(`${lover} rzuca wyzwanie`).waitFor(); await phones[seer].locator('#tale').getByText('Nic się nie dzieje').waitFor();
-  assert.equal(await tv.evaluate(() => document.body.dataset.phase), 'day');
-  await shot('08-wyzwanie');
+  // „jestem Wiedźmakiem”: zaznaczenie widzą wszyscy, da się je cofnąć, a mniejszość nic nie zmienia
+  const slip = async (n, target) => { await phones[n].click('#powers-open'); await phones[n].locator('[data-aim]', { hasText: target }).click(); if (n === lover) await shot('08-telefon-zdradzil', phones[n]); await phones[n].locator('[data-slip]').click(); };
+  await phones[farmer].click('#powers-open'); await phones[farmer].getByText('Teraz nie masz tu mocy').waitFor(); await phones[farmer].locator('#powers [data-close]').click();
+  await slip(lover, seer); await slip(farmer, seer);
+  await tv.getByText(`${seer}: 2 z 5`).waitFor(); await shot('08-zdradzil');
   assert.equal(await phones[lover].locator('[data-accuse]').count(), 0, 'Dziecko gra dopiero od 10 osób');
-  step('wyzwanie Wiedźmaka na niby');
+  await phones[farmer].click('#powers-open'); await phones[farmer].locator('[data-unslip]').click(); await tv.getByText(`${seer}: 1 z 5`).waitFor();
+  assert.equal(await tv.evaluate(() => document.body.dataset.phase), 'day');
+  step('zaznaczenie „jestem Wiedźmakiem” i cofnięcie');
 
   for (const n of NAMES.slice(0, 5)) await phones[n].getByText('Głosujmy').click();
   await phase('vote');
