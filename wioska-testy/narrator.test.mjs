@@ -52,3 +52,10 @@ test('Czarnonoc: trzy opowieści do każdego zawodu, osobno od imion', () => {
     });
   }
 });
+
+test('Ostatnie tchnienie: najpierw opowieść i wyjaśnienie, imię dopiero na końcu', () => {
+  const { parts, text } = lineFor({ phase: 'day', round: 4, players: [{ id: 'a', name: 'Ela' }], breath: 'a' });
+  assert.equal(parts.length, 2); assert.ok(!parts[0].includes('Ela') && parts[0].includes('zagłosować jeszcze raz'));
+  assert.ok(parts[1].startsWith('Serce, które stanęło') && parts[1].includes('Ela') && text.length < 600);
+  assert.equal(lineFor({ phase: 'day', round: 4, players: [], breath: null }), null);
+});
