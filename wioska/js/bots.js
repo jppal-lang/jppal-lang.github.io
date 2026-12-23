@@ -20,6 +20,7 @@ export function suspicion(s, id) {
   const me = s.players.find((p) => p.id === id);
   const friends = new Set(G.privateView(s, id).mates.map((m) => m.id));
   const score = {};
+  const cleared = s.players.find((p) => p.end?.cause === 'czarnonoc')?.id; // kartę tej osoby znają wszyscy, była po stronie wioski
   for (const p of living(s, id)) {
     let v = mood(s, id, p.id);
     for (const i of me.info) if (i.about === p.id) v += i.band === true ? 10 : i.band === false ? -4 : i.out ? 0.4 : 0;
@@ -28,6 +29,7 @@ export function suspicion(s, id) {
       const joined = h.votes[p.id] === h.who;
       if (h.band) v += joined ? -0.8 : 0.3;
       else if (joined) v += 0.5;
+      if (cleared && h.who !== cleared && h.votes[p.id] === cleared) v += 0.5;
     }
     for (const c of s.said) if (c.about === p.id && c.id !== id) v += c.kind === 'siarka' ? 2 : c.kind === 'czysto' ? -1 : 0.2;
     if (s.shots.some((x) => x.target === p.id)) v -= 0.4; // przeżyła wyzwanie Wiedźmaka

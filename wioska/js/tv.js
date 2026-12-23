@@ -109,9 +109,10 @@ function entered() {
   if (!line) { narrator.stop(); return; }
   const mine = `${phase}${s.round}`;
   const current = () => game?.state === s && mine === `${s.phase}${s.round}`;
-  narrator.tell(line, (text) => {
+  const say = line.parts ? narrator.tellParts.bind(narrator, line.parts) : narrator.tell.bind(narrator, line);
+  say((text) => {
     if (!current()) return;
-    spoken = text;
+    spoken = line.parts && spoken ? `${spoken} ${text}` : text;
     veiled = false;
     changed();
   }).catch(() => {}).then(() => {
@@ -224,7 +225,7 @@ function panel(s) {
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <div class="tools"><button class="btn" id="seats">Ustaw miejsca przy stole</button>${Math.max(s.size, s.players.length) >= G.DARK.from ? ` <button class="btn" id="dark" aria-pressed="${s.darkOn}">Czarnonoc: ${s.darkOn ? 'może przyjść' : 'wyłączona'}</button>` : ''}</div></div></div>`;
+      ${Math.max(s.size, s.players.length) >= G.DARK.from ? `<div class="tools"><button class="btn" id="dark" aria-pressed="${s.darkOn}">Czarnonoc: ${s.darkOn ? 'może przyjść' : 'wyłączona'}</button></div>` : ''}</div></div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
@@ -234,7 +235,7 @@ function panel(s) {
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
       ${s.shots.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} rzuca wyzwanie. Cel: ${nameOf(x.target)}. Nic się nie dzieje.</p>`).join('')}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
-      ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
+      ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}${s.dawn.job ? ` (${ROLES[s.dawn.job].name})` : ''}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'vote': return `<h1>Kto ma odejść?</h1>${say || '<p>Zagłosuj na telefonie.</p>'}`;
     case 'sentence': {
       const { votes, condemned } = s.tally;
@@ -252,16 +253,6 @@ function panel(s) {
     }
     default: return '';
   }
-}
-
-/** Kolejność siedzenia: dotykasz osób po kolei, idąc w prawo. Nietknięte zostają na końcu w dotychczasowej kolejności. */
-let seated = null;
-function seatPanel(s) {
-  const chips = G.seating(s).map((id) => [id, seated.indexOf(id)]);
-  return `<div><h1>Kto siedzi obok kogo?</h1><p>Zacznij od dowolnej osoby, a potem dotykaj kolejnych, zawsze tej po prawej ręce poprzedniej. Wirtualnych sąsiadów wstaw, gdzie chcecie.</p>
-    ${s.darkOn && Math.max(s.size, s.players.length) >= G.DARK.from ? '<p class="small">W tej grze może przyjść Czarnonoc i zabrać sąsiada ofiary, więc miejsca mają znaczenie.</p>' : ''}
-    <div class="seats">${chips.map(([id, n]) => `<button class="btn" data-seat="${esc(id)}" aria-pressed="${n >= 0}">${n >= 0 ? `<b>${n + 1}</b> ` : ''}${esc(G.seatName(s, id))}</button>`).join('')}</div>
-    <div class="choice"><button class="btn main" id="seats-ok">Gotowe</button><button class="btn" id="seats-again">Od początku</button></div></div>`;
 }
 
 function ending(s) {
@@ -294,8 +285,6 @@ function render() {
   $('panel').hidden = s.phase === 'end';
   $('ending').hidden = !ended;
   html($('panel'), panel(s));
-  $('seating').hidden = s.phase !== 'lobby' || !seated;
-  if (!$('seating').hidden) html($('seating'), seatPanel(s));
   const h = $('panel').querySelector('h1');
   h?.classList.toggle('long', h.textContent.length > 18);
   if (ended) html($('ending'), ending(s));
@@ -303,9 +292,7 @@ function render() {
   const badges = t ? Object.fromEntries(Object.entries(t.counts).filter(([k]) => k !== G.NONE)) : {};
   // pod zasłoną dom jeszcze świeci: wynik odsłania dopiero narrator
   const hiding = veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
-  const order = s.phase === 'lobby' ? G.seating(s) : null;
-  const inOrder = order ? [...s.players].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)) : s.players;
-  const people = inOrder.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
+  const people = s.players.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
   $('grid').hidden = !compact || ended || !people.length;
   if (compact) html($('grid'), villageGrid(people, marks));
@@ -357,22 +344,12 @@ $('panel').addEventListener('click', async (e) => {
   if (e.target.id === 'go') choose('outro');
   if (e.target.id === 'rules') choose('rules');
   if (e.target.id === 'dark') { G.setDark(game.state, !game.state.darkOn); changed(); }
-  if (e.target.id === 'seats') { seated = []; render(); }
   if (e.target.id !== 'share') return;
   try {
     if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
     await navigator.clipboard.writeText(joinUrl());
     e.target.textContent = 'Link skopiowany';
   } catch { /* ktoś zamknął okno udostępniania */ }
-});
-
-$('seating').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.id === 'seats-ok') { if (seated.length) G.setSeats(game.state, seated); seated = null; changed(); return; }
-  if (b.id === 'seats-again') seated = [];
-  else if (b.dataset.seat) seated = seated.includes(b.dataset.seat) ? seated.filter((x) => x !== b.dataset.seat) : [...seated, b.dataset.seat];
-  render();
 });
 
 // ——— Przyciski ———
@@ -389,7 +366,7 @@ $('next').addEventListener('click', () => {
   const s = game.state;
   if (s.phase === 'end') { toLobby(); return; }
   if (s.story) { choose(s.story === 'intro' ? 'choice' : 'outro'); return; }
-  if (s.phase === 'lobby') { seated = null; if (!G.start(s, now(), Math.random, testCards())) return; }
+  if (s.phase === 'lobby') { if (!G.start(s, now(), Math.random, testCards())) return; }
   else { if (s.pausedLeft != null) G.pause(s, now()); G.advance(s, now()); }
   lastHeard = now();
   entered();

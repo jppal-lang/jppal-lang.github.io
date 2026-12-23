@@ -147,7 +147,7 @@ function renderGuide() {
     <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
-    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto siedzi obok niej, z prawej albo z lewej, przypadkiem. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
+    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 function renderPlot() {

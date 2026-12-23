@@ -1,5 +1,5 @@
 // Teksty narratora: gotowe kwestie oraz jawny opis sytuacji dla AI. Czyste funkcje (testowane w Node).
-import { BOTS, BIG_VILLAGE } from './roles.js';
+import { BOTS, BIG_VILLAGE, ROLES } from './roles.js';
 
 export const stripTags = (t) => String(t || '').replace(/\[[a-z][a-z '-]{1,30}\]/gi, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -42,6 +42,35 @@ export function storyParts(stage, playerCount) {
   return stage === 'rules' ? [...RULES, RULES_END(big)] : OUTRO;
 }
 
+/** Czarnonoc: dlaczego ktoś z tym zawodem był nocą na dworze. Stałe teksty, więc nagrania czekają w pamięci pośrednika. */
+export const DARK_OPENING = 'Tej nocy ciemność była głodna. Przyszła Czarnonoc i zgasiła dwa światła zamiast jednego.';
+export const DARK_TALES = {
+  gajowy: ['Gajowy poszedł sprawdzić wnyki. Znalazł je. Własną nogą.',
+    'Gajowy usłyszał w lesie wycie i poszedł policzyć wilki. Wilki policzyły jego.',
+    'Gajowy tropił w śniegu dziwne ślady. Pod koniec zauważył, że zataczają koło i idą za nim.'],
+  strazak: ['Strażak pobiegł gasić pożar, którego nie było.',
+    'Strażak zobaczył łunę za stodołą i pognał z wiadrem. To nie była łuna. To coś otworzyło oczy.',
+    'Strażak poszedł po wodę do studni. Studnia też miała tej nocy pragnienie.'],
+  muzykant: ['Muzykant grał do białego rana. Coś w ciemności zaczęło grać razem z nim.',
+    'Muzykant wracał z wesela i zagrał sobie na drogę. Droga poprosiła o bis.',
+    'Muzykant zagrał Czarnonocy kołysankę. Nie zasnęła, a bardzo nie lubi fałszu.'],
+  listonosz: ['Listonosz poszedł doręczyć ostatni list. Adres był dobry, tylko domu nigdy tam nie było.',
+    'Listonosz niósł przesyłkę bez nadawcy. W połowie drogi przesyłka zaczęła nieść jego.',
+    'Listonosz nigdy nie bał się psów. To, co szczekało tej nocy, nie było psem.'],
+  grabarz: ['Grabarz poszedł kopać na zapas. Dół okazał się w sam raz.',
+    'Grabarz usłyszał pukanie i grzecznie odpukał. Nie powinien był. Pukało spod ziemi.',
+    'Grabarz poszedł zgasić znicze na cmentarzu. Znicze zgasiły jego.'],
+  kominiarz: ['Kominiarz wszedł na dach po ciemku. Zszedł szybciej, niż planował.',
+    'Kominiarz zajrzał do komina, żeby sprawdzić, co tak wyje. Coś zajrzało do niego.',
+    'Kominiarz przynosi szczęście, jeśli złapać się za guzik. Tej nocy zabrakło mu guzików.'],
+  zegarmistrz: ['Zegarmistrz wspiął się naprawić zegar o północy. Zegar wybił trzynastą.',
+    'Zegarmistrz chciał cofnąć tę noc o godzinę. Noc cofnęła jego.',
+    'Zegarmistrz poszedł nakręcić zegar na wieży. Ktoś zdążył już nakręcić coś innego.'],
+  glupek: ['Wioskowy głupek wyszedł zapytać księżyc o drogę. Księżyc wskazał mu studnię.',
+    'Wioskowy głupek poszedł się zaprzyjaźnić z ciemnością. Ciemność nie odmówiła.',
+    'Wioskowy głupek usłyszał, że nocą nie wolno wychodzić. Wyszedł sprawdzić, dlaczego.'],
+};
+
 /** Kwestia na wejście w fazę: { text, situation? } Z `situation` tekst układa AI. */
 export function lineFor(v) {
   const n = v.round;
@@ -49,7 +78,10 @@ export function lineFor(v) {
     case 'night': return { text: any(NIGHT, n - 1) };
     case 'dawn': {
       if (v.dawn.stolen) return { text: 'Zegar na dzwonnicy wybił północ i od razu świt. Ktoś ukradł wam całą noc!' };
-      if (v.dawn.second) return { text: `Tej nocy ciemność była głodna. Przyszła Czarnonoc i zgasiła dwa światła zamiast jednego. Na dzwonnicę idą: ${name(v, v.dawn.victim)} i ${name(v, v.dawn.second)}.` };
+      if (v.dawn.second) {
+        const parts = [DARK_OPENING, DARK_TALES[v.dawn.job][v.dawn.tale], `Na dzwonnicę idą: ${name(v, v.dawn.victim)} i ${name(v, v.dawn.second)}. ${name(v, v.dawn.second)} to ${ROLES[v.dawn.job].name}.`];
+        return { text: parts.join(' '), parts };
+      }
       const w = v.dawn.whisper ? ` A po wsi chodzi plotka. Najwięcej szepcze się o jednej osobie: ${name(v, v.dawn.whisper)}.` : '';
       const wF = v.dawn.whisper ? ` Najwięcej plotek krąży o osobie: ${name(v, v.dawn.whisper)} (to tylko plotka, nie dowód).` : '';
       const who = name(v, v.dawn.victim);

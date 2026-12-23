@@ -444,6 +444,7 @@ test('2200 losowych partii zawsze się kończy; obie strony wygrywają', () => {
   assert.ok(Object.values(wins).every((w) => w.wioska && w.czarty));
 });
 
+const DARK_JOBS = G.DARK.jobs;
 const TEN = ['czort', 'kochanka', 'kretacz', 'jasnowidzka', 'strazak', 'soltys', 'sasiadka', 'sklepowa', 'gospodarz', 'grabarz'];
 /** Dziesięć osób tuż przed atakiem trzeciej nocy; `gone` już nie żyją, Czarnonoc może przyjść. Banda to p0 (Czort), p1 i p2. */
 function darkGame(gone = [], seed = 1) {
@@ -454,29 +455,27 @@ function darkGame(gone = [], seed = 1) {
   return s;
 }
 const attack = (s, i) => { s.picks = {}; G.pick(s, 'p0', 'p' + i); G.advance(s, 0); return s.dawn.second; };
-/** Kto może odpaść razem z ofiarą, sprawdzone na wielu losowaniach. */
-const drawn = (gone, victim) => [...new Set(Array.from({ length: 60 }, (_, k) => attack(darkGame(gone, k * 7919 + 1), victim)))].sort();
 
-test('Czarnonoc: odpada też losowy z dwojga żywych sąsiadów, nigdy Czort, i czeka, gdy oboje są z bandy', () => {
-  assert.deepEqual(drawn([], 5), ['p4', 'p6']);
-  assert.deepEqual(drawn([1, 2, 4, 6], 5), ['p3', 'p7'], 'puste miejsca się przeskakuje');
-  assert.deepEqual(drawn([], 3), ['p2', 'p4'], 'pomocnik też może odpaść');
-  assert.deepEqual(drawn([], 9), ['p8'], 'obok Czorta zawsze pada druga osoba');
-  assert.deepEqual(drawn([1, 2], 3), ['p4']);
-  const both = darkGame([1]);
-  both.players[4].role = 'kochanka'; // banda: p0, p2, p4
-  attack(both, 3);
-  assert.deepEqual([both.dawn.victim, both.dawn.second, both.dark], ['p3', null, true]);
+test('Czarnonoc: drugą ofiarą jest dobra osoba z nocnym zawodem, a jej kartę poznają wszyscy', () => {
+  const seen = new Set(Array.from({ length: 60 }, (_, k) => attack(darkGame([], k * 7919 + 1), 6)));
+  assert.deepEqual([...seen].sort(), ['p4', 'p9'], 'Strażak albo Grabarz');
+  const s = darkGame([1, 4]);
+  assert.ok(!/arnonoc|dark/i.test(JSON.stringify([G.publicView(s, 0), ...s.players.map((p) => G.privateView(s, p.id))])));
+  assert.equal(attack(s, 6), 'p9');
+  assert.deepEqual(s.players[9].end, { round: 3, cause: 'czarnonoc' });
+  assert.equal(G.publicView(s, 0).dawn.job, 'grabarz');
+  assert.equal(s.dark, false);
+  const none = darkGame([1, 4]);
+  assert.equal(attack(none, 9), null, 'sam Grabarz jest ofiarą Czorta, nikogo więcej nie ma na dworze');
+  assert.equal(none.dark, true, 'czeka na inną noc');
 });
 
-test('Czarnonoc: raz na grę, Grabarz widzi obie karty, a przed świtem nikt o niej nie wie', () => {
-  const s = darkGame([], 3);
-  assert.ok(!/arnonoc|dark/i.test(JSON.stringify([G.publicView(s, 0), ...s.players.map((p) => G.privateView(s, p.id))])));
-  const second = attack(s, 6);
-  const p = s.players.find((x) => x.id === second);
-  assert.deepEqual(p.end, { round: 3, cause: 'czarnonoc' });
-  assert.ok(last(s, 9).includes(`Gracz6: karta tej osoby to ${ROLES.sasiadka.name}. ${p.name}: karta tej osoby to ${ROLES[p.role].name}.`));
-  assert.equal(s.dark, false);
+test('Czarnonoc: fałszywa karta nie wpycha do grupy, a Głupek należy do niej jako Głupek', () => {
+  const s = darkGame([1, 2, 4, 9]);
+  Object.assign(s.players[7], { role: 'glupek', mask: 'gospodarz' });
+  assert.equal(attack(s, 6), 'p7');
+  assert.equal(s.dawn.job, 'glupek');
+  assert.ok(!DARK_JOBS.some((k) => ROLES[k].side !== 'wioska'));
 });
 
 test('Czarnonoc: tylko przy przewadze wioski, udanym ataku, od trzeciej nocy i od 10 osób', () => {
@@ -495,19 +494,4 @@ test('Czarnonoc: tylko przy przewadze wioski, udanym ataku, od trzeciej nocy i o
     if (!seed) { G.backToLobby(g); assert.equal(g.darkOn, allow); }
   }
   assert.ok(on > 120 && on < 220, `losuje się przy części gier (${on} z 240)`);
-});
-
-test('miejsca przy stole: kolejność z poczekalni obowiązuje w grze i w następnej partii', () => {
-  const s = G.newState(); G.setSize(s, 6);
-  for (let i = 0; i < 4; i++) G.join(s, 'p' + i, 'G' + i);
-  assert.deepEqual(G.seating(s), ['p0', 'p1', 'p2', 'p3', 'bot0', 'bot1']);
-  assert.equal(G.setSeats(s, ['p2', 'p2']), false);
-  assert.equal(G.setSeats(s, ['p2', 'bot1', 'p0', 'obcy']), true);
-  const want = ['p2', 'bot1', 'p0', 'p1', 'p3', 'bot0'];
-  assert.deepEqual(G.seating(s), want);
-  G.start(s, 0);
-  assert.deepEqual(s.players.map((p) => p.id), want);
-  assert.equal(G.setSeats(s, ['p0']), false);
-  G.backToLobby(s);
-  assert.deepEqual(G.seating(s), want);
 });

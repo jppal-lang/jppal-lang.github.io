@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
 import { ROLES } from '../wioska/js/roles.js';
-import { lineFor, storyParts, stripTags } from '../wioska/js/lines.js';
+import { lineFor, storyParts, stripTags, DARK_TALES } from '../wioska/js/lines.js';
 
 test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed końcem', () => {
   for (let seed = 1; seed <= 60; seed++) {
@@ -22,7 +22,7 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
       } else if (s.phase !== 'day') {
         assert.ok(line.text && !/undefined|null|: \.|  /.test(line.text + (line.situation || '')), `${s.phase}: ${line.text}`);
         assert.ok(line.text.length < 600 && (line.situation || '').length <= 600, 'limit pośrednika');
-        if (s.phase !== 'end') for (const k of ['Jasnowidzka', 'Strażak', 'Sąsiadka', 'Sklepowa', 'Szwagier', 'Kochanka', 'Bimbrownik', 'Krętacz']) assert.ok(!(line.text + line.situation).includes(ROLES[k]?.name || k), k);
+        if (s.phase !== 'end' && !line.parts) for (const k of ['Jasnowidzka', 'Strażak', 'Sąsiadka', 'Sklepowa', 'Szwagier', 'Kochanka', 'Bimbrownik', 'Krętacz']) assert.ok(!(line.text + line.situation).includes(ROLES[k]?.name || k), k);
       }
       if (s.phase === 'end') break;
       const any = (l) => l[Math.floor(rnd() * l.length)];
@@ -36,4 +36,18 @@ test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed
 
 test('znaczniki emocji nie trafiają na ekran', () => {
   assert.equal(stripTags('[whispers] Noc. [laughs softly] Cicho.'), 'Noc. Cicho.');
+});
+
+test('Czarnonoc: trzy opowieści do każdego zawodu, osobno od imion', () => {
+  assert.deepEqual(Object.keys(DARK_TALES).sort(), [...G.DARK.jobs].sort());
+  for (const [job, tales] of Object.entries(DARK_TALES)) {
+    assert.equal(new Set(tales).size, 3);
+    tales.forEach((x, tale) => {
+      assert.ok(x.startsWith(ROLES[job].name), x);
+      const { parts, text } = lineFor({ phase: 'dawn', round: 3, players: [{ id: 'a', name: 'Ela' }, { id: 'b', name: 'Marek' }], dawn: { victim: 'a', second: 'b', job, tale } });
+      assert.equal(parts[1], x);
+      assert.equal(parts[2], `Na dzwonnicę idą: Ela i Marek. Marek to ${ROLES[job].name}.`);
+      assert.ok(text.length < 600);
+    });
+  }
 });
