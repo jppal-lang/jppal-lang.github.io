@@ -1,0 +1,110 @@
+// Bajarz, czyli narrator: tekst układa AI przez istniejącego pośrednika Jana (ten sam co w Familiadzie), czyta go lektor.
+// AI dostaje tylko to, co i tak widać na telewizorze, nigdy tajne role w trakcie gry.
+// Gdy AI lub lektor nie odpowie na czas, zostaje tekst zapasowy i głos urządzenia.
+import { PIN_HASH } from './gate.js';
+import { load } from './dom.js';
+import { stripTags } from './lines.js';
+
+const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
+const STYLE = 'Nie jesteś teraz Karolem i to nie teleturniej ani święta. Jesteś Bajarzem, narratorem gry „Moja wioska”: gawędzisz przy piecu, polska wieś, lekki dreszczyk i dużo humoru, bez krwi i okrucieństwa. Powiedz 2–3 krótkie zdania. Fakty z opisu podaj dokładnie, wymień podane imię. Nie zgaduj, kto jest kim, i niczego o graczach nie zmyślaj.';
+
+function workerUrl() {
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return load('wioska.test.ai') || ''; // testy nigdy nie zużywają kredytów
+  return WORKER;
+}
+
+export class Narrator {
+  constructor() {
+    this.mode = 'ai'; // 'ai' | 'device' | 'off'
+    this.token = 0;
+    this.recent = [];
+    this.failures = 0;
+    this.pausedUntil = 0;
+  }
+
+  async _post(path, body, ms) {
+    const url = workerUrl();
+    if (!url || Date.now() < this.pausedUntil) throw new Error('AI niedostępne');
+    try {
+      const res = await fetch(url + path, {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-familiada-code': PIN_HASH },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(ms),
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      this.failures = 0;
+      return res;
+    } catch (e) {
+      if (++this.failures >= 3) { this.failures = 0; this.pausedUntil = Date.now() + 60000; } // przerwa, żeby gra nie czekała
+      throw e;
+    }
+  }
+
+  async _write(situation) {
+    const res = await this._post('/ai', { task: 'line', data: { situation, instruction: STYLE, recent: this.recent.slice(-5) } }, 6000);
+    const text = String((await res.json()).text || '').trim();
+    if (!text) throw new Error('pusty tekst');
+    this.recent.push(stripTags(text));
+    return text;
+  }
+
+  async _record(text) {
+    const res = await this._post('/tts', { text, quality: 'flash' }, 9000);
+    return URL.createObjectURL(await res.blob());
+  }
+
+  stop() {
+    this.token++;
+    this.audio?.pause();
+    this.audio = null;
+    globalThis.speechSynthesis?.cancel();
+    this.finish?.();
+  }
+
+  /**
+   * Opowiada scenę. `situation` (jawne fakty) → tekst od AI; bez niej czytany jest gotowy `text`.
+   * onStart(tekst) woła się w chwili, gdy zaczyna się mowa. Kończy się po ostatnim słowie.
+   */
+  async tell({ text, situation }, onStart = () => {}) {
+    this.stop();
+    const token = this.token;
+    let line = text;
+    let src = null;
+    if (this.mode === 'ai') {
+      if (situation) line = await this._write(situation).catch(() => text);
+      if (token !== this.token) return;
+      src = await this._record(line).catch(() => null);
+      if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
+    }
+    onStart(stripTags(line));
+    if (this.mode === 'off') return;
+    const played = src && await this._play(src);
+    if (!played && token === this.token) await this._device(stripTags(line));
+  }
+
+  _play(src) {
+    return new Promise((resolve) => {
+      const a = this.audio = new Audio(src);
+      const guard = setTimeout(() => done(true), 45000);
+      const done = (ok) => { clearTimeout(guard); a.pause(); URL.revokeObjectURL(src); this.finish = null; resolve(ok); };
+      this.finish = () => done(true);
+      a.onended = () => done(true);
+      a.onerror = () => done(false);
+      a.play().catch(() => done(false));
+    });
+  }
+
+  _device(text) {
+    const synth = globalThis.speechSynthesis;
+    const voice = synth?.getVoices().find((v) => /^pl/i.test(v.lang));
+    if (!voice) return Promise.resolve(); // bez polskiego głosu lepiej sam tekst
+    return new Promise((resolve) => {
+      const u = new SpeechSynthesisUtterance(text);
+      Object.assign(u, { voice, lang: 'pl-PL', rate: 0.95, pitch: 0.85 });
+      const guard = setTimeout(() => done(), 4000 + text.length * 110);
+      const done = () => { clearTimeout(guard); this.finish = null; resolve(); };
+      this.finish = done;
+      u.onend = u.onerror = done;
+      synth.speak(u);
+    });
+  }
+}

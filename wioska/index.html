@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moja wioska</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="ikona.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="tv" data-phase="lobby">
+  <main class="stage" id="stage">
+    <svg id="scene" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+    <section class="panel" id="panel" aria-live="polite" hidden></section>
+    <div class="timer" id="timer" role="timer"></div>
+    <div class="wait" id="offline" hidden>Brak połączenia, próbuję ponownie</div>
+    <section class="ending" id="ending" hidden></section>
+    <div class="bar" id="bar" hidden>
+      <span class="note" id="note"></span>
+      <button class="btn" id="voice"></button>
+      <button class="btn" id="len"></button>
+      <button class="btn" id="pause">Pauza</button>
+      <button class="btn" id="stop">Zakończ grę</button>
+      <button class="btn main" id="next"></button>
+    </div>
+    <section class="title" id="title">
+      <h1>Moja wioska</h1>
+      <p>Wśród sąsiadów ukrył się Czort. Nocą gasi światła, w dzień udaje niewiniątko. Gra dla 5–15 osób, każdy z telefonem.</p>
+      <button class="btn main" id="open">Otwórz wioskę</button>
+      <button class="btn" id="resume" hidden>Wróć do przerwanej gry</button>
+    </section>
+  </main>
+  <script type="module" src="js/tv.js"></script>
+</body>
+</html>
