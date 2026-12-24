@@ -77,6 +77,7 @@ async function onMessage(m) {
   else if (act.a === 'ready') ok = G.setReady(s, id);
   else if (act.a === 'mask') ok = G.setMask(s, id, act.i, act.to);
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
+  else if (act.a === 'fish') ok = G.fish(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
   else if (act.a === 'slip') { ok = G.markSlip(s, id, act.target, now()); if (ok && s.phase !== 'day') { entered(); return; } }
   else if (act.a === 'shoot') { ok = G.shoot(s, id, act.target, now()); if (ok) { entered(); return; } }

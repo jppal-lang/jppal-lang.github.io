@@ -23,6 +23,7 @@ let priv = null;
 let wanted = false; // chcę być w grze: ponawiaj prośbę, aż TV potwierdzi
 let aim = ''; // wskazana osoba, jeszcze przed potwierdzeniem
 let accused = [];
+let doors = null; // osoby zaznaczane przez Klucznika nocą albo Rybaka o świcie, zanim wybór poleci na telewizor
 let pending = null; // ostatni wybór, dopóki TV go nie potwierdzi
 let seenInfo = 0;
 
@@ -33,12 +34,21 @@ async function act(body) {
   if (!shared) return;
   room.send({ pub: me.identity.pub, c: b64u(await seal(shared, body)) });
 }
+function pickDoor(x) {
+  const dawn = pub.phase === 'dawn';
+  const size = dawn ? 2 : priv.size;
+  const on = doors || (pending?.a === 'pick' ? pending.target : priv.pick) || [];
+  if (on.includes(x)) doors = on.filter((y) => y !== x);
+  else if (on.length < size) doors = [...on, x];
+  if (!dawn && doors?.length === size) choose('pick', doors);
+  else render();
+}
 function choose(a, target) {
   pending = { a, target, round: pub.round, phase: pub.phase };
   act(pending);
   render();
 }
-const confirmed = (p) => ({ pick: priv?.pick === p.target, vote: priv?.vote === p.target, ready: !!priv?.ready, slip: (priv?.slip || null) === p.target, shoot: pub.phase !== 'shot', call: !!priv?.called, clock: !!priv?.clocked, pardon: pub.phase !== 'sentence' })[p.a];
+const confirmed = (p) => ({ pick: String(priv?.pick) === String(p.target), vote: priv?.vote === p.target, ready: !!priv?.ready, slip: (priv?.slip || null) === p.target, shoot: pub.phase !== 'shot', call: !!priv?.called, clock: !!priv?.clocked, fish: !priv?.canFish, pardon: pub.phase !== 'sentence' })[p.a];
 
 async function onMessage(m) {
   if (m.t === 'pub') {
@@ -49,6 +59,7 @@ async function onMessage(m) {
       pending = null;
       aim = '';
       accused = [];
+      doors = null;
       if (['night', 'vote'].includes(m.s.phase)) sheet(null); // pora wybierać, nie czytać
       if (navigator.vibrate) navigator.vibrate(pub.phase === 'night' ? [60, 80, 60] : 60); }
     if (pub.phase === 'lobby') { priv = null; seenInfo = 0; }
@@ -84,9 +95,13 @@ function screen() {
     case 'night':
       if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
+      if (priv.size > 1) {
+        const on = doors || picked || [];
+        return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, `<div class="picks">${priv.targets.map((x) => `<button class="btn" data-door="${x}" aria-pressed="${on.includes(x)}">${nameOf(x)}</button>`).join('')}</div><p>${on.length < priv.size ? `Wskazano ${on.length} z ${priv.size}.` : 'Zapisane. Zamkną się jedne z tych drzwi. Żeby coś zmienić, najpierw odznacz.'}</p>`];
+      }
       return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked, priv.canWait ? `<button class="btn wide" data-a="pick" data-t="none" aria-pressed="${picked === 'none'}">Jeszcze nie dziś</button>` : '') + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
     case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
-      away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
+      away || pub.winner ? '' : priv?.canFish && pending?.a !== 'fish' ? `<p>Kto działał tej nocy jako ostatni? Wskaż dwie osoby, a odpowiedź znajdziesz na swojej karcie.</p><div class="picks">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-door="${x.id}" aria-pressed="${!!doors?.includes(x.id)}">${esc(x.name)}</button>`).join('')}${doors?.length === 2 ? '<button class="btn main wide" data-fish>Pytam o tę parę</button>' : ''}</div>` : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz. ${spare(p)}</p>`, '']
       : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>' + (pub.seer && (!pub.say || pub.say.includes(seerShort(pub.seer))) ? `<p>Wędrowny jasnowidz: ${seerShort(pub.seer)}</p>` : ''), ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
     case 'shot':
@@ -158,7 +173,7 @@ function sheet(name) {
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
-    <p>W wiosce mogą się pojawić 27 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+    <p>W wiosce mogą się pojawić 29 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
     <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
@@ -266,6 +281,8 @@ $('actions').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.a === 'leave') act({ a: 'leave' });
+  else if (b.dataset.door) pickDoor(b.dataset.door);
+  else if ('fish' in b.dataset) choose('fish', doors);
   else choose(b.dataset.a, b.dataset.t);
 });
 const card = $('card');

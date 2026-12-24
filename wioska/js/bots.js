@@ -75,13 +75,21 @@ export function nightPick(s, id) {
     if (fresh.length) return fresh.sort((a, b) => score[b] - score[a])[0];
   }
   if (role === 'mlynarz' && !me.shown) return s.round < 2 ? G.NONE : list.sort((a, b) => score[a] - score[b])[0]; // pokazuje się temu, komu najbardziej ufa
+  if (role === 'klucznik') return list.sort((a, b) => score[b] - score[a]).slice(0, G.privateView(s, id).size);
   if (role === 'czort') {
     const known = [...me.info.map((i) => [i.card, i.about]), ...claimsOf(s).map((c) => [c.card, c.id]), ...(s.seer?.served ? [[s.seer.poisoned, s.seer.served]] : [])];
-    const prize = known.find(([card, x]) => ['jasnowidzka', 'strazak', 'muzykant', 'gajowy'].includes(card) && list.includes(x) && !friends(s, id).has(x));
+    const prize = known.find(([card, x]) => ['jasnowidzka', 'strazak', 'muzykant', 'klucznik', 'gajowy'].includes(card) && list.includes(x) && !friends(s, id).has(x));
     if (prize) return prize[1];
   }
   if (['strazak', 'czort', 'bimbrownik', 'wiedzma', 'gadula'].includes(role)) return choose(list, mood(s, id, 'noc'));
   return list.sort((a, b) => score[b] - score[a])[0];
+}
+
+/** O kogo Rybak pyta o świcie: o dwie osoby, najlepiej takie, o których jeszcze nic nie wie. */
+export function fishPick(s, id) {
+  const me = s.players.find((p) => p.id === id);
+  const known = (x) => (me.info.some((i) => i.among?.includes(x)) ? 1 : 0);
+  return living(s, id).map((p) => p.id).sort((a, b) => known(a) - known(b) || mood(s, id, a, 'ryba') - mood(s, id, b, 'ryba')).slice(0, 2);
 }
 
 const SAY = {
@@ -156,6 +164,8 @@ export function step(s, now) {
   let moved = false;
   if (s.phase === 'night') {
     for (const p of bots) if (p.alive && !s.picks[p.id] && elapsed > 3 + mood(s, p.id, 'czas') * 7) moved = G.pick(s, p.id, nightPick(s, p.id)) || moved;
+  } else if (s.phase === 'dawn') {
+    for (const p of bots) if (G.canFish(s, p)) moved = G.fish(s, p.id, fishPick(s, p.id)) || moved;
   } else if (s.phase === 'day') {
     if (!s.plan) { s.plan = plan(s); return s.plan.length ? 'plan' : false; }
     if (s.said.length < s.plan.length && elapsed > 8 + s.said.length * 7) {

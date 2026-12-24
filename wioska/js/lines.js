@@ -92,6 +92,8 @@ export const SEER_CARDS = {
   gajowy: 'Gajowy zastawia wnyki i może w nie złapać Czorta.',
   nauczycielka: 'Nauczycielka zna trzy imiona, a jedno z nich należy do bandy.',
   muzykant: 'Muzykant gra pod jednym oknem i ta osoba nie używa nocą mocy.',
+  klucznik: 'Klucznik próbuje co noc zamknąć troje drzwi, ale udaje się tylko z jednymi. Tam Czort nie wejdzie.',
+  rybak: 'Rybak pyta o świcie o dwie osoby, czy jedna z nich działała tej nocy jako ostatnia z dobrych.',
   wiedzmak: 'Wiedźmak ma talizman, więc Czort nie zgasi go nocą.',
   dziecko: 'Dziecko niespodzianka może raz wskazać całą bandę i od razu wygrać.',
   mlynarz: 'Młynarz może raz pokazać swoją kartę jednej osobie.',
@@ -104,7 +106,7 @@ export const SEER_CARDS = {
 /** Kogo zatruto: nazwy kart w bierniku. */
 export const POISONED = {
   jasnowidzka: 'Jasnowidzkę', strazak: 'Strażaka', soltys: 'Sołtysa', sasiadka: 'Sąsiadkę z okna', sklepowa: 'Sklepową', szwagier: 'Szwagra', gospodarz: 'Gospodarza',
-  poslaniec: 'Posłańca', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', wiedzmak: 'Wiedźmaka',
+  poslaniec: 'Posłańca', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', klucznik: 'Klucznika', rybak: 'Rybaka', wiedzmak: 'Wiedźmaka',
   dziecko: 'Dziecko niespodziankę', zegarmistrz: 'Zegarmistrza', dziewica: 'Dziewicę', mlynarz: 'Młynarza', kominiarz: 'Kominiarza', spioch: 'Śpiocha', gadula: 'Gadułę',
 };
 const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} i ${names.at(-1)}` : names[0]);
