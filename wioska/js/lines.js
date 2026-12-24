@@ -94,6 +94,8 @@ export const SEER_CARDS = {
   muzykant: 'Muzykant gra pod jednym oknem i ta osoba nie używa nocą mocy.',
   wiedzmak: 'Wiedźmak ma talizman, więc Czort nie zgasi go nocą.',
   dziecko: 'Dziecko niespodzianka może raz wskazać całą bandę i od razu wygrać.',
+  mlynarz: 'Młynarz może raz pokazać swoją kartę jednej osobie.',
+  dziewica: 'Dziewica nosi wianek, który sprawdza pierwszą osobę głosującą na nią.',
   zegarmistrz: 'Zegarmistrz może raz zabrać wszystkim noc.',
   kominiarz: 'Kominiarz jest dobry, ale Jasnowidzka czuje od niego siarkę.',
   spioch: 'Śpioch jest dobry, ale w dni parzyste jego głos się nie liczy.',
@@ -103,7 +105,7 @@ export const SEER_CARDS = {
 export const POISONED = {
   jasnowidzka: 'Jasnowidzkę', strazak: 'Strażaka', soltys: 'Sołtysa', sasiadka: 'Sąsiadkę z okna', sklepowa: 'Sklepową', szwagier: 'Szwagra', gospodarz: 'Gospodarza',
   poslaniec: 'Posłańca', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', wiedzmak: 'Wiedźmaka',
-  dziecko: 'Dziecko niespodziankę', zegarmistrz: 'Zegarmistrza', kominiarz: 'Kominiarza', spioch: 'Śpiocha', gadula: 'Gadułę',
+  dziecko: 'Dziecko niespodziankę', zegarmistrz: 'Zegarmistrza', dziewica: 'Dziewicę', mlynarz: 'Młynarza', kominiarz: 'Kominiarza', spioch: 'Śpiocha', gadula: 'Gadułę',
 };
 const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} i ${names.at(-1)}` : names[0]);
 /** Krótko, co powiedział Wędrowny jasnowidz. */
@@ -148,6 +150,7 @@ export function lineFor(v) {
       const who = name(v, d.who);
       if (d.pardonedBy) return { text: `Stać! Sołtys zabiera głos. ${name(v, d.pardonedBy)} pokazuje pieczęć i ułaskawia. ${who} zostaje w wiosce.`, situation: `Wioska skazała osobę: ${who}. Ujawnia się Sołtys, to ${name(v, d.pardonedBy)}, i ją ułaskawia. ${who} zostaje w grze. Ogłoś to z hukiem.` };
       if (d.child) return { text: `Cicho! ${name(v, d.child)} staje na studni i wskazuje całą czarcią bandę: ${d.list.map((x) => name(v, x)).join(', ')}. Zgadza się co do jednego! Czort wyje, a wioska jest uratowana.` };
+      if (d.maiden) return { text: `Stać! Wianek zapłonął zimnym światłem. ${name(v, d.maiden)} to Dziewica, a pierwszy głos na nią oddał ktoś z wioski: ${who}. Na dzwonnicę idzie ${who}. To dwie dobre osoby, a wyroku dziś nie będzie.` };
       if (d.slip) {
         const target = name(v, d.target);
         const gone = `Na dzwonnicę idzie ${who}.`;

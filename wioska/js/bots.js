@@ -43,6 +43,7 @@ export function suspicion(s, id) {
       else v += same > (said.card === 'szwagier' ? 2 : 1) ? 1.2 : -1.2;
     }
     if (s.dawn?.whisper === p.id) v += 0.4;
+    if (s.maiden && s.maiden.her === p.id) v -= 10; // wianek zadziałał przy wszystkich, więc to na pewno Dziewica
     if (mates.has(p.id)) v -= 20;
     score[p.id] = v;
   }
@@ -73,6 +74,7 @@ export function nightPick(s, id) {
     const fresh = list.filter((x) => !me.info.some((i) => i.about === x));
     if (fresh.length) return fresh.sort((a, b) => score[b] - score[a])[0];
   }
+  if (role === 'mlynarz' && !me.shown) return s.round < 2 ? G.NONE : list.sort((a, b) => score[a] - score[b])[0]; // pokazuje się temu, komu najbardziej ufa
   if (role === 'czort') {
     const known = [...me.info.map((i) => [i.card, i.about]), ...claimsOf(s).map((c) => [c.card, c.id]), ...(s.seer?.served ? [[s.seer.poisoned, s.seer.served]] : [])];
     const prize = known.find(([card, x]) => ['jasnowidzka', 'strazak', 'muzykant', 'gajowy'].includes(card) && list.includes(x) && !friends(s, id).has(x));

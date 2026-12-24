@@ -84,7 +84,7 @@ function screen() {
     case 'night':
       if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
-      return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked) + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
+      return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked, priv.canWait ? `<button class="btn wide" data-a="pick" data-t="none" aria-pressed="${picked === 'none'}">Jeszcze nie dziś</button>` : '') + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
     case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
       away || pub.winner ? '' : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz. ${spare(p)}</p>`, '']
@@ -141,7 +141,7 @@ function render() {
     const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
     html($('front'), `${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>${portrait(priv.role)}
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
-      ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
+      ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>${i.day ? 'Dzień' : 'Noc'} ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
     if (plotting()) renderPlot();
     if (pub.phase === 'day') renderPowers();
   }
@@ -158,10 +158,11 @@ function sheet(name) {
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
-    <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+    <p>W wiosce mogą się pojawić 27 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
     <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
+    <h3>Wianek Dziewicy</h3><p>Pierwszy w całej grze głos na Dziewicę uruchamia jej wianek. Jeśli oddał go zwykły mieszkaniec wioski, od razu idzie na dzwonnicę, a dzień kończy się bez wyroku. Wszyscy wiedzą wtedy, kto jest Dziewicą. Jeśli to ktoś z bandy albo pechowiec, głosowanie liczy się normalnie, a dowiaduje się o tym tylko Dziewica. Głosy z dzwonnicy wianka nie ruszają.</p>
     <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Posłaniec. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Bajarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
     <h3>Wędrowny jasnowidz</h3><p>Raz w grze, od drugiego dnia, Bajarz może przyprowadzić gościa. Zwykle robi to, gdy wioska przegrywa. Jasnowidz nie podaje imion. Mówi, które dwie lub trzy dobre karty wciąż są w grze i co potrafią. Jeśli którąś z nich Bimbrownik poczęstował tej nocy, mówi tylko, jaką kartę zatruto. Może też zdradzić, że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.</p>
