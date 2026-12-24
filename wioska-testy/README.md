@@ -37,3 +37,5 @@ npm run e2e     # partia z TV, wirtualni sąsiedzi i gra bez TV; lokalny broker,
 - `wioska/js/options.js`: okno „Opcje gry” w poczekalni, objaśnienia pod „?” (`HELP`) i okno startu demo.
 - Demo (`startDemo` w `tv.js`): 10 botów, bez sieci i bez zapisu, więc nie rusza przerwanej gry. Rusza tylko po wyborze głosu, kończy się po jednej grze (2 minuty po finale, najdłużej 45 minut). „Zakończ demo” przeładowuje stronę, co zatrzymuje głos i wszystkie zegary. Wybrany głos demo nie zmienia zapisanych ustawień.
 - Test: `node demo.mjs` (głos AI tylko z atrapy).
+- Dziennik demo (`wioska/js/journal.js`): `bots.js` zapisuje ruch i jego powód (`jot`), a `digest` dopisuje wydarzenia i wiadomości z kart. Powody pochodzą z tych samych punktów, z których bot wybiera (`suspicion(s, id, why)`). Zwykła gra dziennika nie prowadzi.
+- Pauza (`freeze` w `tv.js`) działa tak samo w demo i w zwykłej grze: stają zegary, boty, film, muzyka i głos. Nagranie rusza z tego samego miejsca, a głos urządzenia od początku przerwanego zdania.

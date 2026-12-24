@@ -21,10 +21,19 @@ export class Film {
     this.box = box;
     this.lite = false; // same kadry
     this.turn = 0;
+    this.held = false;
+    this.later = null; // przejście do następnej sceny, które wypadło w czasie pauzy
   }
 
   async preload(names) {
     for (const n of names) if (!this.lite) await load(n);
+  }
+
+  /** Pauza gry: film staje na klatce i rusza z tego samego miejsca. */
+  hold(on) {
+    this.held = on;
+    for (const v of this.box.querySelectorAll('video')) if (on) v.pause(); else if (!v.ended) v.play().catch(() => {});
+    if (!on) { this.later?.(); this.later = null; }
   }
 
   /** Puszcza sceny po kolei. Ostatnia zapętla się albo zostaje na końcowym kadrze; z `again` ciąg wraca do sceny o tym numerze. */
@@ -54,6 +63,7 @@ export class Film {
     let moved = false;
     const next = () => {
       if (moved || last || turn !== this.turn) return;
+      if (this.held) { this.later = next; return; }
       moved = true;
       this._shot(names, i + 1 < names.length ? i + 1 : again, again, turn);
     };
@@ -63,13 +73,13 @@ export class Film {
     load(name).then((src) => {
       if (!src || turn !== this.turn || !shot.isConnected || (!LOOPS.has(name) && Date.now() - started > 1500)) return;
       const v = document.createElement('video');
-      Object.assign(v, { muted: true, playsInline: true, autoplay: true, loop: last && LOOPS.has(name), src });
+      Object.assign(v, { muted: true, playsInline: true, autoplay: !this.held, loop: last && LOOPS.has(name), src });
       v.onplaying = () => { clearTimeout(timer); v.classList.add('on'); };
       v.onerror = () => v.remove(); // zostaje kadr i jego zegar
       v.ontimeupdate = () => { if (v.duration - v.currentTime < FADE / 1000) next(); };
       v.onended = next;
       shot.append(v);
-      v.play().catch(() => {});
+      if (!this.held) v.play().catch(() => {});
     });
   }
 }

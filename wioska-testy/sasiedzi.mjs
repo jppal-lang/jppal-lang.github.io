@@ -24,7 +24,11 @@ try {
   await tv.click('#go');
   for (const n of NAMES) await phones[n].locator('#actions [data-a=ready]').click();
   await phase('night');
-  for (const n of NAMES) await phones[n].locator('.picks .btn').first().click();
+  for (const n of NAMES) {
+    const picks = phones[n].locator('.picks .btn');
+    const doors = await phones[n].locator('.picks [data-door]').count() ? 3 : 1; // Klucznik wskazuje troje drzwi
+    for (let i = 0; i < doors; i++) await picks.nth(i).click();
+  }
   await tv.getByText('Wybrało: 9 z 9').waitFor();
   // ściąga i prywatny czat w środku nocy
   const p = phones.Tomek;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
 import * as B from '../wioska/js/bots.js';
 import { ROLES } from '../wioska/js/roles.js';
+import { newJournal, digest, journalHtml } from '../wioska/js/journal.js';
 import { voicesPrompt, readVoices } from '../wioska/js/lines.js';
 
 const random = (x) => () => (x = (x * 16807) % 2147483647) / 2147483647;
@@ -98,4 +99,31 @@ test('AI układa tylko słowa: bez ról w zapytaniu, z zapasem na złą odpowied
     assert.deepEqual(readVoices(good.join(' | '), s.plan, s.players), good);
     assert.deepEqual(readVoices(good.map(() => 'To na pewno Gracz0 i Gracz1!').join('|'), s.plan, s.players), spare);
   }
+});
+
+test('dziennik demo: każdy ruch bota ma opis i powód, a zwykła gra dziennika nie prowadzi', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    let x = seed;
+    const rnd = () => (x = (x * 16807) % 2147483647) / 2147483647;
+    const s = { ...G.newState(), demo: true, size: 5 + seed % 8, journal: newJournal() };
+    let now = 1;
+    let votes = 0;
+    G.start(s, now, rnd);
+    for (let i = 0; s.phase !== 'end' && i < 20000; i++) {
+      now += 1000;
+      const before = Object.keys(s.votes).length;
+      B.step(s, now);
+      if (s.phase === 'vote') votes += Object.keys(s.votes).length - before;
+      digest(s);
+      if (G.tick(s, now)) digest(s);
+    }
+    assert.equal(s.phase, 'end');
+    const { rows } = s.journal;
+    const bots = rows.filter((r) => r.id && !r.what.startsWith('widzi na karcie'));
+    assert.ok(bots.every((r) => r.why && r.role), JSON.stringify(bots.find((r) => !r.why)));
+    assert.equal(bots.filter((r) => /^(głosuje|nie wskazuje|zachowuje)/.test(r.what)).length, votes);
+    assert.equal(rows.filter((r) => !r.id).length, s.log.length);
+    assert.ok(!/undefined|null|NaN/.test(journalHtml(s)));
+  }
+  assert.equal(G.newState().journal, undefined);
 });

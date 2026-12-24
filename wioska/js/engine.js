@@ -25,7 +25,7 @@ export const SEER = { first: 2, below: 2, chance: 0.7, idle: 0.1, fool: 0.35 };
 
 export function newState() {
   return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, lastActor: null, order: [], maiden: false, eventsOn: true, dark: false, breaths: [], seer: null,
-    tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
+    tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, pausedAt: 0, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
 const find = (s, id) => s.players.find((p) => p.id === id);
@@ -668,8 +668,12 @@ export function setClock(s, seconds, now) {
 
 export function pause(s, now) {
   if (!s.deadline && s.pausedLeft == null) return false;
-  if (s.pausedLeft == null) { s.pausedLeft = Math.max(0, s.deadline - now); s.deadline = 0; }
-  else { s.deadline = now + s.pausedLeft; s.pausedLeft = null; }
+  if (s.pausedLeft == null) { s.pausedLeft = Math.max(0, s.deadline - now); s.deadline = 0; s.pausedAt = now; }
+  else {
+    s.deadline = now + s.pausedLeft;
+    s.pausedLeft = null;
+    s.startedAt += now - (s.pausedAt || now); // przerwa nie liczy się do czasu fazy
+  }
   return true;
 }
 
