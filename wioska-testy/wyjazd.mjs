@@ -44,7 +44,7 @@ try {
   await host.waitForFunction(() => document.getElementById('private').hidden);
   await phones[0].locator('#tale').getByText('Noc nad wioską').waitFor();
   await shot('22-noc');
-  await host.click('#mine'); await mine.locator('.picks .btn').first().click(); await mine.getByText('Zapisane').waitFor();
+  await host.click('#mine'); for (let i = 0; i < 3 && !await mine.getByText('Zapisane').isVisible(); i++) { await mine.locator('.picks .btn').nth(i).click(); await host.waitForTimeout(400); } await mine.getByText('Zapisane').waitFor(); // Klucznik wskazuje trzy domy
   await shot('23-moj-wybor'); await host.click('#table');
   for (const p of phones) await p.locator('.picks .btn').first().click();
   step('komunikaty Bajarza na telefonach, wybór właściciela w ukryciu');

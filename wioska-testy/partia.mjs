@@ -16,7 +16,7 @@ try {
   await shot('00-start');
   await tv.click('#title [data-cards]');
   const cards = tv.locator('.cards');
-  assert.equal(await cards.locator('[data-role]').count(), 28, 'Bajarz i 27 postaci');
+  assert.equal(await cards.locator('[data-role]').count(), 30, 'Bajarz i 29 postaci');
   await cards.locator('.face').evaluateAll((all) => Promise.all(all.map((i) => { i.loading = 'eager'; return i.decode(); }))); // brak któregoś portretu to błąd
   await shot('00-postacie');
   await cards.locator('[data-role=czort]').click(); await cards.getByText('Czarcia banda', { exact: true }).last().waitFor();

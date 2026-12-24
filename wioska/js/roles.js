@@ -21,7 +21,7 @@ export const ROLES = {
   },
   sasiadka: {
     name: 'Sąsiadka z okna', side: 'wioska', out: true,
-    desc: 'Firanka, herbata i widok na całą wieś. Co noc obserwujesz jeden dom i rano wiesz, czy ktoś z niego wychodził. Nocą wychodzą: Czort, Bimbrownik, Wiedźma, Jasnowidzka, Strażak, Gajowy i Muzykant.',
+    desc: 'Firanka, herbata i widok na całą wieś. Co noc obserwujesz jeden dom i rano wiesz, czy ktoś z niego wychodził. Nocą wychodzą: Czort, Bimbrownik, Wiedźma, Jasnowidzka, Strażak, Gajowy, Muzykant i Klucznik.',
     ask: 'Czyj dom obserwujesz zza firanki?',
   },
   sklepowa: {
@@ -63,6 +63,11 @@ export const ROLES = {
     desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Tylko Bimbrownik jest szybszy i zdąży kogoś poczęstować. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
     ask: 'Pod czyim oknem zagrasz?',
   },
+  klucznik: {
+    name: 'Klucznik', side: 'wioska', out: true,
+    desc: 'Zamki w tej wiosce są stare i zardzewiałe. Co noc próbujesz zamknąć troje drzwi, ale udaje się tylko z jednymi i nie wiesz z którymi. Kto za nimi mieszka, ten nie użyje swojej mocy, nawet jeśli to Czort, ale i Czort do środka nie wejdzie. Tylko Bimbrownik i Muzykant są szybsi i zdążą zrobić swoje. Gdy żyje was najwyżej pięcioro, próbujesz z dwojgiem drzwi, a gdy najwyżej troje, z jednymi.',
+    ask: 'Czyje drzwi spróbujesz zamknąć?',
+  },
   wiedzmak: {
     name: 'Wiedźmak', side: 'wioska', out: false,
     desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: Czort nie zgasi cię w nocy, a gdy spróbuje, o świcie zobaczysz, że talizman zadrżał. Nie mów pochopnie, kim jesteś. Kto powie na głos, że jest Wiedźmakiem, tego wieś wynajmuje: ma jeden strzał srebrnym bełtem, a potem idzie na dzwonnicę. Twój bełt zabija tylko Czorta.',
@@ -83,6 +88,10 @@ export const ROLES = {
     name: 'Młynarz', side: 'wioska', out: false,
     desc: 'W twoim młynie prawda miele się powoli, ale zawsze do końca. Raz w grze, nocą, pokazujesz swoją kartę jednej osobie. O świcie zobaczy ją na swoim telefonie i będzie mieć pewność, kim jesteś. Nikt inny się o tym nie dowie.',
     ask: 'Komu pokażesz swoją kartę? Możesz to zrobić raz w grze.',
+  },
+  rybak: {
+    name: 'Rybak', side: 'wioska', out: false,
+    desc: 'Wstajesz przed wszystkimi i widzisz, kto ostatni wraca do domu. O świcie wskazujesz dwie osoby i dowiadujesz się, czy jedna z nich jako ostatnia używała tej nocy mocy, ale nie wiesz która. Liczą się tylko dobrzy, więc „tak” znaczy, że co najmniej jedna z tej pary jest z wioski. „Nie” nikogo nie obciąża.',
   },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
@@ -132,17 +141,23 @@ export const NIGHT_ORDER = [
   ['zegarmistrz', 'Zegarmistrz: jeśli zabrał noc, nic więcej się nie dzieje.'],
   ['bimbrownik', 'Bimbrownik częstuje. Moc tej osoby zawodzi.'],
   ['muzykant', 'Muzykant gra. Moc tej osoby zawodzi, chyba że to Bimbrownik, bo on już swoje zrobił.'],
+  ['klucznik', 'Klucznik próbuje z trojgiem drzwi i zamykają się jedne. Moc tej osoby zawodzi, chyba że to Bimbrownik albo Muzykant, a Czort do niej nie wejdzie.'],
   ['wiedzma', 'Wiedźma rzuca urok.'],
   ['strazak', 'Strażak staje pod domem.'],
-  ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i talizman Wiedźmaka.'],
+  ['czort', 'Czort atakuje. Teraz liczy się Strażak, zamek Klucznika, drzwi Kowala i talizman Wiedźmaka.'],
   ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Posłaniec, Grabarz, Gajowy, Nauczycielka, Sklepowa, Gaduła i osoba, której Młynarz pokazał kartę. Kto właśnie odpadł, już ich nie dostanie.'],
+  ['rybak', 'O świcie wstaje Rybak i pyta o dwie osoby, czy jedna z nich działała jako ostatnia. Liczą się tylko dobrzy.'],
 ];
+/** Dobre postacie, które nocą coś robią, w kolejności działania. Ostatnią z nich wypatruje Rybak. */
+export const GOOD_ORDER = ['muzykant', 'klucznik', 'strazak', 'jasnowidzka', 'sasiadka', 'poslaniec', 'gajowy', 'gadula', 'mlynarz'];
 
 export const MIN_PLAYERS = 5;
 export const MAX_PLAYERS = 15;
 export const BIG_VILLAGE = 7; // od tylu osób Czort ma pomocników, a do wygranej potrzebuje przewagi
 /** Trzy maski dla bandy. Przy 10 i 11 osobach ich nie ma, bo tam wioska ma i tak pod górkę. */
 export const hasMasks = (n) => n >= BIG_VILLAGE && n !== 10 && n !== 11;
+/** Ile drzwi wskazuje Klucznik, gdy żyje `n` osób: najwyżej troje i nie więcej niż połowę sąsiadów. */
+export const doorsFor = (n) => Math.min(3, Math.ceil((n - 1) / 2));
 export const CHILD_FROM = 10; // od tylu osób gra Dziecko niespodzianka: przy mniejszej bandzie łatwo byłoby zgadnąć
 export const DEFAULT_SIZE = 10; // na tyle osób gramy, jeśli nikt tego nie zmieni; wolne domy zajmują wirtualni sąsiedzi
 export const MIN_PEOPLE = 3; // tylu prawdziwych graczy musi być przy stole
@@ -176,8 +191,11 @@ export const POOL = {
 
 const allowed = (k, n) => k !== 'dziecko' || n >= CHILD_FROM;
 
+/** Obie postacie są odporne na atak Czorta (Kowal raz, Wiedźmak zawsze), więc w jednej grze jest najwyżej jedna z nich. */
+export const TOUGH = ['kowal', 'wiedzmak'];
+
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'poslaniec', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz', 'dziewica', 'mlynarz'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'poslaniec', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz', 'dziewica', 'mlynarz', 'klucznik', 'rybak'];
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k) && allowed(k, cards.length));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';
@@ -197,9 +215,6 @@ function shuffled(list, rnd) {
   }
   return a;
 }
-
-/** Obie postacie są odporne na atak Czorta (Kowal raz, Wiedźmak zawsze), więc w jednej grze jest najwyżej jedna z nich. */
-export const TOUGH = ['kowal', 'wiedzmak'];
 
 /** Skład postaci dla n graczy (5–15), za każdym razem inny. Liczby bandy i pechowców są stałe. */
 export function deck(n, rnd = Math.random) {

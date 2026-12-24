@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
-import { deck, NIGHT_ORDER, PLOTKA, ROLES } from '../wioska/js/roles.js';
+import { deck, doorsFor, NIGHT_ORDER, PLOTKA, ROLES } from '../wioska/js/roles.js';
 
 const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -34,8 +34,8 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
   const all = Object.values(ROLES);
   const n = (f) => all.filter(f).length;
-  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [27, 18, 4, 5]);
-  assert.equal(seen.size, 27, 'każda postać kiedyś się trafia');
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [29, 20, 4, 5]);
+  assert.equal(seen.size, 29, 'każda postać kiedyś się trafia');
 });
 
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
@@ -182,7 +182,7 @@ test('Dziecko niespodzianka: cała banda naraz wygrywa grę, pudło nic nie zdra
 });
 
 test('kolejność nocy: Bimbrownik, Muzykant, Wiedźma, Strażak, Czort, wiadomości', () => {
-  assert.deepEqual(NIGHT_ORDER.map((x) => x[0]), ['zegarmistrz', 'bimbrownik', 'muzykant', 'wiedzma', 'strazak', 'czort', 'wiadomosci']);
+  assert.deepEqual(NIGHT_ORDER.map((x) => x[0]), ['zegarmistrz', 'bimbrownik', 'muzykant', 'klucznik', 'wiedzma', 'strazak', 'czort', 'wiadomosci', 'rybak']);
   const CAST = ['czort', 'bimbrownik', 'wiedzma', 'muzykant', 'strazak', 'kowal', 'jasnowidzka', 'gospodarz', 'sasiadka', 'soltys'];
   const night = (picks) => { const s = game(CAST); toNight2(s); for (const [a, b] of Object.entries(picks)) assert.ok(G.pick(s, a, b), a); G.advance(s, 0); return s; };
   let s = night({ p1: 'p4', p4: 'p7', p0: 'p7' });
@@ -694,4 +694,121 @@ test('Młynarz raz w grze pokazuje kartę jednej osobie', () => {
   // Głupek z tą kartą widzi to samo co Młynarz, ale nikt nic nie dostaje
   s = night({ p3: 'p5' }, (g) => { g.players[2].role = 'gospodarz'; g.players[3].mask = 'mlynarz'; });
   assert.ok(s.players[3].shown && /Gracz5: ta osoba widzi/.test(last(s, 3)) && !last(s, 5));
+});
+
+test('Klucznik wskazuje troje drzwi, a zamykają się jedne, w obie strony', () => {
+  const CAST = ['czort', 'bimbrownik', 'klucznik', 'jasnowidzka', 'sasiadka', 'gospodarz', 'kowal', 'muzykant', 'poslaniec', 'strazak'];
+  const locked = {};
+  for (let seed = 1; seed <= 150; seed++) {
+    const s = game(CAST); s.seed = seed * 7919; toNight2(s);
+    assert.equal(G.privateView(s, 'p2').size, 3);
+    for (const bad of ['p0', ['p0'], ['p0', 'p3'], ['p0', 'p0', 'p3'], ['p0', 'p2', 'p3'], ['p0', 'p3', 'p5', 'p6'], ['p0', 'p3', 'x'], null]) assert.equal(G.pick(s, 'p2', bad), false);
+    assert.ok(G.pick(s, 'p2', ['p0', 'p3', 'p5']));
+    G.pick(s, 'p0', 'p5'); G.pick(s, 'p3', 'p0'); G.pick(s, 'p4', 'p0'); G.pick(s, 'p8', 'p3');
+    G.advance(s, 0);
+    const shut = [0, 3, 5].filter((i) => /zamknął twoje drzwi/.test(last(s, i)));
+    const which = shut[0] ?? 5; // Gospodarz nie ma mocy, więc nic nie zauważa
+    locked[which] = (locked[which] || 0) + 1;
+    assert.equal(last(s, 2), 'Gracz0, Gracz3, Gracz5: jedne z tych drzwi zamknęły się na noc.', 'nie wie, które');
+    // Czort idzie do p5: zatrzymuje go własny zamek albo zamek ofiary
+    assert.equal(s.dawn.victim, which === 3 ? 'p5' : null);
+    assert.match(last(s, 4), which === 0 ? /nikt nie wychodził/ : /ktoś wychodził/);
+    assert.match(last(s, 8), /gości pod tym domem: 1/);
+    if (which === 5) assert.match(s.log.at(-1), /Klucznik zamknął te drzwi/);
+    if (which === 0) assert.match(s.log.at(-1), /Klucznik zamknął Czortowi drzwi/);
+  }
+  assert.ok([0, 3, 5].every((i) => locked[i] > 30), JSON.stringify(locked));
+});
+
+test('Klucznik: mniej drzwi w małej wiosce, a Muzykant i Bimbrownik są szybsi', () => {
+  assert.deepEqual([2, 3, 4, 5, 6, 15].map(doorsFor), [1, 1, 2, 2, 3, 3]);
+  const s = game(['czort', 'klucznik', 'muzykant', 'kowal', 'gospodarz', 'gospodarz', 'bimbrownik', 'glupek']); s.players[7].mask = 'klucznik';
+  const night = (picks, left) => {
+    s.players.forEach((p) => { p.alive = true; });
+    s.winner = null;
+    while (s.phase !== 'night') G.advance(s, 0);
+    s.players.forEach((p, i) => { p.alive = left.includes(i); }); s.doorUsed = false;
+    for (const [who, on] of Object.entries(picks)) assert.ok(G.pick(s, who, on), who);
+    G.advance(s, 0);
+    s.winner = null;
+    return s.dawn.victim;
+  };
+  night({}, [0, 1, 2, 3, 4, 5, 6, 7]);
+  // jedne drzwi przy trzech żywych: Czort nie wejdzie, a drzwi Kowala się nie zużyją
+  assert.equal(night({ p1: ['p3'], p0: 'p3' }, [0, 1, 3]), null);
+  assert.equal(s.doorUsed, false);
+  assert.match(last(s, 1), /Gracz3: te drzwi zamknęły się/);
+  // zamknięty Muzykant i tak zagrał, uciszony Klucznik niczego nie zamyka
+  assert.equal(night({ p1: ['p2'], p2: 'p0', p0: 'p1' }, [0, 1, 2]), null);
+  assert.match(last(s, 2), /tu grasz/);
+  assert.equal(night({ p1: ['p2'], p2: 'p1', p0: 'p2' }, [0, 1, 2]), 'p2');
+  assert.equal(night({ p1: ['p4', 'p5'], p6: 'p1', p0: 'p4' }, [0, 1, 4, 5, 6]), 'p4');
+  // Głupek z tą kartą widzi to samo, ale nic nie zamyka
+  assert.equal(night({ p7: ['p4'], p0: 'p4' }, [0, 4, 7]), 'p4');
+  assert.match(last(s, 7), /Gracz4: te drzwi zamknęły się/);
+});
+
+test('Rybak pyta o świcie, kto z dobrych działał ostatni', () => {
+  const CAST = ['czort', 'bimbrownik', 'rybak', 'jasnowidzka', 'gajowy', 'muzykant', 'strazak', 'gospodarz', 'glupek', 'soltys'];
+  const morning = (picks, change = () => {}) => {
+    const s = game(CAST); s.players[8].mask = 'grabarz'; toNight2(s); change(s);
+    assert.equal(G.privateView(s, 'p2').ask, PLOTKA, 'nocą plotkuje jak inni bez mocy');
+    assert.ok(!G.privateView(s, 'p2').canFish && !G.fish(s, 'p2', ['p4', 'p7']));
+    for (const [who, on] of Object.entries(picks)) assert.ok(G.pick(s, who, on));
+    G.advance(s, 0);
+    return s;
+  };
+  const asks = (s, x, y = 'p7') => { assert.ok(G.fish(s, 'p2', [x, y])); return last(s, 2); };
+  const all = { p0: 'p9', p1: 'p9', p3: 'p0', p4: 'p6', p5: 'p9', p6: 'p7' };
+  let s = morning(all);
+  assert.ok(G.privateView(s, 'p2').canFish);
+  assert.equal(G.fish(s, 'p3', ['p4', 'p6']), false, 'tylko Rybak');
+  for (const bad of ['p4', ['p4'], ['p4', 'p4'], ['p4', 'p2'], ['p4', 'x'], ['p4', 'p6', 'p9'], null]) assert.equal(G.fish(s, 'p2', bad), false);
+  assert.match(asks(s, 'p4', 'p0'), /^Gracz4, Gracz0: tak, jedna z tych osób/);
+  assert.equal(G.fish(s, 'p2', ['p3', 'p6']), false, 'raz na świt');
+  assert.match(asks(morning(all), 'p3'), /nie, żadna z tych/);
+  // banda zawsze daje „nie”, tym samym zdaniem co dobrzy, nawet gdy nikt inny nie działał
+  for (const x of ['p0', 'p1']) for (const picks of [all, { p0: 'p9', p1: 'p9' }]) assert.match(asks(morning(picks), x), /nie, żadna z tych/);
+  // uciszony Gajowy nie działał, a kto odpadł, tego nie widać
+  assert.match(asks(morning({ ...all, p5: 'p4' }), 'p3'), /tak,/);
+  s = morning({ ...all, p0: 'p4' });
+  assert.equal(G.fish(s, 'p2', ['p4', 'p3']), false);
+  assert.match(asks(s, 'p3'), /tak,/);
+  // po bimbrze śpi, a kapela pod oknem mu nie szkodzi
+  s = morning({ ...all, p1: 'p2' });
+  assert.ok(!G.privateView(s, 'p2').canFish && /dopiero w południe/.test(last(s, 2)));
+  assert.match(asks(morning({ ...all, p5: 'p2' }), 'p4'), /tak,/);
+  // gdy nocy nie było, nie ma o co pytać
+  s = morning(all); s.skipNight = true;
+  do G.advance(s, 0); while (s.phase !== 'dawn');
+  assert.ok(s.dawn.stolen && !G.privateView(s, 'p2').canFish);
+  // Głupek z tą kartą dostaje zmyśloną odpowiedź
+  s = morning(all, (g) => { g.players[8].mask = 'rybak'; });
+  assert.ok(G.fish(s, 'p8', ['p4', 'p3']) && /ostatni/.test(last(s, 8)));
+});
+
+test('Bełt zabija Czorta, a Kochankę dopiero wtedy, gdy przejęła jego moc', () => {
+  const CAST = ['czort', 'kochanka', 'wiedzmak', 'jasnowidzka', 'sasiadka', 'gospodarz', 'soltys', 'grabarz', 'strazak'];
+  const shot = (target, change = () => {}) => {
+    const s = game(CAST);
+    while (s.phase !== 'day') G.advance(s, 0);
+    change(s);
+    for (const p of s.players) if (s.phase === 'day' && p.alive && p.id !== 'p2') G.markSlip(s, p.id, 'p2', 0);
+    assert.ok(s.phase === 'shot' && G.shoot(s, 'p2', target, 0));
+    return s;
+  };
+  let s = shot('p1');
+  assert.deepEqual([s.dusk.hit, s.players[1].alive, s.players[1].role], [false, true, 'kochanka']);
+  s = shot('p0');
+  assert.deepEqual([s.dusk.hit, s.dusk.heir, s.players[0].alive, s.players[1].role, s.winner], [true, true, false, 'czort', null]);
+  s = shot('p1', (g) => { g.players[0].alive = false; g.players[1].role = 'czort'; });
+  assert.deepEqual([s.dusk.hit, s.players[1].alive, s.winner], [true, false, 'wioska']);
+});
+
+test('Czort sam na sam z Klucznikiem: bez wyroku wygrywa banda', () => {
+  const s = game(['czort', 'klucznik', 'jasnowidzka', 'gospodarz', 'gospodarz', 'gospodarz', 'gospodarz']); toNight2(s);
+  while (s.phase !== 'vote') G.advance(s, 0);
+  s.players.forEach((p, i) => { p.alive = i < 2; });
+  G.advance(s, 0); G.advance(s, 0);
+  assert.deepEqual([s.phase, s.winner], ['end', 'czarty']);
 });

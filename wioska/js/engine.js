@@ -1,6 +1,6 @@
 // Silnik gry „Moja wioska”: czyste funkcje bez DOM i sieci. Cały stan (z tajnymi rolami) trzyma tylko ekran TV.
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
-import { ROLES, PLOTKA, NIGHT_ORDER, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
+import { ROLES, PLOTKA, NIGHT_ORDER, GOOD_ORDER, doorsFor, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
 export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
@@ -24,7 +24,7 @@ export const BREATH = { max: 3, below: 2, living: 3, chance: 0.7 };
 export const SEER = { first: 2, below: 2, chance: 0.7, idle: 0.1, fool: 0.35 };
 
 export function newState() {
-  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, order: [], maiden: false, eventsOn: true, dark: false, breaths: [], seer: null,
+  return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, lastActor: null, order: [], maiden: false, eventsOn: true, dark: false, breaths: [], seer: null,
     tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
 }
 
@@ -43,6 +43,8 @@ const blabs = (s, p) => p.role === 'gadula' && s.round === 1;
 const usesPower = (s, p) => blabs(s, p) || (!!ROLES[face(p)].ask && !(p.role === 'czort' && czortRests(s)) && !(face(p) === 'mlynarz' && p.shown));
 /** Młynarz pokazuje kartę raz w grze, więc może też poczekać. */
 const canWait = (s, p) => s.phase === 'night' && p.alive && face(p) === 'mlynarz' && !p.shown;
+/** Ile osób trzeba dziś wskazać: u Klucznika zwykle trzy, u innych jedną. */
+const pickSize = (s, p) => (face(p) === 'klucznik' ? doorsFor(alive(s).length) : 1);
 /** Powtarzalny los 0–1 z ziarna partii, żeby silnik nie potrzebował Math.random. */
 function luck(s, salt) {
   let h = s.seed ^ (s.round * 2654435761);
@@ -105,7 +107,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   if (!canStart(s)) return false;
   for (let i = botsNeeded(s), k = 0; k < i; k++) s.players.push({ id: 'bot' + k, name: BOTS[k][0], bot: true, role: null, alive: true, info: [] });
   if (cards?.length !== s.players.length) cards = deck(s.players.length, rnd);
-  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.missed = false; p.called = false; p.clocked = false; p.touched = false; p.shown = false; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
+  s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.missed = false; p.called = false; p.clocked = false; p.touched = false; p.shown = false; p.fished = 0; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
   Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], seed: Math.floor(rnd() * 2 ** 31) });
   s.masks = [];
   s.story = null;
@@ -144,8 +146,17 @@ export function targets(s, p) {
   return list.map((x) => x.id);
 }
 
+function pickDoors(s, p, list) {
+  const free = targets(s, p);
+  if (!Array.isArray(list) || list.length !== pickSize(s, p) || new Set(list).size !== list.length || !list.every((x) => free.includes(x))) return false;
+  s.picks[p.id] = list;
+  return true;
+}
+
+/** `target` to jedna osoba, NONE u kogoś, kto może poczekać, a u Klucznika lista osób. */
 export function pick(s, id, target) {
   const p = find(s, id);
+  if (p && face(p) === 'klucznik') return pickDoors(s, p, target);
   if (!p || !(targets(s, p).includes(target) || (target === NONE && canWait(s, p)))) return false;
   s.picks[id] = target;
   return true;
@@ -252,6 +263,20 @@ export function stopClock(s, id) {
   return true;
 }
 
+/** Rybak pyta o świcie, raz na noc. Po bimbrze śpi do południa, a gdy nocy nie było, nie ma o co pytać. */
+export const canFish = (s, p) => s.phase === 'dawn' && !s.winner && !s.dawn.stolen && p.alive && face(p) === 'rybak' && s.drunk !== p.id && p.fished !== s.round && alive(s).length > 2;
+/** Pyta zawsze o parę i nie dowiaduje się, o którą z dwóch osób chodzi. */
+export function fish(s, id, pair) {
+  const p = find(s, id);
+  if (!p || !canFish(s, p) || !Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1]) return false;
+  if (!pair.every((x) => x !== id && find(s, x)?.alive)) return false;
+  p.fished = s.round;
+  const yes = p.role === 'rybak' ? pair.includes(s.lastActor) : luck(s, 'ryba') < 0.35;
+  p.info.push({ round: s.round, ...(yes ? { among: pair, weight: -1.5 } : {}),
+    text: `${pair.map((x) => nameOf(s, x)).join(', ')}: ${yes ? 'tak, jedna z tych osób działała tej nocy jako ostatnia i trzyma z wioską.' : 'nie, żadna z tych osób nie była ostatnia. To mógł być ktoś bez nocnej mocy, ktoś szybszy albo ktoś z bandy.'}` });
+  return true;
+}
+
 export function canPardon(s, p) {
   return s.phase === 'sentence' && !!s.tally?.condemned && !s.pardonUsed && p.role === 'soltys' && p.alive && s.tally.condemned !== p.id;
 }
@@ -298,9 +323,16 @@ const HANGOVER = {
   dziewica: ['touched', 'a wianek leży w kałuży. Jeśli dziś ktoś na ciebie zagłosuje, nic się nie stanie, a moc wianka przepadnie.'],
 };
 const TUNE = 'Pod twoim oknem do rana grała kapela. Nie dało się nic zrobić, moc tej nocy zawiodła.';
+const LOCK = 'W nocy ktoś zamknął twoje drzwi od zewnątrz. Nie dało się wyjść, moc tej nocy zawiodła.';
+/** Ucisza osobę, która nie zdążyła jeszcze użyć mocy; `faster` to postacie, które działają wcześniej. */
+function hush(s, n, target, text, faster) {
+  if (faster.includes(find(s, target).role)) return;
+  n.hushed.push(target);
+  n.blocked[target] ||= text;
+}
 
 /** Zmyślona wiadomość dla Wioskowego głupka: brzmi jak prawdziwa, ale jest losowa. */
-function fib(s, p, x, victim) {
+function fib(s, p, x, victim, tried) {
   const others = alive(s).filter((g) => g !== p);
   const odds = luck(s, 'glupek');
   switch (p.mask) {
@@ -324,10 +356,12 @@ function fib(s, p, x, victim) {
     }
     case 'strazak': return x && [`${x.name}: tu czuwasz tej nocy.`];
     case 'muzykant': return x && [`${x.name}: tu grasz do rana.`];
+    case 'klucznik': return tried && [rusty(s, tried)];
     case 'mlynarz': return !p.shown && x && [shownTo(x)];
     default: return null;
   }
 }
+const rusty = (s, ids) => (ids.length > 1 ? `${ids.map((x) => nameOf(s, x)).join(', ')}: jedne z tych drzwi zamknęły się na noc.` : `${nameOf(s, ids[0])}: te drzwi zamknęły się na noc.`);
 const shownTo = (x) => `${x.name}: ta osoba widzi dziś twoją kartę.`;
 const names = (list) => list.map((g) => g.name).join(', ');
 const trapped = (x, two) => `${x.name}: wnyki zadziałały! Ślady prowadzą do dwóch osób: ${names(two)}. Jedna z nich to Czort.`;
@@ -340,17 +374,18 @@ const STEPS = {
     n.blocked[target] = FOG;
     s.drunk = target;
   },
-  muzykant(s, n, target) {
-    if (!target || find(s, target).role === 'bimbrownik') return; // on już zdążył wyjść i poczęstować
-    n.tune = target;
-    n.blocked[target] ||= TUNE;
+  muzykant(s, n, target) { if (target) hush(s, n, target, TUNE, ['bimbrownik']); },
+  klucznik(s, n, target) {
+    if (!target) return;
+    n.locked = target; // do środka też nikt nie wejdzie
+    hush(s, n, target, LOCK, ['bimbrownik', 'muzykant']);
   },
   wiedzma(s, n, target) { s.cursed = target || null; },
   strazak(s, n, target) { n.saved = target; },
   czort(s, n, target) {
     if (czortRests(s) || !target) return;
     n.hit = target;
-    if (target === n.saved) return;
+    if (target === n.saved || target === n.locked) return;
     const { role } = find(s, target);
     n.door = role === 'kowal' && !s.doorUsed && !n.blocked[target];
     n.talisman = role === 'wiedzmak' && s.drunk !== target; // broni każdej nocy, zawodzi tylko po bimbrze
@@ -370,20 +405,27 @@ function wanderer(s, victim) {
 
 function resolveNight(s, now) {
   const by = (role) => alive(s).find((p) => p.role === role);
-  const n = { blocked: {}, tune: null, saved: null, hit: null, door: false, talisman: false, victim: null };
+  const n = { blocked: {}, hushed: [], locked: null, saved: null, hit: null, door: false, talisman: false, victim: null };
   s.drunk = s.cursed = null;
+  // z domów wskazanych przez Klucznika zamyka się jeden, wylosowany; dalej liczy się już tylko on
+  const tried = {};
+  for (const p of alive(s)) if (Array.isArray(s.picks[p.id])) {
+    tried[p.id] = s.picks[p.id];
+    s.picks[p.id] = draw(s, tried[p.id].map((id) => find(s, id)), 1, 'zamek')[0].id;
+  }
   for (const [role] of NIGHT_ORDER) {
     const p = STEPS[role] && by(role);
     if (p) STEPS[role](s, n, n.blocked[p.id] ? null : s.picks[p.id]);
   }
-  const { blocked, tune, hit, door, talisman, victim } = n;
+  const acted = GOOD_ORDER.map((role) => by(role)).filter((p) => p && usesPower(s, p) && s.picks[p.id] && s.picks[p.id] !== NONE && !n.blocked[p.id]);
+  const { blocked, hushed, locked, hit, door, talisman, victim } = n;
   const second = wanderer(s, victim);
-  // zakaz „dwie noce z rzędu” dotyczy też Głupka, który ma się za Strażaka albo Muzykanta
+  // zakaz „dwie noce z rzędu” dotyczy też Głupka, który ma się za Strażaka, Muzykanta albo Klucznika
   const lastPick = (role) => s.picks[alive(s).find((p) => face(p) === role)?.id] || null;
   s.lastGuard = lastPick('strazak');
   s.lastTune = lastPick('muzykant');
-  /** Czy ta osoba naprawdę wyszła dziś z domu. Pod oknem z kapelą nikt się nie wymknie. */
-  const wentOut = (p) => ROLES[face(p)].out && usesPower(s, p) && !!s.picks[p.id] && p.id !== tune;
+  /** Czy ta osoba naprawdę wyszła dziś z domu. Z zamkniętego domu ani spod okna z kapelą nikt się nie wymknie. */
+  const wentOut = (p) => ROLES[face(p)].out && usesPower(s, p) && !!s.picks[p.id] && s.picks[p.id] !== NONE && !hushed.includes(p.id);
 
   // Plotki: podejrzenia osób, które nie używały tej nocy mocy
   const top = leader(count(alive(s).filter((p) => !usesPower(s, p)).map((p) => s.picks[p.id]).filter(Boolean)));
@@ -394,7 +436,7 @@ function resolveNight(s, now) {
     const x = t && find(s, t);
     let text = '';
     let fact = {}; // to samo co tekst, ale czytelne dla wirtualnych sąsiadów
-    if (p.mask) [text, fact = {}] = fib(s, p, x, victim) || [''];
+    if (p.mask) [text, fact = {}] = fib(s, p, x, victim, tried[p.id]) || [''];
     else if (p.role === 'jasnowidzka' && t) {
       fact = { about: t, band: (inBand(x) && x.role !== 'kochanka') || x.role === 'kominiarz' };
       text = fact.band ? `${x.name}: coś tu śmierdzi siarką! Trzyma z Czortem.` : `${x.name}: czyste sumienie, żadnej siarki.`;
@@ -402,7 +444,7 @@ function resolveNight(s, now) {
       fact = { about: t, out: wentOut(x) };
       text = fact.out ? `${x.name}: ktoś wychodził nocą z tego domu!` : `${x.name}: nikt nie wychodził całą noc.`;
     } else if (p.role === 'poslaniec' && t) {
-      const guests = alive(s).filter((g) => wentOut(g) && s.picks[g.id] === t).length;
+      const guests = alive(s).filter((g) => wentOut(g) && (tried[g.id] || [s.picks[g.id]]).includes(t)).length;
       text = `${x.name}: liczba nocnych gości pod tym domem: ${guests}.`;
     } else if (p.role === 'gajowy' && t) {
       const czort = by('czort');
@@ -428,12 +470,14 @@ function resolveNight(s, now) {
       text = `${nameOf(s, t)}: tu grasz do rana.`;
     } else if (p.role === 'mlynarz' && t && !p.shown) {
       text = shownTo(x);
+    } else if (p.role === 'klucznik' && t) {
+      text = rusty(s, tried[p.id]);
     } else if (p.id === hit && door) {
       text = 'W nocy ktoś szarpał za klamkę, ale drzwi wytrzymały. Drugi raz już nie wytrzymają.';
-    } else if (['czort', 'wiedzma'].includes(p.role) && t && usesPower(s, p) && blocked[p.id]) text = TUNE;
+    } else if (['czort', 'wiedzma'].includes(p.role) && t && usesPower(s, p) && blocked[p.id]) text = blocked[p.id];
     if (face(p) === 'mlynarz' && t && !p.shown) {
       if (x === victim || x === second) text = `${x.name}: w tym domu zgasło światło, więc nikt nie zobaczył twojej karty. Możesz ją jeszcze komuś pokazać.`;
-      else if (!blocked[p.id] || p.id === s.drunk) p.shown = true; // po bimbrze okazja przepada, pod oknem z kapelą zostaje
+      else if (!blocked[p.id] || p.id === s.drunk) p.shown = true; // po bimbrze okazja przepada, przy kapeli i zamkniętych drzwiach zostaje
       if (p.shown && p.role === 'mlynarz' && !blocked[p.id]) notes.push([x, { about: p.id, band: false }, `${p.name} pokazuje ci swoją kartę: to Młynarz. Możesz mieć pewność.`]);
       if (p.id === s.drunk) blocked[p.id] = `${FOG} Nikt nie zobaczył twojej karty, a okazja przepadła.`;
     }
@@ -442,13 +486,14 @@ function resolveNight(s, now) {
     if (how && !p[spent]) notes.push([p, {}, `Ktoś cię poczęstował czymś mocnym. Nic nie pamiętasz, ${how} Do jutra przejdzie.`]);
     if (p.id === s.drunk && p.role === 'wiedzmak') notes.push([p, {}, 'Ktoś cię poczęstował czymś mocnym. Tej nocy talizman milczał i cię nie chronił, a ręka drży: dziś twój bełt chybi.']);
     if (p.id === hit && talisman) notes.push([p, { talisman: true }, 'Talizman na twojej szyi zadrżał. Czort przyszedł po ciebie i odszedł z niczym.']);
+    if (p.id === s.drunk && face(p) === 'rybak') notes.push([p, {}, 'Ktoś cię poczęstował czymś mocnym. Wstajesz dopiero w południe, więc dziś nikogo nie wypatrzysz.']);
     if (p.id === s.cursed) notes.push([p, {}, 'Ktoś rzucił na ciebie urok. Dziś twój głos nie będzie policzony.']);
     if (blabs(s, p) && t && !blocked[p.id] && !inBand(x) && by('czort')) notes.push([by('czort'), { about: t, card: x.role }, `Ktoś się przed tobą wygadał. ${x.name}: karta tej osoby to ${ROLES[x.role].name}.`]);
   }
 
   if (victim) { kill(s, victim, 'noc'); s.log.push(`Noc ${s.round}: zgasło światło w domu: ${victim.name}.`); }
-  else if (hit) s.log.push(`Noc ${s.round}: Czort przyszedł po: ${nameOf(s, hit)}, ale ${door ? 'drzwi Kowala wytrzymały' : talisman ? 'talizman Wiedźmaka zadrżał i go odpędził' : 'Strażak był na miejscu'}.`);
-  else if (tune && find(s, tune).role === 'czort' && !czortRests(s)) s.log.push(`Noc ${s.round}: Muzykant grał Czortowi pod oknem i nikt nie odpadł.`);
+  else if (hit) s.log.push(`Noc ${s.round}: Czort przyszedł po: ${nameOf(s, hit)}, ale ${door ? 'drzwi Kowala wytrzymały' : talisman ? 'talizman Wiedźmaka zadrżał i go odpędził' : hit === locked ? 'Klucznik zamknął te drzwi' : 'Strażak był na miejscu'}.`);
+  else if (hushed.includes(by('czort')?.id) && !czortRests(s)) s.log.push(`Noc ${s.round}: ${locked === by('czort').id ? 'Klucznik zamknął Czortowi drzwi' : 'Muzykant grał Czortowi pod oknem'} i nikt nie odpadł.`);
   else s.log.push(`Noc ${s.round}: spokojna.`);
   if (second) {
     s.dark = false;
@@ -457,6 +502,7 @@ function resolveNight(s, now) {
   }
   for (const [p, fact, text] of notes) if (p.alive) p.info.push({ round: s.round, text, ...fact });
 
+  s.lastActor = acted.findLast((p) => p.alive)?.id || null; // kto właśnie odpadł, tego Rybak nie zobaczy
   s.dawn = { victim: victim?.id || null, second: second?.id || null, job: second?.role || null, tale: Math.floor(luck(s, 'opowieść') * 3), whisper: top && top.n >= 2 && find(s, top.id).alive ? top.id : null };
   checkWin(s);
   enter(s, 'dawn', TIMES.dawn, now);
@@ -566,8 +612,8 @@ function resolveSentence(s, now) {
   const p = find(s, s.tally.condemned);
   if (!p) {
     s.log.push(`Dzień ${s.round}: nikt nie został skazany.`);
-    // Został tylko Czort i Wiedźmak, którego noc nie ruszy: bez wyroku gra nie miałaby końca
-    if (alive(s).length === 2 && alive(s).some((x) => x.role === 'wiedzmak')) { s.winner = 'czarty'; enter(s, 'end', 0, now); } else nextNight(s, now);
+    // Został tylko Czort i ktoś, kogo noc nie ruszy (Wiedźmak ma talizman, Klucznik zamyka jedyne drzwi): bez wyroku gra nie miałaby końca
+    if (alive(s).length === 2 && alive(s).some((x) => ['wiedzmak', 'klucznik'].includes(x.role))) { s.winner = 'czarty'; enter(s, 'end', 0, now); } else nextNight(s, now);
     return;
   }
   const band = inBand(p);
@@ -694,9 +740,9 @@ export function privateView(s, id) {
   const masks = !inBand(p) || (!boss && !masksSettled(s)) ? [] : s.masks.map((m, i) => ({ i, role: m.role, to: m.to })).filter((m) => boss || m.to === id);
   return {
     role: face(p), mates, masks, boss, settled: inBand(p) && masksSettled(s), info: p.info, ready: !!s.ready[id],
-    ask: s.phase === 'night' && p.alive ? ((p.role === 'czort' && czortRests(s)) || blabs(s, p) ? r.askFirst : p.shown ? null : r.ask) || PLOTKA : null, canWait: canWait(s, p),
+    ask: s.phase === 'night' && p.alive ? ((p.role === 'czort' && czortRests(s)) || blabs(s, p) ? r.askFirst : p.shown ? null : r.ask) || PLOTKA : null, canWait: canWait(s, p), size: pickSize(s, p),
     targets: targets(s, p), pick: s.phase === 'night' ? s.picks[id] || null : null,
     vote: s.phase === 'vote' ? s.votes[id] || null : null,
-    canPardon: canPardon(s, p), canShoot: s.phase === 'shot' && s.hired === id, slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, canClock: canClock(s, p), clocked: !!p.clocked,
+    canPardon: canPardon(s, p), canFish: canFish(s, p), canShoot: s.phase === 'shot' && s.hired === id, slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, canClock: canClock(s, p), clocked: !!p.clocked,
   };
 }
