@@ -185,7 +185,11 @@ try {
   for (const b of wire) {
     const m = JSON.parse(Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))));
     read++;
-    if (m.t === 'pub' && m.s.phase !== 'end') assert.ok(!/"role"|jasnowidzka|kochanka/.test(JSON.stringify(m)));
+    if (m.t === 'pub' && m.s.phase !== 'end') {
+      const { seer, ...rest } = m.s; // Wędrowny jasnowidz celowo mówi wszystkim nazwy kart, ale nigdy imion
+      assert.ok(!/"role"|jasnowidzka|kochanka/.test(JSON.stringify(rest)));
+      if (seer) assert.deepEqual(Object.keys(seer).sort(), ['cards', 'fool', 'poisoned']);
+    }
     if (m.t === 'priv') assert.deepEqual(Object.keys(m).sort(), ['c', 't', 'to']);
   }
   assert.ok(read > 100);
