@@ -36,6 +36,8 @@ export class Narrator {
     this.failures = 0;
     this.pausedUntil = 0;
     this.audio = new Audio();
+    this.held = null; // pauza: { free: obietnica, open() }
+    this.speech = null; // { hold(), release() } tego, co właśnie słychać
   }
 
   /** Wołane z dotknięcia: iPhone pozwala potem mówić temu samemu odtwarzaczowi bez kolejnych dotknięć. */
@@ -88,8 +90,27 @@ export class Narrator {
     return URL.createObjectURL(await res.blob());
   }
 
+  /** Pauza: głos milknie w pół słowa, a następne zdanie czeka. */
+  hold() {
+    if (this.held) return;
+    let open;
+    const free = new Promise((resolve) => { open = resolve; });
+    this.held = { free, open };
+    this.speech?.hold();
+  }
+
+  /** Koniec pauzy: nagranie rusza z tego samego miejsca, a głos urządzenia od początku przerwanego zdania. */
+  release() {
+    if (!this.held) return;
+    this.held.open();
+    this.held = null;
+    this.speech?.release();
+  }
+
   stop() {
     this.token++;
+    this.held?.open();
+    this.held = null;
     this.audio.pause();
     globalThis.speechSynthesis?.cancel();
     this.finish?.();
@@ -106,10 +127,12 @@ export class Narrator {
     let src = null;
     if (this.mode === 'ai') {
       if (situation) line = await this._write(situation).catch(() => text);
+      await this.held?.free;
       if (token !== this.token) return;
       src = await this._record(line).catch(() => null);
-      if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
     }
+    await this.held?.free;
+    if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
     onStart(stripTags(line));
     if (this.mode === 'off') return;
     const played = src && await this._play(src);
@@ -124,6 +147,7 @@ export class Narrator {
     let next = record(0);
     for (let i = 0; i < parts.length; i++) {
       const src = await next;
+      await this.held?.free;
       if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
       next = record(i + 1);
       const text = stripTags(parts[i]);
@@ -134,40 +158,60 @@ export class Narrator {
     }
   }
 
-  /** Bez głosu: czas na przeczytanie tekstu z ekranu. */
-  _read(text) {
+  /** Wspólna oprawa czytania: zegar bezpieczeństwa, który staje na czas pauzy, i jeden koniec. */
+  _speak(ms, start, { hold = () => {}, release = () => {}, end = () => {} } = {}) {
     return new Promise((resolve) => {
-      const done = () => { clearTimeout(timer); this.finish = null; resolve(); };
-      const timer = setTimeout(done, 1500 + text.length * 55);
+      let left = ms;
+      let since = Date.now();
+      let timer = 0;
+      const done = (ok = true) => {
+        clearTimeout(timer);
+        if (this.speech === speech) this.finish = this.speech = null;
+        end();
+        resolve(ok);
+      };
+      const speech = {
+        hold: () => { clearTimeout(timer); left -= Date.now() - since; hold(); },
+        release: () => { since = Date.now(); timer = setTimeout(done, Math.max(0, left)); release(done); },
+      };
+      timer = setTimeout(done, ms);
+      this.speech = speech;
       this.finish = done;
+      start(done);
     });
   }
+
+  /** Bez głosu: czas na przeczytanie tekstu z ekranu. */
+  _read(text) { return this._speak(1500 + text.length * 55, () => {}); }
 
   _play(src) {
-    return new Promise((resolve) => {
-      const a = this.audio;
+    const a = this.audio;
+    const go = (done) => a.play().catch(() => { if (!this.held) done(false); }); // pauza też przerywa play()
+    return this._speak(45000, (done) => {
       a.src = src;
-      const guard = setTimeout(() => done(true), 45000);
-      const done = (ok) => { clearTimeout(guard); a.pause(); URL.revokeObjectURL(src); this.finish = null; resolve(ok); };
-      this.finish = () => done(true);
       a.onended = () => done(true);
       a.onerror = () => done(false);
-      a.play().catch(() => done(false));
-    });
+      go(done);
+    }, { hold: () => a.pause(), release: go, end: () => { a.onended = a.onerror = null; a.pause(); URL.revokeObjectURL(src); } });
   }
 
+  /** Zdanie po zdaniu, bo wstrzymywanie mowy w przeglądarkach bywa zawodne: po pauzie wraca przerwane zdanie. */
   _device(text) {
     const synth = globalThis.speechSynthesis;
     const voice = synth?.getVoices().find((v) => /^pl/i.test(v.lang));
     if (!voice) return Promise.resolve(false); // bez polskiego głosu lepiej sam tekst
-    return new Promise((resolve) => {
-      const u = new SpeechSynthesisUtterance(text);
+    const parts = text.match(/[^.!?…]+[.!?…]*[”"]?\s*/g) || [text];
+    let i = 0;
+    let turn = 0;
+    const go = (done) => {
+      const mine = ++turn;
+      if (i >= parts.length) { done(); return; }
+      const u = new SpeechSynthesisUtterance(parts[i]);
       Object.assign(u, { voice, lang: 'pl-PL', rate: 0.95, pitch: 0.85 });
-      const guard = setTimeout(() => done(), 4000 + text.length * 110);
-      const done = () => { clearTimeout(guard); this.finish = null; resolve(true); };
-      this.finish = done;
-      u.onend = u.onerror = done;
+      u.onend = u.onerror = () => { if (mine === turn) { i++; go(done); } };
       synth.speak(u);
-    });
+    };
+    const quiet = () => { turn++; synth.cancel(); };
+    return this._speak(4000 + text.length * 110, go, { hold: quiet, release: go, end: quiet });
   }
 }

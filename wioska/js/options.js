@@ -51,7 +51,7 @@ export function openOptions(rows, set) {
 /** Wybór przed startem demo. start('device' | 'ai' | 'off') */
 export function openDemo(start) {
   const d = dialog('hint demo');
-  d.innerHTML = `<h2>Demo</h2><p>Dziesięć botów rozegra jedną całą grę, a Guślarz ją poprowadzi. Trwa to zwykle 10–15 minut. Zobaczysz też to, co w grze jest tajne: karty botów i ich nocne wybory. Przycisk „Zakończ demo” zatrzymuje wszystko od razu, a po jednej grze demo kończy się samo.</p>
+  d.innerHTML = `<h2>Demo</h2><p>Dziesięć botów rozegra jedną całą grę, a Guślarz ją poprowadzi. Trwa to zwykle 10–15 minut. Zobaczysz też to, co w grze jest tajne: karty botów i dziennik, w którym widać, co zrobił każdy bot i dlaczego. „Pauza” zatrzymuje grę i głos w miejscu, „Zakończ demo” wyłącza wszystko od razu, a po jednej grze demo kończy się samo.</p>
     <button class="btn main" data-demo="device">Głos urządzenia, za darmo</button>
     <button class="btn" data-demo="ai">Głos AI, zużywa kredyty</button>
     <p class="small">Jedno demo z głosem AI to zwykle 3–5 tysięcy znaków w ElevenLabs i kilkanaście zapytań do AI.</p>

@@ -11,8 +11,9 @@ import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
 import { Film } from './film.js';
 import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
+import { newJournal, digest, journalHtml } from './journal.js';
 import { ask, openDemo, openOptions } from './options.js';
-import { unlockSound, bell, setWind, music, hit, duck, setMuted } from './sound.js';
+import { unlockSound, bell, setWind, music, hit, duck, setMuted, holdSound } from './sound.js';
 
 const SAVE = 'wioska.tv.v2';
 const SILENCE_MS = 90000; // tyle bez żadnego telefonu i gra sama staje (nie opowiada do pustego pokoju)
@@ -31,7 +32,9 @@ let quietReason = '';
 let lastHeard = Date.now();
 let compact = false; // telefon jako Guślarz (gra bez telewizora)
 let asleep = false; // gra stanęła, bo ten ekran był zablokowany
-let peek = true; // w demo: karty i nocne wybory botów na wierzchu
+let peek = true; // w demo: karty botów na wierzchu
+let diary = true; // w demo: otwarty dziennik
+let frozenAt = null; // chwila, w której stanęła gra
 const keys = new Map(); // id → wspólny klucz z telefonem
 const narrator = new Narrator();
 const now = () => Date.now();
@@ -55,6 +58,7 @@ async function sendPrivate(id) {
   room?.send({ t: 'priv', to: id, c: b64u(await seal(await keyFor(id), view)) });
 }
 function changed() {
+  if (!veiled) digest(game.state);
   persist();
   render();
   sendPublic();
@@ -101,11 +105,35 @@ async function onMessage(m) {
   else sendPrivate(id);
 }
 
+// ——— Pauza ———
+/** Zatrzymuje albo puszcza dalej wszystko, co biegnie na tym ekranie: głos, film, muzykę i ich zegary. */
+function freeze(on) {
+  if (on === (frozenAt != null)) return;
+  if (on) { frozenAt = now(); clearTimeout(take.timer); narrator.hold(); } else {
+    const gap = now() - frozenAt;
+    frozenAt = null;
+    busyUntil += gap;
+    take.at += gap;
+    if (game.demo) game.demo += gap;
+    narrator.release();
+  }
+  film.hold(on);
+  holdSound(on);
+}
+function setPaused(on) {
+  const s = game.state;
+  if ((s.pausedLeft != null) !== on && !G.pause(s, now())) return false;
+  freeze(on);
+  return true;
+}
+
 // ——— Przebieg gry ———
 /** Po każdej zmianie fazy: dźwięk, opowieść, odsłonięcie wyniku. */
 function entered() {
   const s = game.state;
   const { phase } = s;
+  if (s.pausedLeft == null) freeze(false);
+  if (phase === 'end') diary = false; // finał zajmuje cały ekran
   spoken = '';
   quietReason = '';
   showPrivate(false);
@@ -183,7 +211,7 @@ function bandCalled() {
 }
 function choose(stage) {
   const s = game.state;
-  if (s.pausedLeft != null) G.pause(s, now());
+  setPaused(false);
   lastHeard = now();
   quietReason = '';
   tellStory(stage);
@@ -195,8 +223,8 @@ function loop() {
   const playing = !['lobby', 'end'].includes(s.phase);
   if (game.demo) {
     lastHeard = now(); // demo nie czeka na telefony
-    if (playing) game.ended = now();
-    if (now() - game.ended > DEMO_REST_MS || now() - game.demo > DEMO_MAX_MS) { closeDemo(); return; }
+    if (playing || diary) game.ended = now(); // otwarty dziennik można doczytać
+    if (frozenAt == null && now() - game.ended > DEMO_REST_MS || frozenAt == null && now() - game.demo > DEMO_MAX_MS) { closeDemo(); return; }
   }
   if (playing && s.pausedLeft == null) {
     // liczą się tylko prawdziwi gracze: wirtualni sąsiedzi sami nie utrzymają gry przy życiu
@@ -225,8 +253,7 @@ async function speakPlan(s) {
   plan.forEach((c, i) => { if (!s.said.includes(c)) c.text = texts[i]; });
 }
 function autoPause(reason) {
-  narrator.stop();
-  G.pause(game.state, now());
+  setPaused(true);
   // po wznowieniu zostaje czas na wybór
   game.state.pausedLeft = Math.max(game.state.pausedLeft, 30000);
   quietReason = reason;
@@ -326,16 +353,6 @@ function panel(s) {
   }
 }
 
-/** Demo: co boty robią po cichu. Nocą ich wybory, o świcie to, czego się dowiedziały. */
-function secrets(s) {
-  const who = (p) => `<b>${esc(p.name)}</b> (${ROLES[p.role].name})`;
-  const of = (id) => s.players.find((p) => p.id === id);
-  let rows = [];
-  if (s.phase === 'night') rows = Object.entries(s.picks).map(([id, t]) => `${who(of(id))}: ${t === G.NONE ? 'czeka' : [t].flat().map(nameOf).join(', ')}`);
-  if (s.phase === 'dawn' && !veiled) rows = s.players.flatMap((p) => p.info.filter((i) => i.round === s.round && !i.day).map((i) => `${who(p)}: ${esc(i.text)}`)).slice(0, 5);
-  return rows.length ? `<ul class="votes secrets">${rows.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
-}
-
 function ending(s) {
   const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', wianek: 'wianek Dziewicy, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
   const cast = [...s.players].sort((a, b) => G.inBand(b) - G.inBand(a));
@@ -412,17 +429,17 @@ function direct(s) {
   const scene = sceneFor(s);
   if (scene.key !== take.key) {
     clearTimeout(take.timer);
-    take = { key: scene.key, at: now() };
+    take = { key: scene.key, at: frozenAt ?? now() };
     if (scene.shots) film.play(scene.shots, scene.again); else film.stop();
     $('panel').animate([{ opacity: 0, letterSpacing: '.12em', filter: 'blur(10px)' }, { opacity: 1, letterSpacing: 'normal', filter: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.2,1)' });
   }
-  const t = now() - take.at;
+  const t = (frozenAt ?? now()) - take.at;
   const cut = !!scene.shots && (scene.ms == null || t < scene.ms);
   if (scene.shots && !cut) film.stop();
   const dark = s.phase === 'dawn' && !veiled && s.dawn.victim && !s.dawn.second;
   const beats = [scene.ms, scene.title, ...(dark ? [scene.ms + LIGHT_OUT, scene.ms + LIGHT_OUT + 4500] : [])].filter((x) => x > t);
   clearTimeout(take.timer);
-  if (beats.length) take.timer = setTimeout(() => game?.state === s && render(), Math.min(...beats) - t + 20);
+  if (beats.length && frozenAt == null) take.timer = setTimeout(() => game?.state === s && render(), Math.min(...beats) - t + 20);
 
   let target = null;
   if (dark && !cut && t < scene.ms + LIGHT_OUT + 4500) target = s.dawn.victim;
@@ -438,7 +455,7 @@ function direct(s) {
   html($('reveal'), face ? `${portrait(face[0])}<b>${ROLES[face[0]].name}</b><span>${nameOf(face[1])}</span>` : '');
   Object.assign(document.body.dataset, { cut: cut ? 'tak' : '', face: face ? 'tak' : '', focus: target && !cut ? 'tak' : '' });
   const waiting = !!scene.title && t < scene.title && !compact;
-  music(s.pausedLeft != null ? null : { lobby: 'ogien', roles: 'ogien', night: 'groza', vote: 'bebny', sentence: 'groza', shot: 'bebny' }[s.phase] || (s.phase === 'end' && !veiled ? 'ogien' : null));
+  music({ lobby: 'ogien', roles: 'ogien', night: 'groza', vote: 'bebny', sentence: 'groza', shot: 'bebny' }[s.phase] || (s.phase === 'end' && !veiled ? 'ogien' : null));
   return { lit: lit ? [s.dawn.victim] : [], waiting };
 }
 const hutAt = (s, id) => spots(s.players.length)[s.players.findIndex((p) => p.id === id)];
@@ -473,7 +490,7 @@ function render() {
   $('panel').hidden = ended;
   $('ending').hidden = !ended;
   const focused = $('panel').contains(document.activeElement) && document.activeElement.id;
-  html($('panel'), panel(s) + (game.demo && peek ? secrets(s) : ''));
+  html($('panel'), panel(s));
   if (focused) $(focused)?.focus({ preventScroll: true });
   const h = $('panel').querySelector('h1');
   h?.classList.toggle('long', h.textContent.length > 18);
@@ -501,6 +518,12 @@ function render() {
   $('voice').hidden = s.phase === 'lobby' || !!game.demo; // w demo głos wybiera się przed startem
   $('music').hidden = s.phase === 'lobby';
   $('peek').hidden = !game.demo || s.phase === 'end';
+  document.body.dataset.paused = s.pausedLeft != null ? 'tak' : '';
+  document.body.dataset.diary = game.demo && diary ? 'tak' : '';
+  $('diary').hidden = !game.demo;
+  $('diary').textContent = diary ? 'Ukryj dziennik' : 'Dziennik';
+  $('journal').hidden = !game.demo || !diary;
+  if (game.demo && diary) drawJournal(s);
   $('peek').textContent = peek ? 'Karty: odkryte' : 'Karty: zakryte';
   $('music').textContent = silent ? 'Muzyka: nie' : 'Muzyka: tak';
   $('pause').hidden = !playing;
@@ -511,6 +534,13 @@ function render() {
   $('next').textContent = s.story ? 'Pomiń' : s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? game.demo ? 'Zamknij demo' : 'Jeszcze raz' : 'Dalej';
   $('next').disabled = s.phase === 'lobby' && !G.canStart(s);
   drawTimer();
+}
+/** Nowe wpisy przewijają dziennik na dół, chyba że ktoś czyta wcześniejsze. */
+function drawJournal(s) {
+  const list = $('entries');
+  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  html(list, journalHtml(s));
+  if (atEnd) list.scrollTop = list.scrollHeight;
 }
 function drawTimer() {
   const { left, paused } = G.publicView(game.state, now());
@@ -554,6 +584,7 @@ $('panel').addEventListener('click', async (e) => {
 let stopArmed = false;
 function toLobby() {
   narrator.stop();
+  freeze(false);
   setWind(false);
   veiled = false;
   spoken = '';
@@ -565,17 +596,17 @@ $('next').addEventListener('click', () => {
   if (s.phase === 'end') { if (game.demo) closeDemo(); else toLobby(); return; }
   if (s.story) { choose(s.story === 'intro' && !game.demo ? 'choice' : 'outro'); return; }
   if (s.phase === 'lobby') { if (!G.start(s, now(), Math.random, testCards())) return; }
-  else { if (s.pausedLeft != null) G.pause(s, now()); G.advance(s, now()); }
+  else { setPaused(false); G.advance(s, now()); }
   lastHeard = now();
   entered();
 });
 $('pause').addEventListener('click', () => {
-  G.pause(game.state, now());
-  if (game.state.pausedLeft != null) narrator.stop();
+  setPaused(game.state.pausedLeft == null);
   lastHeard = now();
   quietReason = '';
   changed();
 });
+$('diary').addEventListener('click', () => { diary = !diary; render(); });
 $('peek').addEventListener('click', () => { peek = !peek; render(); });
 $('stop').addEventListener('click', () => {
   if (game.demo) { closeDemo(); return; }
@@ -630,6 +661,7 @@ async function open(saved) {
     quietReason = 'Gra odtworzona. Kliknij „Wznów”, gdy wszyscy będą gotowi.';
   }
   showGame();
+  if (game.state.pausedLeft != null) freeze(true);
   if (game.hostPlays) { showPrivate(true); showPrivate(false); }
   changed();
   setInterval(loop, 250);
@@ -641,7 +673,7 @@ function startDemo(mode) {
   setMuted(silent);
   narrator.mode = mode;
   narrator.unlock();
-  game = { demo: now(), ended: now(), state: { ...G.newState(), demo: true }, pubs: {} };
+  game = { demo: now(), ended: now(), state: { ...G.newState(), demo: true, journal: newJournal() }, pubs: {} };
   showGame();
   G.start(game.state, now(), Math.random, testCards());
   entered();
@@ -675,7 +707,7 @@ const saved = load(SAVE);
 $('resume').hidden = !saved?.state?.players.length;
 onReturn((ms) => {
   if (!game) return;
-  unlockSound();
+  if (frozenAt == null) unlockSound();
   if (ms > 5000) room?.reconnect();
   lastHeard = now();
   if (!asleep) return;
@@ -683,11 +715,11 @@ onReturn((ms) => {
   const s = game.state;
   if (s.pausedLeft == null) return;
   s.pausedLeft = Math.max(s.pausedLeft, 15000);
-  G.pause(s, now());
+  setPaused(false);
   changed();
 }, () => {
   if (!game || ['lobby', 'end'].includes(game.state.phase) || game.state.pausedLeft != null) return;
-  asleep = G.pause(game.state, now());
+  asleep = setPaused(true);
   changed();
 });
 $('open').addEventListener('click', () => open());

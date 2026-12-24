@@ -458,8 +458,9 @@ test('noc nie kończy się przed czasem minimalnym, pauza zatrzymuje zegar', () 
   assert.equal(G.tick(s, 5000), false);
   G.pause(s, 6000);
   assert.equal(G.tick(s, 999000), false);
-  G.pause(s, 999000);
-  assert.equal(G.tick(s, 999001), true);
+  G.pause(s, 999000); // przerwa nie liczy się do nocy: przed nią minęło 6 sekund
+  assert.equal(G.tick(s, 999001), false);
+  assert.equal(G.tick(s, 999000 + 6001), true);
 });
 
 test('2200 losowych partii zawsze się kończy; obie strony wygrywają', () => {

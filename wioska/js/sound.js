@@ -8,6 +8,9 @@ export function unlockSound() {
   ctx?.resume();
 }
 
+/** Pauza gry: wszystkie dźwięki stają w miejscu. */
+export function holdSound(on) { if (on) ctx?.suspend(); else ctx?.resume(); }
+
 export function bell(times = 1, pitch = 196) {
   if (!ctx) return;
   for (let i = 0; i < times; i++) {
