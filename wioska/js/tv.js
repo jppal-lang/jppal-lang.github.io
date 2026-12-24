@@ -258,7 +258,7 @@ function panel(s) {
     case 'dusk': {
       if (veiled) return '<h1>Wieś wstrzymuje oddech…</h1>';
       const d = s.dusk;
-      const head = d.slip ? (d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.target ? 'Pudło!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
+      const head = d.slip ? (d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.target ? 'Pudło!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.maiden ? `Wianek Dziewicy: ${nameOf(d.who)}` : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
       return `<h1>${head}</h1>${say}`;
     }
     default: return '';
@@ -266,7 +266,7 @@ function panel(s) {
 }
 
 function ending(s) {
-  const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
+  const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', wianek: 'wianek Dziewicy, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
   const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}">${portrait(p.first)}<span><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</span></li>`);
   return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast ${cast.length > 10 ? 'many' : ''}">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
 }

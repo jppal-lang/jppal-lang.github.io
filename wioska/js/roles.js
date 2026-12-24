@@ -75,6 +75,15 @@ export const ROLES = {
     name: 'Zegarmistrz', side: 'wioska', out: false,
     desc: 'Naprawiasz zegar na dzwonnicy i znasz jego sekret: wystarczy cofnąć jedną sprężynę, a noc w ogóle nie nadejdzie. Raz w grze, w dzień, robisz to po cichu na telefonie. Nikt wtedy nie użyje nocnej mocy, ani Czort, ani wioska.',
   },
+  dziewica: {
+    name: 'Dziewica', side: 'wioska', out: false,
+    desc: 'Na głowie nosisz wianek z ziół, starszych niż ta wioska. Gdy ktoś pierwszy raz na ciebie zagłosuje, wianek sprawdza tę osobę. Zwykły mieszkaniec wioski od razu idzie na dzwonnicę, a wyroku tego dnia nie ma. Jeśli to ktoś z bandy albo pechowiec, nic się nie dzieje i tylko ty się o tym dowiesz. Wianek działa raz w grze.',
+  },
+  mlynarz: {
+    name: 'Młynarz', side: 'wioska', out: false,
+    desc: 'W twoim młynie prawda miele się powoli, ale zawsze do końca. Raz w grze, nocą, pokazujesz swoją kartę jednej osobie. O świcie zobaczy ją na swoim telefonie i będzie mieć pewność, kim jesteś. Nikt inny się o tym nie dowie.',
+    ask: 'Komu pokażesz swoją kartę? Możesz to zrobić raz w grze.',
+  },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
     desc: 'Jesteś po stronie wioski, ale o tym nie wiesz: telefon pokazuje ci kartę kogoś innego. Ta moc nie działa, a wiadomości na karcie są zmyślone. Prawda wychodzi na jaw po grze.',
@@ -126,7 +135,7 @@ export const NIGHT_ORDER = [
   ['wiedzma', 'Wiedźma rzuca urok.'],
   ['strazak', 'Strażak staje pod domem.'],
   ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i talizman Wiedźmaka.'],
-  ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Posłaniec, Grabarz, Gajowy, Nauczycielka, Sklepowa i Gaduła. Kto właśnie odpadł, już ich nie dostanie.'],
+  ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Posłaniec, Grabarz, Gajowy, Nauczycielka, Sklepowa, Gaduła i osoba, której Młynarz pokazał kartę. Kto właśnie odpadł, już ich nie dostanie.'],
 ];
 
 export const MIN_PLAYERS = 5;
@@ -168,7 +177,7 @@ export const POOL = {
 const allowed = (k, n) => k !== 'dziecko' || n >= CHILD_FROM;
 
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'poslaniec', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'poslaniec', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz', 'dziewica', 'mlynarz'];
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k) && allowed(k, cards.length));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';

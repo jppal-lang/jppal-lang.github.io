@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
-import { deck, NIGHT_ORDER, ROLES } from '../wioska/js/roles.js';
+import { deck, NIGHT_ORDER, PLOTKA, ROLES } from '../wioska/js/roles.js';
 
 const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -34,8 +34,8 @@ test('skład: 5–15 graczy, zawsze jeden Czort i mniejszość bandy', () => {
   }
   const all = Object.values(ROLES);
   const n = (f) => all.filter(f).length;
-  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [25, 16, 4, 5]);
-  assert.equal(seen.size, 25, 'każda postać kiedyś się trafia');
+  assert.deepEqual([all.length, n((r) => r.side === 'wioska' && !r.kind), n((r) => r.kind === 'pechowiec'), n((r) => r.side === 'czarty')], [27, 18, 4, 5]);
+  assert.equal(seen.size, 27, 'każda postać kiedyś się trafia');
 });
 
 const toVote = (s) => { while (s.phase !== 'vote') G.advance(s, 0); };
@@ -612,4 +612,86 @@ test('Wędrowny jasnowidz: prawdziwe karty żywych osób z wioski, zatruta karta
     assert.equal(seerGame(5, (g) => { g.eventsOn = false; }).seer, null, 'wydarzenia wyłączone');
     assert.equal(seerGame(5, (g) => { g.round = 1; }).seer, null, 'nie pierwszego dnia');
   } finally { Object.assign(G.SEER, { chance, idle }); }
+});
+
+test('Dziewica: pierwszy głos zwykłego mieszkańca kończy dzień bez wyroku', () => {
+  const CAST = ['czort', 'kochanka', 'dziewica', 'glupek', 'kominiarz', 'soltys', 'sasiadka', 'gospodarz'];
+  const vote = (votes, change = () => {}) => {
+    const s = game(CAST);
+    s.players[3].mask = 'grabarz';
+    change(s);
+    while (s.phase !== 'vote') G.advance(s, 0);
+    change(s, true);
+    for (const [who, on] of votes) assert.ok(G.vote(s, 'p' + who, 'p' + on));
+    G.advance(s, 0);
+    return s;
+  };
+  // zwykły mieszkaniec był pierwszy: odpada, wyroku nie ma, choć Czort miał najwięcej głosów
+  let s = vote([[5, 2], [0, 2], [6, 0], [7, 0], [3, 0]]);
+  assert.deepEqual([s.phase, s.dusk.who, s.dusk.maiden, s.players[5].alive, s.players[0].alive, s.tally], ['dusk', 'p5', 'p2', false, true, null]);
+  assert.equal(s.players[5].end.cause, 'wianek');
+  // moc jest jednorazowa
+  while (s.phase !== 'vote') G.advance(s, 0);
+  G.vote(s, 'p6', 'p2'); G.vote(s, 'p7', 'p2'); G.advance(s, 0);
+  assert.deepEqual([s.phase, s.tally.condemned], ['sentence', 'p2']);
+  // banda, Głupek i Kominiarz: nic się nie dzieje, wie o tym tylko Dziewica, a drugi głos jest już bezpieczny
+  for (const first of [0, 1, 3, 4]) {
+    s = vote([[first, 2], [5, 2], [6, 0]]);
+    assert.deepEqual([s.phase, s.tally.condemned], ['sentence', 'p2']);
+    assert.match(last(s, 2), new RegExp(`Gracz${first}\\. Wianek milczał`));
+    assert.ok(!JSON.stringify(G.publicView(s, 0)).includes('ianek'));
+  }
+  // liczy się chwila ostatniej zmiany głosu, a powtórzony głos nie przesuwa kolejki
+  assert.equal(vote([[5, 2], [6, 2], [5, 0], [5, 2]]).dusk.who, 'p6');
+  assert.equal(vote([[5, 2], [6, 2], [5, 2]]).dusk.who, 'p5');
+  assert.equal(vote([[5, 2], [0, 2], [5, 0]]).phase, 'sentence');
+  // głos z dzwonnicy i głos pod urokiem wianka nie ruszają
+  s = vote([[5, 2], [6, 2]], (g, now) => { if (now) g.players[5].alive = false; });
+  assert.deepEqual([s.dusk.who, s.players[5].spent], ['p6', false]);
+  assert.equal(vote([[5, 2], [6, 2]], (g, now) => { if (now) g.cursed = 'p5'; }).dusk.who, 'p6');
+  // po bimbrze moc przepada, a Głupek z tą kartą nigdy jej nie ma
+  s = vote([[5, 2]], (g, now) => { if (now) g.drunk = 'p2'; });
+  assert.ok(s.phase === 'sentence' && s.players[2].touched && /Po bimbrze/.test(last(s, 2)));
+  s = vote([[5, 3]], (g) => { g.players[2].role = 'grabarz'; g.players[3].mask = 'dziewica'; });
+  assert.ok(s.phase === 'sentence' && s.players[5].alive && /Wianek milczał/.test(last(s, 3)));
+});
+
+test('Młynarz raz w grze pokazuje kartę jednej osobie', () => {
+  const CAST = ['czort', 'bimbrownik', 'mlynarz', 'glupek', 'muzykant', 'soltys', 'sasiadka', 'gospodarz', 'grabarz'];
+  const night = (picks, change = () => {}) => {
+    const s = game(CAST);
+    s.players[3].mask = 'kowal';
+    toNight2(s);
+    change(s);
+    for (const [who, on] of Object.entries(picks)) assert.ok(G.pick(s, who, on));
+    G.advance(s, 0);
+    return s;
+  };
+  let s = night({ p2: 'p5' });
+  assert.match(last(s, 5), /Gracz2 pokazuje ci swoją kartę: to Młynarz/);
+  assert.match(last(s, 2), /Gracz5: ta osoba widzi/);
+  assert.ok(!JSON.stringify([G.publicView(s, 0), ...[0, 1, 3, 4, 6, 7, 8].map((i) => s.players[i].info)]).includes('Młynarz'));
+  // potem już tylko plotkuje i nie może czekać
+  while (s.phase !== 'night') G.advance(s, 0);
+  assert.equal(G.privateView(s, 'p2').ask, PLOTKA);
+  assert.equal(G.pick(s, 'p2', G.NONE), false);
+  // może poczekać, a inni nie
+  s = night({ p2: G.NONE });
+  assert.ok(!s.players[2].shown && !s.players[2].info.length);
+  while (s.phase !== 'night') G.advance(s, 0);
+  assert.ok(G.privateView(s, 'p2').canWait && !G.pick(s, 'p5', G.NONE));
+  // bimber: nikt nic nie widzi, okazja przepada; kapela: okazja zostaje
+  s = night({ p2: 'p5', p1: 'p2' });
+  assert.ok(s.players[2].shown && !last(s, 5) && /okazja przepadła/.test(last(s, 2)));
+  s = night({ p2: 'p5', p4: 'p2' });
+  assert.ok(!s.players[2].shown && !last(s, 5) && /kapela/.test(last(s, 2)));
+  // wskazana osoba właśnie odpadła: okazja zostaje
+  s = night({ p2: 'p5', p0: 'p5' });
+  assert.ok(!s.players[2].shown && /jeszcze komuś pokazać/.test(last(s, 2)));
+  // Młynarz odpada tej samej nocy: karta i tak dociera
+  s = night({ p2: 'p5', p0: 'p2' });
+  assert.ok(!s.players[2].alive && /to Młynarz/.test(last(s, 5)));
+  // Głupek z tą kartą widzi to samo co Młynarz, ale nikt nic nie dostaje
+  s = night({ p3: 'p5' }, (g) => { g.players[2].role = 'gospodarz'; g.players[3].mask = 'mlynarz'; });
+  assert.ok(s.players[3].shown && /Gracz5: ta osoba widzi/.test(last(s, 3)) && !last(s, 5));
 });
