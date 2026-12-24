@@ -11,7 +11,7 @@ export const TIPS = {
   sklepowa: 'Zero głosów bandy na skazanego może znaczyć, że banda broniła swojego. Zapisuj, kto jak głosował.',
   szwagier: 'Masz jedną pewną osobę. Trzymajcie się razem, ale nie zdradzajcie się od pierwszego dnia.',
   gospodarz: 'Pytaj, porównuj wersje i mów głośno, kogo podejrzewasz. Możesz też udawać kogoś z mocą, żeby odciągnąć Czorta.',
-  listonosz: 'Dwóch gości pod domem, gdzie zgasło światło, to Czort i ktoś jeszcze. Zapytaj głośno, kto tam był.',
+  poslaniec: 'Dwóch gości pod domem, gdzie zgasło światło, to Czort i ktoś jeszcze. Zapytaj głośno, kto tam był.',
   grabarz: 'Porównaj kartę z tym, co ta osoba o sobie mówiła. Kto podawał się za tę samą postać, ten kłamie.',
   kowal: 'Zachowuj się jak ktoś ważny, żeby Czort zmarnował na ciebie noc.',
   gajowy: 'Zastawiaj wnyki tam, gdzie Czort najchętniej pójdzie: pod domem kogoś, komu wioska ufa.',
@@ -53,7 +53,7 @@ export const FAQ = [
   { q: 'Jak Dziecko niespodzianka wskazuje bandę?', a: 'W dzień, w Mocach dnia, raz w grze. Trzeba wskazać dokładnie całą bandę, także tych z dzwonnicy: 3 osoby przy 10–12 graczach, 4 od 13. W mniejszych grach tej postaci nie ma. Bajarz nie powie, ile imion się zgadzało.', k: ['dzieck', 'niespodziank', 'cala band'] },
   { q: 'W jakiej kolejności działają nocne moce?', a: 'Zegarmistrz, Bimbrownik, Muzykant, Wiedźma, Strażak, Czort, a na końcu wszyscy, którzy się czegoś dowiadują. Kto został wcześniej uciszony, ten już nie działa.', k: ['kolejnos', 'kto pierwszy', 'najpierw'] },
   { q: 'Dlaczego nocy nie było?', a: 'Zegarmistrz raz w grze może zabrać wiosce całą noc. Nikt wtedy nie używa mocy i nikt nie odpada. Bajarz nie mówi, kto to zrobił.', k: ['nocy nie bylo', 'zegar', 'ukradl'] },
-  { q: 'Dlaczego w nocy odpadły dwie osoby?', a: 'To Czarnonoc. Bajarz może ją wezwać raz, w grze od 10 osób. Zabiera też kogoś, kto z racji zawodu kręci się po nocy, na przykład Gajowego albo Listonosza, i wszyscy poznają jego kartę. Banda nią nie steruje i wcześniej o niej nie wie.', k: ['czarnonoc', 'dwie osoby', 'dwoje', 'dwa swiatla'] },
+  { q: 'Dlaczego w nocy odpadły dwie osoby?', a: 'To Czarnonoc. Bajarz może ją wezwać raz, w grze od 10 osób. Zabiera też kogoś, kto z racji zawodu kręci się po nocy, na przykład Gajowego albo Posłańca, i wszyscy poznają jego kartę. Banda nią nie steruje i wcześniej o niej nie wie.', k: ['czarnonoc', 'dwie osoby', 'dwoje', 'dwa swiatla'] },
   { q: 'Co to jest Ostatnie tchnienie?', a: 'Wydarzenie, które Bajarz może wprowadzić najwyżej trzy razy w grze i tylko wtedy, gdy banda wyraźnie prowadzi. Jedna osoba z dzwonnicy, której głos był chybiony, dostaje jeszcze jeden. Chybiony znaczy, że wskazana osoba nie została tego dnia skazana.', k: ['tchnieni', 'drugi glos', 'dodatkowy glos'] },
   { q: 'Co mówi Wędrowny jasnowidz?', a: 'To gość, którego Bajarz może przyprowadzić raz w grze, od drugiego dnia. Bez imion mówi, które dwie lub trzy dobre karty wciąż są w grze, albo jaką kartę zatruto tej nocy, albo że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.', k: ['wedrown', 'jasnowidz w dzien', 'zatrut', 'zatrul'] },
   { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
@@ -74,7 +74,7 @@ export function match(text) {
 
 export const SECRET = 'Tego nie powiem nawet za beczkę ogórków. Cudze karty są tajne, a ja sam ich w tej rozmowie nie znam. Szukaj śladów w głosach i w tym, co kto mówi.';
 /** Pytania o cudze karty odbijamy od razu, bez AI. */
-export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|zegarm|glup|kominiarz|spioch|gadul|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz|wiedzm|listonosz|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|zegarm|glup|kominiarz|spioch|gadul)/.test(plain(text));
+export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnowidz|strazak|soltys|sasiadk|sklepow|szwag|bimbrownik|kretacz|wiedzm|poslan|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|zegarm|glup|kominiarz|spioch|gadul|bandy|bandzie|zly|zabil|zgasil)|\bkim (jest|sa) |\bczy \w+( \w+)? (jest|to) (czort|kochank|zly|zla|w bandzie|jasnowidz|strazak|soltys|bimbrownik|kretacz|wiedzm|poslan|grabarz|kowal|gajow|nauczyciel|muzykant|dziecko|zegarm|glup|kominiarz|spioch|gadul)/.test(plain(text));
 
 /**
  * Polecenie dla AI. Dostaje wyłącznie to, co ten gracz już widzi na swoim telefonie,

@@ -14,7 +14,7 @@ try {
   await host.locator('.gate').waitFor({ state: 'detached' });
   await fits(host); await shot('20-start');
   await host.click('#open'); await host.locator('.qr').waitFor();
-  const url = await host.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await host.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
 
   await host.click('#mine');
   const mine = host.frameLocator('#private iframe');

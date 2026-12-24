@@ -11,7 +11,7 @@ import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
 import { openCards, portrait, scenery } from './cards.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
-const SAVE = 'wioska.tv.v1';
+const SAVE = 'wioska.tv.v2';
 const SILENCE_MS = 90000; // tyle bez żadnego telefonu i gra sama staje (nie opowiada do pustego pokoju)
 const HOLD_MS = 40000;    // najdłużej tyle czekamy, aż narrator skończy
 const DAY_LENGTHS = [120, 240, 360];

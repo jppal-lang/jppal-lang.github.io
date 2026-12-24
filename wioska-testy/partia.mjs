@@ -28,7 +28,7 @@ try {
   await tv.locator('.qr').waitFor();
   step('kod dostępu i otwarcie wioski');
 
-  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const noQr = await page({ viewport: { width: 390, height: 844 } });
   await noQr.goto(BASE + 'gracz/');
   await noQr.locator('.gate').waitFor();
