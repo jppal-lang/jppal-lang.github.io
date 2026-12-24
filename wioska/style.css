@@ -31,7 +31,10 @@ button,input{font:inherit;color:inherit}
 [data-phase=dawn] #scene .daylight{opacity:.75}[data-phase=dawn] #scene .tint{fill:#d9793a;opacity:.2}
 [data-phase=day] #scene .daylight,[data-phase=shot] #scene .daylight,[data-phase=vote] #scene .daylight{opacity:1}
 [data-phase=sentence] #scene .daylight,[data-phase=dusk] #scene .daylight{opacity:.35}[data-phase=sentence] #scene .tint,[data-phase=dusk] #scene .tint{fill:#8a1f14;opacity:.3}
-.house image{transition:opacity 1.5s}.house.on .dark,.house.off .lit{opacity:0}
+.house image{transition:opacity 1.5s,filter 1.5s;filter:brightness(.66) contrast(1.1)}.panes{fill:url(#pane);mix-blend-mode:screen;transition:opacity 1.5s}
+[data-phase=day] .house image,[data-phase=shot] .house image,[data-phase=vote] .house image{filter:none}[data-phase=dawn] .house image{filter:brightness(.85)}[data-phase=day] .panes,[data-phase=shot] .panes,[data-phase=vote] .panes{opacity:.35}
+.tv .house.off image{filter:brightness(.42) saturate(.45)}.off .panes{opacity:0!important}
+.house.on .dark,.house.off .lit{opacity:0}
 .ground{fill:#000;opacity:.45}.ground-glow{fill:#f6a03a;opacity:.22}.off .ground-glow{opacity:0}
 .sign path{fill:#3a2616;stroke:#a67c48;stroke-width:2.5}.sign text{fill:#f6e7c8;font:800 25px Alegreya,sans-serif;text-anchor:middle}
 .bot .sign path{fill:#26323a;stroke:#71858e}
@@ -47,7 +50,7 @@ button,input{font:inherit;color:inherit}
 .panel h1.long{font-size:80px}
 .panel p{margin-top:14px;max-width:31em;font-size:32px;line-height:1.28}
 .panel .small{font-size:27px}
-.timer{position:absolute;right:56px;top:40px;font:600 92px/1 Grenze,serif;text-shadow:0 2px 14px #0009;font-variant-numeric:tabular-nums}
+.timer{position:absolute;right:56px;top:40px;font:600 92px/1 Grenze,serif;text-shadow:0 2px 4px #000,0 2px 18px #000;font-variant-numeric:tabular-nums}
 .timer.soon{color:var(--lamp)}
 .lobby{display:flex;gap:40px;align-items:center}
 .lobby .qr{flex:none;width:330px;padding:8px;background:#fff;border-radius:10px}

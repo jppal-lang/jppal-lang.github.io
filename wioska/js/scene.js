@@ -9,7 +9,7 @@ export function spots(n) {
   const row = (count, x0, x1, y, k) => Array.from({ length: count }, (_, i) => ({ x: x0 + (x1 - x0) * ((i + 0.5) / count), y: y + (i % 2 ? 8 : -6), k: Math.min(k, (x1 - x0) / count / 172) }));
   if (n <= 7) return row(n, 30, 1210, 742, 1.12);
   const back = Math.floor(n / 2);
-  return [...row(back, 70, 1190, 578, 0.8), ...row(n - back, 46, 1236, 764, 1)];
+  return [...row(back, 70, 1190, 552, 0.8), ...row(n - back, 46, 1236, 770, 1)];
 }
 
 /** Chata: podstawa w (0, 0), szerokość 190. Oba obrazy leżą na sobie, więc gaśnięcie to zwykłe przenikanie. */
@@ -19,6 +19,7 @@ function house(p, { x, y, k }, i, badge, marked) {
     <ellipse class="ground" cy="0" rx="98" ry="15"/><ellipse class="ground-glow" cy="4" rx="104" ry="20"/>
     <image class="dark" href="${art('chata-ciemna')}" x="-95" y="-178" width="190" height="190"/>
     <image class="lit" href="${art('chata-swiatlo')}" x="-95" y="-178" width="190" height="190"/>
+    <g class="panes"><circle cx="-47" cy="-56" r="26"/><circle cx="47" cy="-56" r="26"/></g>
     ${p.name ? `<g class="sign"><path d="M-82,4l6,-3h152l6,3l-2,15l3,16l-7,3h-150l-8,-3l3,-16z"/><text y="29"${long}>${esc(p.name)}</text></g>` : ''}
     ${badge ? `<g class="badge"><circle cx="72" cy="-132" r="27"/><text x="72" y="-121">${badge}</text></g>` : ''}
   </g>`;
@@ -40,12 +41,14 @@ function belfry(dead) {
   }).join('');
 }
 /** Środek drzwi wieży na obrazach plac-noc i plac-dzien, w pikselach sceny. */
-const TOWER = { x: 1430, y: 400 };
+const TOWER = { x: 1418, y: 432 };
 
 export function drawBackdrop(svg) {
-  svg.innerHTML = `<image class="night" href="${art('plac-noc')}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
+  svg.innerHTML = `<defs><radialGradient id="pane"><stop stop-color="#ffb64d" stop-opacity=".75"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient>
+    <radialGradient id="shade" cx=".12" cy="0" r=".62"><stop stop-color="#060d12" stop-opacity=".78"/><stop offset=".55" stop-color="#060d12" stop-opacity=".5"/><stop offset="1" stop-color="#060d12" stop-opacity="0"/></radialGradient></defs>
+    <image class="night" href="${art('plac-noc')}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
     <image class="daylight" href="${art('plac-dzien')}" width="1600" height="900" preserveAspectRatio="xMidYMid slice"/>
-    <rect class="tint" width="1600" height="900"/><g id="village"></g>`;
+    <rect class="tint" width="1600" height="900"/><rect width="1600" height="900" fill="url(#shade)"/><g id="village"></g>`;
 }
 
 /** Rysuje chaty i imiona na dzwonnicy. badges: {id: liczba głosów}, marked: wskazana osoba. */
