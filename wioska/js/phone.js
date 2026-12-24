@@ -1,6 +1,6 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
 import { ROLES, hasMasks, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
-import { openCards, portrait } from './cards.js';
+import { openCards, portrait, scenery } from './cards.js';
 import { seerShort } from './lines.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
@@ -129,7 +129,8 @@ function render() {
   }
   const [view, actions] = screen();
   const said = pub.said?.length ? pub.said.slice(-3).map((c) => `<p><b>${nameOf(c.id)}</b>: ${esc(c.text)}</p>`).join('') : '';
-  html($('view'), view);
+  const place = !p.alive && !['roles', 'lobby', 'end'].includes(pub.phase) ? pub.breath === id ? 'tchnienie' : 'straznica' : null;
+  html($('view'), (place ? `<img class="place" src="${scenery(place)}" alt="">` : '') + view);
   html($('tale'), (pub.say ? `<p>${esc(pub.say)}</p>` : '') + said);
   $('tale').hidden = !pub.say && !said;
   html($('actions'), actions);

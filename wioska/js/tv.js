@@ -8,7 +8,7 @@ import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
-import { openCards } from './cards.js';
+import { openCards, scenery } from './cards.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
 const SAVE = 'wioska.tv.v1';
@@ -292,6 +292,11 @@ function note(s) {
   return '';
 }
 
+/** Pełny obraz wydarzenia, gdy Bajarz o nim opowiada. */
+function artFor(s) {
+  if (s.phase === 'dawn' && s.dawn.second && !veiled) return 'czarnonoc';
+  return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
+}
 function render() {
   const s = game.state;
   const playing = !['lobby', 'end'].includes(s.phase);
@@ -309,6 +314,9 @@ function render() {
   const hiding = veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
   const people = s.players.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
+  const art = artFor(s);
+  $('art').hidden = !art;
+  $('art').style.backgroundImage = art ? `url('${scenery(art)}')` : '';
   $('grid').hidden = !compact || ended || !people.length;
   if (compact) html($('grid'), villageGrid(people, marks));
   else drawVillage($('scene'), people, marks);

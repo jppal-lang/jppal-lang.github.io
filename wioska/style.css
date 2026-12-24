@@ -74,10 +74,13 @@ button,input{font:inherit;color:inherit}
 .bar .note{flex:1;font-weight:800}
 .bar .btn{min-height:50px;font-size:22px}
 .size{display:flex;align-items:center;gap:10px}
-.title{position:absolute;inset:0;z-index:5;padding:120px 0 0 90px;background:linear-gradient(90deg,#0d2027e6 25%,#0d202700 75%)}
-.title h1{font-size:190px;color:var(--lamp)}
-.title p{margin:22px 0 34px;max-width:19em;font-size:36px;line-height:1.3}
-.title .btn{margin-right:14px;font-size:32px;padding:.55em 1.2em}
+.title{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;padding:84px 0 0;text-align:center;text-shadow:0 2px 18px #000c;background:#06131c url(sceny/menu.webp) 50% 35%/cover}
+.title h1{font-size:176px;color:var(--lamp)}
+.title p{margin:14px 0 30px;max-width:23em;font-size:34px;line-height:1.3}
+.title div{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+.title .btn{font-size:32px;padding:.55em 1.2em}
+.art{position:absolute;inset:0;background:var(--ink) 50% 40%/cover}
+.art::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0d2027e6 20%,#0d202700 80%)}
 .ending{position:absolute;left:64px;top:46px;width:1140px;padding:34px 40px;background:#0d2027f0;border-radius:14px}
 .ending h1{font-size:88px}
 .ending .cast{columns:2;column-gap:40px;margin:22px 0;padding:0;list-style:none;font-size:27px;line-height:1.5}
@@ -96,7 +99,7 @@ button,input{font:inherit;color:inherit}
 .compact[data-phase=sentence],.compact[data-phase=dusk]{background:linear-gradient(#6b2835,#1d1429 80%)}
 .compact .stage{position:static;width:auto;height:auto;min-height:100dvh;display:flex;flex-direction:column;gap:14px;padding:16px 16px 0;font-size:18px;overflow:visible}
 .compact #scene{display:none}
-.compact .panel,.compact .timer,.compact .ending,.compact .wait,.compact .bar,.compact .title{position:static;width:auto}
+.compact .panel,.compact .timer,.compact .ending,.compact .wait,.compact .bar{position:static;width:auto}
 .compact .panel h1,.compact .panel h1.long{font-size:2.25rem;padding-right:5rem}
 .compact .panel p,.compact .panel .small,.compact .votes,.compact .votes.many,.compact .said{font-size:1.1rem;columns:1}
 .compact .votes{margin-top:10px}
@@ -120,10 +123,13 @@ button,input{font:inherit;color:inherit}
 .compact .bar .main{flex-basis:100%;font-size:1.2rem}
 .compact .size{flex:1 0 100%;justify-content:space-between;font-size:1.05rem}
 .compact .size .btn{flex:0 0 64px;font-size:1.5rem}
-.compact .title{display:grid;align-content:center;min-height:calc(100dvh - 32px);padding:0;background:none}
-.compact .title h1{font-size:clamp(4rem,21vw,7rem)}
-.compact .title p{font-size:1.25rem}
-.compact .title .btn{margin:0 0 12px;font-size:1.25rem}
+.compact .title{position:absolute;inset:0;min-height:100dvh;padding:max(6dvh,20px) 20px 20px;background:linear-gradient(#06131c calc(100% - 150vw),#06131c00 calc(100% - 141vw)),#06131c url(sceny/menu-telefon.webp) 50% 100%/100% auto no-repeat}
+.compact .title h1{font-size:clamp(3.6rem,19vw,6.4rem)}
+.compact .title p{margin:12px 0 22px;font-size:1.2rem}
+.compact .title div{flex-direction:column;align-self:stretch;gap:12px}
+.compact .title .btn{font-size:1.25rem}
+.compact .art{position:static;flex:none;height:38dvh;margin:-16px -16px 0}.compact .art::after{display:none}
+@media (min-aspect-ratio:1/1){.compact .title{padding-top:16px;background:#06131c url(sceny/menu.webp) 50% 60%/cover}.compact .title h1{font-size:3.4rem}.compact .title div{flex-direction:row}}
 @media (orientation:landscape) and (max-height:479px){
   .compact .lobby{flex-direction:row;align-items:center}.compact .lobby .qr{width:44dvh}
   .compact .bar .note,.compact .bar .main,.compact .size{flex:1 1 auto}
@@ -223,3 +229,4 @@ body{transition:background .8s}
 .mini{float:left;width:92px;margin:2px 14px 8px 0;padding:4px;border:2px solid var(--rim);border-radius:8px;background:var(--card);cursor:pointer;isolation:isolate}
 .sheet article{display:flow-root}.sheet .mini{--card:#e9dcc0;--rim:#6b4a2b}.sheet .mini.band{--card:#d2b18f;--rim:#7d1d14}
 .card .face{float:right;width:44%;max-width:180px;margin:4px -8px 6px 12px}
+.place{display:block;width:100%;height:clamp(150px,26dvh,240px);margin-bottom:14px;border-radius:12px;object-fit:cover}

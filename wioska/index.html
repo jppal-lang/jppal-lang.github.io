@@ -11,6 +11,7 @@
 <body class="tv" data-phase="lobby">
   <main class="stage" id="stage">
     <svg id="scene" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+    <div class="art" id="art" hidden></div>
     <button class="btn" id="mine" hidden></button>
     <section class="panel" id="panel" aria-live="polite" hidden></section>
     <div class="timer" id="timer" role="timer"></div>
@@ -30,9 +31,9 @@
     <section class="title" id="title">
       <h1>Moja wioska</h1>
       <p>Wśród sąsiadów ukrył się Czort. Nocą gasi światła, w dzień udaje niewiniątko. Gra dla 3–15 osób, każdy z telefonem.</p>
-      <button class="btn main" id="open">Otwórz wioskę</button>
+      <div><button class="btn main" id="open">Otwórz wioskę</button>
       <button class="btn" data-cards>Postacie</button>
-      <button class="btn" id="resume" hidden>Wróć do przerwanej gry</button>
+      <button class="btn" id="resume" hidden>Wróć do przerwanej gry</button></div>
     </section>
   </main>
   <script type="module" src="js/tv.js"></script>

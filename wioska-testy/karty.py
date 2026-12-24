@@ -3,6 +3,7 @@
     python3 wioska-testy/karty.py KATALOG_Z_ARKUSZAMI wioska/postacie
 
 Z każdego pliku NAZWA.png powstają NAZWA.webp (portret na kartę) i NAZWA-obrot.webp (cztery całe sylwetki obok siebie).
+Tła i obrazy wydarzeń (SCENES) trafiają obok, do katalogu sceny, bez wycinania.
 Szare tło jest wybielane, a CSS nakłada obraz przez „multiply”, więc postać stoi wprost na papierze karty.
 """
 import sys
@@ -14,6 +15,7 @@ from scipy import ndimage
 
 CELL = (480, 800)
 CARD = (420, 560)
+SCENES = {'tlo-menu-tv': ('menu', 1920), 'tlo-menu-telefon': ('menu-telefon', 1080), 'straznica': ('straznica', 1600), 'czarnonoc': ('czarnonoc', 1600), 'tchnienie': ('tchnienie', 1600)}
 
 
 def whiten(img):
@@ -59,6 +61,16 @@ def views(img):
     return out
 
 
+def scene(src, out):
+    name, width = SCENES[src.stem.removesuffix('-podglad')]
+    img = Image.open(src).convert('RGB')
+    if img.width > width:
+        img = img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+    out.mkdir(exist_ok=True)
+    img.save(out / f'{name}.webp', quality=80, method=6)
+    return name, img.size
+
+
 def make(src, out):
     name = src.stem.removesuffix('-podglad')
     img = whiten(Image.open(src))
@@ -91,4 +103,4 @@ if __name__ == '__main__':
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(src.iterdir()):
         if f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
-            print(*make(f, out))
+            print(*(scene(f, out.parent / 'sceny') if f.stem.removesuffix('-podglad') in SCENES else make(f, out)))

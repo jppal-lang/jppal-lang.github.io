@@ -4,6 +4,8 @@ import { FROM, TIPS } from './help.js';
 import { html } from './dom.js';
 
 const art = (name) => new URL(`../postacie/${name}.webp`, import.meta.url).href;
+/** Obraz miejsca albo wydarzenia: straznica, czarnonoc, tchnienie. */
+export const scenery = (name) => new URL(`../sceny/${name}.webp`, import.meta.url).href;
 export const portrait = (key) => `<img class="face" src="${art(key)}" alt="" width="420" height="560" loading="lazy">`;
 
 const GUIDE = { name: 'Bajarz', desc: 'Prowadzi grę: rozdaje karty, budzi wioskę, opowiada, kto odpadł, i czasem wprowadza wydarzenie. Nie gra po żadnej stronie i zawsze mówi prawdę.' };
