@@ -36,9 +36,9 @@ export const ROLES = {
     name: 'Gospodarz', side: 'wioska', out: false,
     desc: 'Nie masz żadnej mocy, ale masz głos, oczy i chłopski rozum. Szukaj tych, którzy kręcą.',
   },
-  listonosz: {
-    name: 'Listonosz', side: 'wioska', out: false,
-    desc: 'Znasz ślady każdych butów w gminie. Co noc wskazujesz jeden dom i rano wiesz, ilu nocnych gości do niego przyszło.',
+  poslaniec: {
+    name: 'Posłaniec', side: 'wioska', out: false,
+    desc: 'Nosisz wieści od domu do domu i znasz ślady wszystkich butów w okolicy. Co noc wskazujesz jeden dom i rano wiesz, ilu nocnych gości do niego przyszło.',
     ask: 'Pod czyim domem sprawdzisz rano ślady?',
   },
   grabarz: {
@@ -126,7 +126,7 @@ export const NIGHT_ORDER = [
   ['wiedzma', 'Wiedźma rzuca urok.'],
   ['strazak', 'Strażak staje pod domem.'],
   ['czort', 'Czort atakuje. Teraz liczy się Strażak, drzwi Kowala i talizman Wiedźmaka.'],
-  ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Listonosz, Grabarz, Gajowy, Nauczycielka, Sklepowa i Gaduła. Kto właśnie odpadł, już ich nie dostanie.'],
+  ['wiadomosci', 'Na końcu wiadomości: Jasnowidzka, Sąsiadka, Posłaniec, Grabarz, Gajowy, Nauczycielka, Sklepowa i Gaduła. Kto właśnie odpadł, już ich nie dostanie.'],
 ];
 
 export const MIN_PLAYERS = 5;
@@ -148,7 +148,7 @@ export const BOTS = [
   ['Bot Mietek', 'pszczelarz filozof'],
   ['Bot Lodzia', 'hoduje kury i im ufa'],
   ['Bot Heniek', 'majster, wszystko naprawi'],
-  ['Bot Wiesia', 'surowa listonoszka'],
+  ['Bot Wiesia', 'surowa tkaczka'],
   ['Bot Kazik', 'muzykant z wesel'],
   ['Bot Tosia', 'zielarka, straszy przeziębieniem'],
 ];
@@ -168,7 +168,7 @@ export const POOL = {
 const allowed = (k, n) => k !== 'dziecko' || n >= CHILD_FROM;
 
 /** Karty, które może widzieć Wioskowy głupek. Bierze taką, której nikt inny dziś nie ma. */
-const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'listonosz', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz'];
+const MASKS = ['strazak', 'sasiadka', 'sklepowa', 'poslaniec', 'grabarz', 'kowal', 'gajowy', 'nauczycielka', 'muzykant', 'wiedzmak', 'dziecko', 'zegarmistrz'];
 export function maskFor(cards, rnd) {
   const free = MASKS.filter((k) => !cards.includes(k) && allowed(k, cards.length));
   return free.length ? free[Math.floor(rnd() * free.length)] : 'gospodarz';

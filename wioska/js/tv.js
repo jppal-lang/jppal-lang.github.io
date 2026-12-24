@@ -8,9 +8,10 @@ import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
+import { openCards, portrait, scenery } from './cards.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
-const SAVE = 'wioska.tv.v1';
+const SAVE = 'wioska.tv.v2';
 const SILENCE_MS = 90000; // tyle bez żadnego telefonu i gra sama staje (nie opowiada do pustego pokoju)
 const HOLD_MS = 40000;    // najdłużej tyle czekamy, aż narrator skończy
 const DAY_LENGTHS = [120, 240, 360];
@@ -101,7 +102,7 @@ function entered() {
   setWind(phase === 'night');
   if (phase === 'night') bell(1, 131);
   if (phase === 'dawn') bell(1, 262);
-  if (phase === 'vote' || phase === 'end') { bell(3); ring(); }
+  if (phase === 'vote' || phase === 'end') bell(3);
   if (phase === 'roles') { veiled = false; tellStory('intro'); return; }
   const line = lineFor(G.publicView(s, now()));
   veiled = !!line && ['dawn', 'dusk', 'end'].includes(phase);
@@ -175,11 +176,6 @@ function choose(stage) {
   quietReason = '';
   tellStory(stage);
 }
-function ring() {
-  $('scene').classList.remove('ringing');
-  void $('scene').getBoundingClientRect();
-  $('scene').classList.add('ringing');
-}
 
 function loop() {
   if (!game) return;
@@ -238,7 +234,7 @@ function panel(s) {
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button></div></div></div>`;
+      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button><button class="btn" data-cards>Postacie</button></div></div></div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
@@ -271,8 +267,8 @@ function panel(s) {
 
 function ending(s) {
   const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
-  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}"><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</li>`);
-  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}">${portrait(p.first)}<span><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</span></li>`);
+  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast ${cast.length > 10 ? 'many' : ''}">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
 }
 
 function note(s) {
@@ -291,6 +287,12 @@ function note(s) {
   return '';
 }
 
+/** Pełny obraz: ktoś idzie na dzwonnicę albo Bajarz opowiada o wydarzeniu. */
+function artFor(s) {
+  if (s.phase === 'dawn' && s.dawn.second && !veiled) return 'czarnonoc';
+  if (s.phase === 'dusk' && s.dusk.who && !s.dusk.pardonedBy && !veiled) return 'straznica';
+  return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
+}
 function render() {
   const s = game.state;
   const playing = !['lobby', 'end'].includes(s.phase);
@@ -308,6 +310,10 @@ function render() {
   const hiding = veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
   const people = s.players.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
+  const art = artFor(s);
+  $('art').hidden = !art;
+  document.body.dataset.art = art || '';
+  $('art').style.backgroundImage = art ? `url('${scenery(art)}')` : '';
   $('grid').hidden = !compact || ended || !people.length;
   if (compact) html($('grid'), villageGrid(people, marks));
   else drawVillage($('scene'), people, marks);
@@ -478,5 +484,6 @@ onReturn((ms) => {
   changed();
 });
 $('open').addEventListener('click', () => open());
+document.addEventListener('click', (e) => { if (e.target.closest('[data-cards]')) openCards(); });
 $('resume').addEventListener('click', () => open(saved));
 requirePin();

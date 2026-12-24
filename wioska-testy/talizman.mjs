@@ -11,7 +11,7 @@ try {
   await tv.evaluate(() => localStorage.setItem('wioska.test.cards', JSON.stringify(['czort', 'wiedzmak', 'jasnowidzka', 'gospodarz', 'sasiadka'])));
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
   await tv.click('#open'); await tv.locator('.qr').waitFor();
-  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const phones = [];
   for (const n of ['Halina', 'Kuba', 'Zenon']) {
     const p = await page({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); phones.push(p);

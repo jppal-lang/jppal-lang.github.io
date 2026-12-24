@@ -9,7 +9,7 @@ export const NONE = 'none';
  * `chance` losuje się raz na starcie, żeby sam brak Czarnonocy nie mówił wiosce, że przegrywa.
  */
 export const DARK = { from: 10, first: 3, lead: 2, chance: 0.7,
-  jobs: ['gajowy', 'strazak', 'muzykant', 'listonosz', 'grabarz', 'kominiarz', 'zegarmistrz', 'glupek'] };
+  jobs: ['gajowy', 'strazak', 'muzykant', 'poslaniec', 'grabarz', 'kominiarz', 'zegarmistrz', 'glupek'] };
 /**
  * Ostatnie tchnienie: najwyżej `max` razy w grze, rano, gdy na każdą żywą osobę z bandy przypada mniej niż `below` osób z wioski.
  * Przy dwóch żywych (`living`) nie przychodzi, bo wtedy jeden głos, być może z bandy, rozstrzygałby całą grę.
@@ -301,7 +301,7 @@ function fib(s, p, x, victim) {
   switch (p.mask) {
     case 'sasiadka': return x && (odds < 0.5
       ? [`${x.name}: ktoś wychodził nocą z tego domu!`, { about: x.id, out: true }] : [`${x.name}: nikt nie wychodził całą noc.`, { about: x.id, out: false }]);
-    case 'listonosz': return x && [`${x.name}: liczba nocnych gości pod tym domem: ${Math.floor(odds * 3)}.`];
+    case 'poslaniec': return x && [`${x.name}: liczba nocnych gości pod tym domem: ${Math.floor(odds * 3)}.`];
     case 'sklepowa': return s.tally?.top && [`${nameOf(s, s.tally.top)}: głosy z czarciej bandy na tę osobę: ${Math.floor(odds * 3)}.`];
     case 'grabarz': {
       const roles = Object.keys(ROLES).filter((k) => ROLES[k].side === 'wioska' && k !== victim?.role && k !== 'grabarz' && k !== 'glupek');
@@ -391,7 +391,7 @@ function resolveNight(s, now) {
     } else if (p.role === 'sasiadka' && t) {
       fact = { about: t, out: wentOut(x) };
       text = fact.out ? `${x.name}: ktoś wychodził nocą z tego domu!` : `${x.name}: nikt nie wychodził całą noc.`;
-    } else if (p.role === 'listonosz' && t) {
+    } else if (p.role === 'poslaniec' && t) {
       const guests = alive(s).filter((g) => wentOut(g) && s.picks[g.id] === t).length;
       text = `${x.name}: liczba nocnych gości pod tym domem: ${guests}.`;
     } else if (p.role === 'gajowy' && t) {

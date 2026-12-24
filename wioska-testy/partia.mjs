@@ -14,11 +14,21 @@ try {
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
   await tv.locator('.gate').waitFor({ state: 'detached' });
   await shot('00-start');
+  await tv.click('#title [data-cards]');
+  const cards = tv.locator('.cards');
+  assert.equal(await cards.locator('[data-role]').count(), 26, 'Bajarz i 25 postaci');
+  await cards.locator('.face').evaluateAll((all) => Promise.all(all.map((i) => { i.loading = 'eager'; return i.decode(); }))); // brak któregoś portretu to błąd
+  await shot('00-postacie');
+  await cards.locator('[data-role=czort]').click(); await cards.getByText('Czarcia banda', { exact: true }).last().waitFor();
+  await cards.locator('[data-turn]').click(); await cards.getByLabel('Czort z boku').waitFor(); await shot('00-czort');
+  await cards.getByText('Następna').click(); await cards.getByRole('heading', { name: 'Kochanka Czorta' }).waitFor();
+  await tv.keyboard.press('Escape'); await tv.keyboard.press('Escape'); await cards.waitFor({ state: 'hidden' });
+  step('karty postaci w menu');
   await tv.click('#open');
   await tv.locator('.qr').waitFor();
   step('kod dostępu i otwarcie wioski');
 
-  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const noQr = await page({ viewport: { width: 390, height: 844 } });
   await noQr.goto(BASE + 'gracz/');
   await noQr.locator('.gate').waitFor();
@@ -175,7 +185,11 @@ try {
   for (const b of wire) {
     const m = JSON.parse(Buffer.from(await wc.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12))));
     read++;
-    if (m.t === 'pub' && m.s.phase !== 'end') assert.ok(!/"role"|jasnowidzka|kochanka/.test(JSON.stringify(m)));
+    if (m.t === 'pub' && m.s.phase !== 'end') {
+      const { seer, ...rest } = m.s; // Wędrowny jasnowidz celowo mówi wszystkim nazwy kart, ale nigdy imion
+      assert.ok(!/"role"|jasnowidzka|kochanka/.test(JSON.stringify(rest)));
+      if (seer) assert.deepEqual(Object.keys(seer).sort(), ['cards', 'fool', 'poisoned']);
+    }
     if (m.t === 'priv') assert.deepEqual(Object.keys(m).sort(), ['c', 't', 'to']);
   }
   assert.ok(read > 100);

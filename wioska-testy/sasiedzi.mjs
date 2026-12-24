@@ -11,7 +11,7 @@ try {
   await tv.goto(BASE); await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
   await tv.locator('.gate').waitFor({ state: 'detached' });
   await tv.click('#open'); await tv.locator('.qr').waitFor();
-  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const phones = {};
   for (const n of NAMES) {
     const p = phones[n] = await page({ viewport: { width: 390, height: 844 } });

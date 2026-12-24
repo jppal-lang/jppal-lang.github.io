@@ -14,7 +14,7 @@ try {
   await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
   await tv.evaluate(async () => Object.assign((await import(new URL('js/engine.js', location.href).href)).SEER, { chance: 1, idle: 1, fool: 0 })); // jasnowidz przyjdzie na pewno
   await tv.click('#open'); await tv.locator('.qr').waitFor();
-  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v1')).code, location.href).href);
+  const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const phones = [];
   for (const n of ['Halina', 'Kuba', 'Zenon']) {
     const p = await page({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }); phones.push(p);

@@ -1,5 +1,6 @@
 // Telefon gracza: dołączanie, tajna karta (widoczna tylko przy przytrzymaniu), nocne wybory i głosy.
 import { ROLES, hasMasks, CHILD_FROM, NIGHT_ORDER, bandSize } from './roles.js';
+import { openCards, portrait, scenery } from './cards.js';
 import { seerShort } from './lines.js';
 import { FAQ, FROM, SECRET, TIPS, asksSecret, chatPrompt, cleanAnswer, match } from './help.js';
 import { askAi } from './narrator.js';
@@ -128,7 +129,8 @@ function render() {
   }
   const [view, actions] = screen();
   const said = pub.said?.length ? pub.said.slice(-3).map((c) => `<p><b>${nameOf(c.id)}</b>: ${esc(c.text)}</p>`).join('') : '';
-  html($('view'), view);
+  const place = !p.alive && !['roles', 'lobby', 'end'].includes(pub.phase) ? pub.breath === id ? 'tchnienie' : 'straznica' : null;
+  html($('view'), (place ? `<img class="place" src="${scenery(place)}" alt="">` : '') + view);
   html($('tale'), (pub.say ? `<p>${esc(pub.say)}</p>` : '') + said);
   $('tale').hidden = !pub.say && !said;
   html($('actions'), actions);
@@ -137,7 +139,7 @@ function render() {
     const fresh = news() > seenInfo && pub.phase !== 'roles';
     $('card-hint').textContent = fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
     const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
-    html($('front'), `${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
+    html($('front'), `${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>${portrait(priv.role)}
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>Noc ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
     if (plotting()) renderPlot();
@@ -154,17 +156,18 @@ function sheet(name) {
   if (name === 'chat') renderTalk();
 }
 function renderGuide() {
-  const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
+  const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
     <p>W wiosce mogą się pojawić 25 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
     <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
-    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Listonosz. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
+    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Posłaniec. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
     <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Bajarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
     <h3>Wędrowny jasnowidz</h3><p>Raz w grze, od drugiego dnia, Bajarz może przyprowadzić gościa. Zwykle robi to, gdy wioska przegrywa. Jasnowidz nie podaje imion. Mówi, które dwie lub trzy dobre karty wciąż są w grze i co potrafią. Jeśli którąś z nich Bimbrownik poczęstował tej nocy, mówi tylko, jaką kartę zatruto. Może też zdradzić, że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
+$('guide').addEventListener('click', (e) => { const b = e.target.closest('[data-card]'); if (b) openCards(b.dataset.card); });
 function renderPlot() {
   const band = ROLES[priv.role].side === 'czarty';
   if (!band) {

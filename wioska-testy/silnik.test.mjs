@@ -126,7 +126,7 @@ test('wynajęcie Wiedźmaka: połowa zaznacza, jeden strzał, potem dzwonnica; p
 test('„Jestem Wiedźmakiem”: wirtualni sąsiedzi nie zaznaczają i nie da się ich wskazać, a jedna osoba nigdy nie wystarczy', () => {
   const s = G.newState(); G.setSize(s, 10);
   for (let i = 0; i < 3; i++) G.join(s, 'p' + i, 'G' + i);
-  G.start(s, 0, mulberry(4), ['gospodarz', 'soltys', 'sklepowa', 'czort', 'kochanka', 'kretacz', 'jasnowidzka', 'grabarz', 'listonosz', 'sasiadka']);
+  G.start(s, 0, mulberry(4), ['gospodarz', 'soltys', 'sklepowa', 'czort', 'kochanka', 'kretacz', 'jasnowidzka', 'grabarz', 'poslaniec', 'sasiadka']);
   while (s.phase !== 'day') G.advance(s, 0);
   assert.equal(G.marksNeeded(s), 2);
   assert.equal(G.markSlip(s, 'p0', 'bot0', 0), false); assert.equal(G.markSlip(s, 'bot0', 'p0', 0), false);
@@ -225,8 +225,8 @@ test('Zegarmistrz zabiera noc raz w grze, po cichu', () => {
   G.stopClock(s, 'p2'); assert.equal(s.skipNight, false, 'po bimbrze nic to nie daje');
 });
 
-test('Listonosz liczy nocnych gości', () => {
-  const s = game(['czort', 'jasnowidzka', 'strazak', 'listonosz', 'gospodarz']); toNight2(s);
+test('Posłaniec liczy nocnych gości', () => {
+  const s = game(['czort', 'jasnowidzka', 'strazak', 'poslaniec', 'gospodarz']); toNight2(s);
   G.pick(s, 'p0', 'p4'); G.pick(s, 'p1', 'p4'); G.pick(s, 'p2', 'p4'); G.pick(s, 'p4', 'p3'); G.pick(s, 'p3', 'p4');
   G.advance(s, 0);
   assert.match(last(s, 3), /domem: 3\./);

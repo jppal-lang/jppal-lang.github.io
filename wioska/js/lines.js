@@ -56,9 +56,9 @@ export const DARK_TALES = {
   muzykant: ['Muzykant grał do białego rana. Coś w ciemności zaczęło grać razem z nim.',
     'Muzykant wracał z wesela i zagrał sobie na drogę. Droga poprosiła o bis.',
     'Muzykant zagrał Czarnonocy kołysankę. Nie zasnęła, a bardzo nie lubi fałszu.'],
-  listonosz: ['Listonosz poszedł doręczyć ostatni list. Adres był dobry, tylko domu nigdy tam nie było.',
-    'Listonosz niósł przesyłkę bez nadawcy. W połowie drogi przesyłka zaczęła nieść jego.',
-    'Listonosz nigdy nie bał się psów. To, co szczekało tej nocy, nie było psem.'],
+  poslaniec: ['Posłaniec poszedł zanieść ostatnią wieść. Droga była dobra, tylko domu nigdy tam nie było.',
+    'Posłaniec niósł zwój z nieznaną pieczęcią. W połowie drogi zwój zaczął nieść jego.',
+    'Posłaniec nigdy nie bał się psów. To, co szczekało tej nocy, nie było psem.'],
   grabarz: ['Grabarz poszedł kopać na zapas. Dół okazał się w sam raz.',
     'Grabarz usłyszał pukanie i grzecznie odpukał. Nie powinien był. Pukało spod ziemi.',
     'Grabarz poszedł zgasić znicze na cmentarzu. Znicze zgasiły jego.'],
@@ -86,7 +86,7 @@ export const SEER_CARDS = {
   sklepowa: 'Sklepowa wie, ile głosów bandy padło wczoraj na głównego podejrzanego.',
   szwagier: 'Szwagier wie, komu z wioski może zaufać.',
   gospodarz: 'Gospodarz nie ma mocy, tylko głos i chłopski rozum.',
-  listonosz: 'Listonosz liczy ślady nocnych gości pod jednym domem.',
+  poslaniec: 'Posłaniec liczy ślady nocnych gości pod jednym domem.',
   grabarz: 'Grabarz poznaje karty tych, którzy odeszli nocą.',
   kowal: 'Kowal ma drzwi, które raz zatrzymają Czorta.',
   gajowy: 'Gajowy zastawia wnyki i może w nie złapać Czorta.',
@@ -102,7 +102,7 @@ export const SEER_CARDS = {
 /** Kogo zatruto: nazwy kart w bierniku. */
 export const POISONED = {
   jasnowidzka: 'Jasnowidzkę', strazak: 'Strażaka', soltys: 'Sołtysa', sasiadka: 'Sąsiadkę z okna', sklepowa: 'Sklepową', szwagier: 'Szwagra', gospodarz: 'Gospodarza',
-  listonosz: 'Listonosza', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', wiedzmak: 'Wiedźmaka',
+  poslaniec: 'Posłańca', grabarz: 'Grabarza', kowal: 'Kowala', gajowy: 'Gajowego', nauczycielka: 'Nauczycielkę', muzykant: 'Muzykanta', wiedzmak: 'Wiedźmaka',
   dziecko: 'Dziecko niespodziankę', zegarmistrz: 'Zegarmistrza', kominiarz: 'Kominiarza', spioch: 'Śpiocha', gadula: 'Gadułę',
 };
 const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} i ${names.at(-1)}` : names[0]);
