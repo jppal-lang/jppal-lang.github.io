@@ -11,7 +11,7 @@ export const BASE = `http://localhost:${PORT}/wioska/`;
 const ROOT = path.resolve(import.meta.dirname, '..');
 export const OUT = path.join(import.meta.dirname, 'out');
 fs.mkdirSync(OUT, { recursive: true });
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 export const aiCalls = [];
 
 const web = http.createServer((q, r) => {

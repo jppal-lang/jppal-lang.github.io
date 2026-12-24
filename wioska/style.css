@@ -191,3 +191,35 @@ body{transition:background .8s}
 .talisman{float:right;width:84px;margin:0 0 6px 10px}
 .talisman g{transform-origin:40px 14px;animation:tremble .5s linear 6}
 @keyframes tremble{0%,100%{transform:none}20%{transform:rotate(-9deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(5deg)}}
+
+/* ——— Karty postaci ——— */
+.cards{--card:#e9dcc0;--rim:#6b4a2b;--name:#22160a;position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--ink);font-size:1rem;user-select:none;-webkit-user-select:none}
+.cards header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px clamp(16px,4vw,64px);border-bottom:1px solid var(--line)}
+.cards h2{font-size:clamp(2rem,4vw,3.4rem);color:var(--lamp)}
+.cards .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px clamp(16px,4vw,64px) 40px}
+.cards h3{margin:34px 0 14px;font:600 1.9rem/1.1 Grenze,serif}.cards h3:first-child{margin-top:0}
+.deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(140px,13vw,220px),1fr));gap:18px}
+.deck:has(>:only-child){grid-template-columns:clamp(140px,13vw,220px)}
+.band{--card:#d2b18f;--rim:#7d1d14;--name:#8c1a10}
+.face{display:block;width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;mix-blend-mode:multiply}
+.tarot{display:flex;flex-direction:column;padding:8px;border:0;border-radius:10px;background:var(--card);color:var(--name);box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 5px var(--rim),0 6px 16px #0008;cursor:pointer;isolation:isolate}
+.tarot b{display:grid;place-items:center;flex:1;min-height:2.3em;padding:4px 6px 6px;border-top:2px solid var(--rim);font:600 1.45rem/1 Grenze,serif;text-wrap:balance}
+.tarot:hover{transform:translateY(-4px)}.tarot{transition:transform .2s}
+.folio{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,4vw,60px);align-items:center;max-width:1240px;min-height:100%;margin:0 auto}
+.turn{position:relative;display:block;width:100%;max-width:min(520px,calc((100dvh - 170px)*.62));margin:0 auto;padding:12px;border:0;border-radius:14px;background:var(--card);color:var(--name);box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 7px var(--rim),0 10px 30px #000a;cursor:pointer;isolation:isolate}
+.figure{display:block;aspect-ratio:3/5;background-size:400% 100%;background-repeat:no-repeat;mix-blend-mode:multiply}
+.turn small{position:absolute;right:20px;bottom:16px;padding:.25em .7em;border-radius:6px;background:var(--rim);color:#fff;font-size:1rem;font-weight:800}
+.words h1{font-size:clamp(2.8rem,6vw,5.4rem)}
+.words p{max-width:34em;margin-top:12px;font-size:clamp(1.05rem,1.5vw,1.4rem)}
+.words .side{font-weight:800;color:var(--lamp)}.folio.band .side{color:#ff8a72}
+.words h4{margin-top:22px;font-size:1.1rem}.words h4+p{margin-top:2px;color:var(--dim)}
+.steps{display:flex;gap:12px;margin-top:28px}
+@media (max-width:719px){
+  .deck{grid-template-columns:1fr 1fr;gap:12px}.deck:has(>:only-child){grid-template-columns:calc(50% - 6px)}
+  .tarot b{font-size:1.3rem}
+  .folio{grid-template-columns:1fr;align-items:start;gap:18px}.turn{max-width:min(320px,calc(56dvh*.62))}
+  .steps .btn{flex:1}
+}
+.mini{float:left;width:92px;margin:2px 14px 8px 0;padding:4px;border:2px solid var(--rim);border-radius:8px;background:var(--card);cursor:pointer;isolation:isolate}
+.sheet article{display:flow-root}.sheet .mini{--card:#e9dcc0;--rim:#6b4a2b}.sheet .mini.band{--card:#d2b18f;--rim:#7d1d14}
+.card .face{float:right;width:44%;max-width:180px;margin:4px -8px 6px 12px}

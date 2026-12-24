@@ -8,6 +8,7 @@ import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
+import { openCards } from './cards.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
 const SAVE = 'wioska.tv.v1';
@@ -238,7 +239,7 @@ function panel(s) {
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button></div></div></div>`;
+      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button><button class="btn" data-cards>Postacie</button></div></div></div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
@@ -478,5 +479,6 @@ onReturn((ms) => {
   changed();
 });
 $('open').addEventListener('click', () => open());
+document.addEventListener('click', (e) => { if (e.target.closest('[data-cards]')) openCards(); });
 $('resume').addEventListener('click', () => open(saved));
 requirePin();
