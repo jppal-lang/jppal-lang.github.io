@@ -7,9 +7,11 @@ import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
-import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
+import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
+import { Film } from './film.js';
+import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
-import { unlockSound, bell, setWind } from './sound.js';
+import { unlockSound, bell, setWind, music, hit, duck, setMuted } from './sound.js';
 
 const SAVE = 'wioska.tv.v2';
 const SILENCE_MS = 90000; // tyle bez żadnego telefonu i gra sama staje (nie opowiada do pustego pokoju)
@@ -101,6 +103,7 @@ function entered() {
   quietReason = '';
   showPrivate(false);
   setWind(phase === 'night');
+  if (phase === 'sentence' && s.tally.condemned) hit('cios');
   if (phase === 'night') bell(1, 131);
   if (phase === 'dawn') bell(1, 262);
   if (phase === 'vote' || phase === 'end') bell(3);
@@ -116,6 +119,7 @@ function entered() {
   say((text) => {
     if (!current()) return;
     spoken = line.parts && spoken ? `${spoken} ${text}` : text;
+    if (veiled && phase !== 'dawn') hit(phase === 'end' || s.dusk.czort || s.dusk.child ? 'final' : 'cios');
     veiled = false;
     changed();
   }).catch(() => {}).then(() => {
@@ -235,7 +239,7 @@ function panel(s) {
   switch (s.phase) {
     case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button><button class="btn" data-cards>Postacie</button></div></div></div>`;
+      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button><button class="btn" data-cards>Postacie</button>${compact ? '' : `<button class="btn" id="effects">Efekty: ${document.body.classList.contains('lite') ? 'oszczędne' : 'pełne'}</button>`}</div></div></div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
@@ -262,14 +266,19 @@ function panel(s) {
       const head = d.slip ? (d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.target ? 'Pudło!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.maiden ? `Wianek Dziewicy: ${nameOf(d.who)}` : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
       return `<h1>${head}</h1>${say}`;
     }
+    case 'end': return veiled ? '<h1>Bajarz odkrywa karty…</h1>' : `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1>${say}`;
     default: return '';
   }
 }
 
 function ending(s) {
   const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', wianek: 'wianek Dziewicy, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
-  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}">${portrait(p.first)}<span><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</span></li>`);
-  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast ${cast.length > 10 ? 'many' : ''}">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  const cast = [...s.players].sort((a, b) => G.inBand(b) - G.inBand(a));
+  const good = cast.filter((p) => !G.inBand(p)).length;
+  // najpierw odkrywa się wioska, banda na końcu
+  const turn = (p, i) => (G.inBand(p) ? cast.length - 1 - i : i - (cast.length - good));
+  const cards = cast.map((p, i) => `<li class="${G.inBand(p) ? 'band' : ''} ${p.alive ? '' : 'out'}" style="--i:${turn(p, i)}">${portrait(p.first)}<span><b>${esc(p.name)}</b>${ROLES[p.first].name}${p.first !== p.role ? ', potem Czort' : ''}${p.mask ? `<small>na karcie: ${ROLES[p.mask].name}</small>` : ''}${p.end ? `<small>${how[p.end.cause]} ${p.end.round}</small>` : ''}</span></li>`);
+  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast" style="--cols:${cast.length <= 6 ? 3 : cast.length <= 8 ? 4 : 5}">${cards.join('')}</ul><div class="story"><h2>Kronika</h2><ul>${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
 }
 
 function note(s) {
@@ -290,16 +299,112 @@ function note(s) {
 
 /** Pełny obraz: ktoś idzie na dzwonnicę albo Bajarz opowiada o wydarzeniu. */
 function artFor(s) {
-  if (s.phase === 'dawn' && s.dawn.second && !veiled) return 'czarnonoc';
   if (s.phase === 'dusk' && s.dusk.who && !s.dusk.pardonedBy && !veiled) return 'straznica';
   return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
 }
+
+// ——— Reżyseria: sceny filmowe, kamera, portrety ———
+const NIGHT_SHOTS = ['zmrok', 'domy', 'poscig', 'studnia'];
+const TALE = ['las', 'ognisko', 'oczy-starca', 'ognisko', 'oczy-dziecka', 'ognisko', 'oczy-kobiety'];
+const PRELOAD = [...new Set([...TALE, 'cicho', ...NIGHT_SHOTS, 'swit', 'okno', 'droga', 'krag', 'dzwon', 'srebro', 'taniec', 'czort', 'zacmienie'])];
+const LIGHT_OUT = 1700; // po scenie z oknem kamera stoi przy domu, zanim zgaśnie światło
+const film = new Film($('film'));
+const air = new Fx($('air'), () => setLite(true, false));
+const front = new Fx($('front'), () => setLite(true, false));
+let take = { key: '', at: 0 };
+
+/** Scena na teraz: { key, shots, ms, again }. Bez `ms` trwa całą fazę, a potem i tak zostaje sama wioska. Tylko z jawnych faktów. */
+function sceneFor(s) {
+  const id = `${s.phase}${s.round}`;
+  switch (s.phase) {
+    case 'roles': return s.story === 'intro' ? { key: 'intro', shots: TALE, again: 1 } : s.story ? { key: s.story, shots: ['ognisko'] } : { key: 'outro', shots: ['cicho', 'ognisko'] };
+    case 'night': return { key: id, shots: [NIGHT_SHOTS[(s.round - 1) % NIGHT_SHOTS.length]], ms: 5200 };
+    case 'dawn':
+      if (veiled) return { key: id + '?', shots: ['swit'] };
+      if (s.dawn.second) return { key: id, shots: ['zacmienie'] };
+      return s.dawn.victim ? { key: id, shots: ['okno'], ms: 3700 } : { key: id, shots: ['droga'], ms: 5000 };
+    case 'shot': return { key: id, shots: ['srebro'], ms: 5400 };
+    case 'vote': return { key: id, shots: ['krag'], ms: 4800 };
+    case 'dusk': return veiled || !s.dusk.who || s.dusk.pardonedBy ? { key: id + veiled } : { key: id, shots: ['dzwon'], ms: 3500 };
+    case 'end': return veiled ? { key: id + '?', shots: ['ognisko'] } : { key: id, shots: [s.winner === 'wioska' ? 'taniec' : 'czort'], title: 4600 };
+    default: return { key: id };
+  }
+}
+/** Postać, którą Bajarz właśnie ujawnił wszystkim. */
+function faceFor(s) {
+  if (veiled) return null;
+  if (s.phase === 'dawn' && s.dawn.second) return [s.dawn.job, s.dawn.second];
+  if (s.phase !== 'dusk') return null;
+  const d = s.dusk;
+  if (d.pardonedBy) return ['soltys', d.pardonedBy];
+  if (d.child) return ['dziecko', d.child];
+  if (d.czort) return ['czort', d.hit ? d.target : d.who];
+  return d.maiden ? ['dziewica', d.maiden] : null;
+}
+/** Ustawia film, kamerę i portret. Zwraca, które domy jeszcze świecą mimo znanego wyniku. */
+function direct(s) {
+  const scene = sceneFor(s);
+  if (scene.key !== take.key) {
+    clearTimeout(take.timer);
+    take = { key: scene.key, at: now() };
+    if (scene.shots) film.play(scene.shots, scene.again); else film.stop();
+    $('panel').animate([{ opacity: 0, letterSpacing: '.12em', filter: 'blur(10px)' }, { opacity: 1, letterSpacing: 'normal', filter: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  }
+  const t = now() - take.at;
+  const cut = !!scene.shots && (scene.ms == null || t < scene.ms);
+  if (scene.shots && !cut) film.stop();
+  const dark = s.phase === 'dawn' && !veiled && s.dawn.victim && !s.dawn.second;
+  const beats = [scene.ms, scene.title, ...(dark ? [scene.ms + LIGHT_OUT, scene.ms + LIGHT_OUT + 4500] : [])].filter((x) => x > t);
+  clearTimeout(take.timer);
+  if (beats.length) take.timer = setTimeout(() => game?.state === s && render(), Math.min(...beats) - t + 20);
+
+  let target = null;
+  if (dark && !cut && t < scene.ms + LIGHT_OUT + 4500) target = s.dawn.victim;
+  if (s.phase === 'sentence' || (s.phase === 'dusk' && veiled)) target = s.tally?.condemned || s.dusk?.who;
+  camera(s, target, dark ? 1.9 : 1.45);
+  const lit = dark && t < scene.ms + LIGHT_OUT;
+  if (dark && !lit && !take.out) {
+    take.out = true;
+    if (t < scene.ms + LIGHT_OUT + 1000) { hit('cios'); air.puff(hutAt(s, s.dawn.victim)); }
+  }
+  const face = faceFor(s);
+  $('reveal').hidden = !face;
+  html($('reveal'), face ? `${portrait(face[0])}<b>${ROLES[face[0]].name}</b><span>${nameOf(face[1])}</span>` : '');
+  Object.assign(document.body.dataset, { cut: cut ? 'tak' : '', face: face ? 'tak' : '', focus: target && !cut ? 'tak' : '' });
+  const waiting = !!scene.title && t < scene.title && !compact;
+  music(s.pausedLeft != null ? null : { lobby: 'ogien', roles: 'ogien', night: 'groza', vote: 'bebny', sentence: 'groza', shot: 'bebny' }[s.phase] || (s.phase === 'end' && !veiled ? 'ogien' : null));
+  return { lit: lit ? [s.dawn.victim] : [], waiting };
+}
+const hutAt = (s, id) => spots(s.players.length)[s.players.findIndex((p) => p.id === id)];
+/** Najazd na jeden dom; bez celu wraca cały plac. */
+function camera(s, id, zoom) {
+  const at = id && id !== G.NONE && hutAt(s, id);
+  const clamp = (v, span) => Math.min(0, Math.max(span * (1 - zoom), v));
+  $('world').style.transform = at ? `translate(${clamp(1130 - at.x * zoom, 1600)}px,${clamp(690 - at.y * zoom, 900)}px) scale(${zoom})` : '';
+}
+/** Oszczędne efekty: kadry zamiast filmów i bez cząstek. Telewizory z własną przeglądarką mają je od razu. */
+function setLite(on, chosen = true) {
+  film.lite = on || compact;
+  document.body.classList.toggle('lite', on);
+  if (chosen) save('wioska.efekty.v1', on ? 'mniej' : 'pelne');
+  if (!on && !compact && game) film.preload(PRELOAD);
+  liveAir();
+}
+function liveAir(people = null) {
+  const off = compact || document.body.classList.contains('lite') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const { cut, phase } = document.body.dataset;
+  const mode = { night: 'night', lobby: 'night', roles: 'night', dawn: 'dawn', day: 'day', shot: 'day', vote: 'day', sentence: 'red', dusk: 'red' }[phase] || null;
+  air.set(off || cut || !game ? null : mode, people?.map((p, i) => ({ ...spots(people.length)[i], on: p.alive })));
+  front.set(off || (game && !(phase === 'end' || document.body.dataset.face)) ? null : 'front');
+}
+
 function render() {
   const s = game.state;
   const playing = !['lobby', 'end'].includes(s.phase);
   document.body.dataset.phase = s.phase;
-  const ended = s.phase === 'end' && !veiled;
-  $('panel').hidden = s.phase === 'end';
+  const { lit, waiting } = direct(s);
+  const ended = s.phase === 'end' && !veiled && !waiting;
+  $('panel').hidden = ended;
   $('ending').hidden = !ended;
   html($('panel'), panel(s));
   const h = $('panel').querySelector('h1');
@@ -307,8 +412,8 @@ function render() {
   if (ended) html($('ending'), ending(s));
   const t = s.phase === 'sentence' ? s.tally : null;
   const badges = t ? Object.fromEntries(Object.entries(t.counts).filter(([k]) => k !== G.NONE)) : {};
-  // pod zasłoną dom jeszcze świeci: wynik odsłania dopiero narrator
-  const hiding = veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
+  // pod zasłoną dom jeszcze świeci: wynik odsłania dopiero narrator, a potem kamera
+  const hiding = lit.length ? lit : veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
   const people = s.players.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
   const art = artFor(s);
@@ -318,10 +423,12 @@ function render() {
   $('grid').hidden = !compact || ended || !people.length;
   if (compact) html($('grid'), villageGrid(people, marks));
   else drawVillage($('scene'), people, marks);
+  liveAir(people);
   $('mine').hidden = !compact || ended || (!game.hostPlays && s.phase !== 'lobby');
   $('mine').textContent = !game.hostPlays ? 'Gram też na tym telefonie' : s.phase === 'lobby' ? 'Moje imię' : 'Moja karta i wybór';
   $('note').textContent = note(s);
   $('voice').textContent = VOICES[narrator.mode];
+  $('music').textContent = silent ? 'Muzyka: nie' : 'Muzyka: tak';
   $('len').hidden = s.phase !== 'lobby';
   const size = Math.max(s.size, s.players.length);
   $('size').hidden = s.phase !== 'lobby';
@@ -366,6 +473,7 @@ $('panel').addEventListener('click', async (e) => {
   if (e.target.id === 'go') choose('outro');
   if (e.target.id === 'rules') choose('rules');
   if (e.target.id === 'events') { G.setEvents(game.state, !game.state.eventsOn); changed(); }
+  if (e.target.id === 'effects') { setLite(!document.body.classList.contains('lite')); render(); }
   if (e.target.id !== 'share') return;
   try {
     if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
@@ -426,9 +534,20 @@ $('voice').addEventListener('click', () => {
   render();
 });
 
+let silent = load('wioska.muzyka.v1') === false;
+$('music').addEventListener('click', () => {
+  silent = !silent;
+  save('wioska.muzyka.v1', !silent);
+  setMuted(silent);
+  render();
+});
+narrator.audio.addEventListener('play', () => duck(true));
+narrator.audio.addEventListener('pause', () => duck(false));
+
 // ——— Start ———
 async function open(saved) {
   unlockSound();
+  setMuted(silent);
   narrator.unlock();
   $('open').disabled = $('resume').disabled = true;
   $('open').textContent = 'Łączę…';
@@ -446,6 +565,7 @@ async function open(saved) {
   $('title').hidden = true;
   $('panel').hidden = $('bar').hidden = false;
   document.body.classList.add('playing');
+  if (!compact) film.preload(PRELOAD);
   if (game.hostPlays) { showPrivate(true); showPrivate(false); }
   keepAwake();
   changed();
@@ -456,12 +576,17 @@ async function open(saved) {
 function fit() {
   compact = matchMedia('(max-width: 899px), (max-height: 479px)').matches;
   document.body.classList.toggle('compact', compact);
+  film.lite = compact || document.body.classList.contains('lite');
   const k = Math.min(innerWidth / 1600, innerHeight / 900);
   $('stage').style.transform = compact ? '' : `scale(${k}) translate(-50%,-50%)`;
   if (game) render();
 }
 addEventListener('resize', fit);
+const effects = load('wioska.efekty.v1');
+document.body.classList.toggle('lite', effects ? effects === 'mniej' : /Tizen|Web0S|SMART-TV|SmartTV|BRAVIA/i.test(navigator.userAgent));
 fit();
+if (!compact) film.play(['okna']);
+liveAir();
 drawBackdrop($('scene'));
 drawVillage($('scene'), ['', '', '', '', ''].map((name, i) => ({ id: 'd' + i, name, alive: true })));
 narrator.mode = VOICES[load('wioska.narrator.v1')] ? load('wioska.narrator.v1') : 'ai';

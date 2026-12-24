@@ -44,3 +44,54 @@ export function setWind(on) {
   }
   wind.gain.setTargetAtTime(on ? 0.07 : 0, ctx.currentTime, 1.2);
 }
+
+// ——— Muzyka i odgłosy z plików ———
+const LEVEL = { ogien: 0.5, groza: 0.3, bebny: 0.26, cios: 0.6, final: 0.6 };
+const files = new Map();
+let bus = null;
+let playing = null; // { name, vol }
+let muted = false;
+let wanted = null;
+
+function sample(name) {
+  if (!files.has(name)) {
+    files.set(name, fetch(new URL(`../filmy/${name}.mp3`, import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('brak dźwięku'))))
+      .then((b) => ctx.decodeAudioData(b)).catch(() => { files.delete(name); return null; }));
+  }
+  return files.get(name);
+}
+function output() {
+  if (!bus) { bus = new GainNode(ctx, { gain: muted ? 0 : 1 }); bus.connect(ctx.destination); }
+  return bus;
+}
+/** Tło muzyczne: nazwa pętli albo null. Zmiana przenika się łagodnie. */
+export async function music(name) {
+  if (!ctx || wanted === name) return;
+  wanted = name;
+  const buffer = name && await sample(name);
+  if (wanted !== name) return;
+  const t = ctx.currentTime;
+  if (playing) { playing.vol.gain.setTargetAtTime(0, t, 0.7); playing.src.stop(t + 4); playing = null; }
+  if (!buffer) return;
+  // mp3 ma ciszę na brzegach, więc pętla omija początek i koniec
+  const src = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: 0.03, loopEnd: buffer.duration - 0.03 });
+  const vol = new GainNode(ctx, { gain: 0 });
+  vol.gain.setTargetAtTime(LEVEL[name], t, 1);
+  src.connect(vol).connect(output());
+  src.start(t, 0.03);
+  playing = { src, vol };
+}
+/** Pojedyncze uderzenie. */
+export async function hit(name) {
+  if (!ctx || muted) return;
+  const buffer = await sample(name);
+  if (!buffer) return;
+  const src = new AudioBufferSourceNode(ctx, { buffer });
+  src.connect(new GainNode(ctx, { gain: LEVEL[name] })).connect(output());
+  src.start();
+}
+let quiet = false;
+const level = () => bus?.gain.setTargetAtTime(muted ? 0 : quiet ? 0.4 : 1, ctx.currentTime, 0.3);
+/** Gdy Bajarz mówi, muzyka schodzi pod głos. */
+export function duck(on) { quiet = on; level(); }
+export function setMuted(on) { muted = on; if (ctx) { output(); level(); } }
