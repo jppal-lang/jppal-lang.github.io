@@ -9,7 +9,7 @@ export const SHOT_MS = 4400;
 export const POOLS = {
   fire: ['ognisko', 'siada', 'guslarz', 'oczy-starca', 'oczy-dziecka', 'latarnia', 'oczy-kobiety'],
   night: ['zmrok', 'las', 'studnia', 'poscig', 'drzwi', 'okna'],
-  dawn: ['swit', 'lan', 'chleb', 'progi', 'droga'],
+  dawn: ['kogut', 'mgla', 'popiol', 'okiennice', 'zurawie', 'swit', 'lan', 'chleb', 'progi', 'droga'],
   lightOut: ['okno', 'domy'],
   vote: ['krag', 'siada', 'oczy-starca', 'oczy-kobiety', 'oczy-dziecka'],
 };

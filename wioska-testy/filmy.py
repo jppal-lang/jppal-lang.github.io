@@ -20,6 +20,8 @@ FILMS = {
     'taniec': ('26', 0.2, 6, 1, True, 1.06), 'czort': ('13', 0, 6, 0.9, False, 1),
     'siada': ('23', 0.3, 5.8, 1, False, 1), 'guslarz': ('01', 0.2, 5.8, 1, False, 1), 'latarnia': ('15', 0.3, 5.8, 1, False, 1), 'lan': ('20', 0.2, 5.8, 1, False, 1),
     'chleb': ('22', 0.5, 5.8, 1, False, 1), 'progi': ('33', 0.2, 5.6, 1, False, 1), 'jasnowidzka': ('09', 0.5, 5.8, 1, False, 1), 'wiedzma': ('10', 0.2, 5.8, 1, False, 1),
+    'kogut': ('50', 0, 4, 0.85, False, 1), 'mgla': ('51', 0, 4, 0.85, False, 1), 'popiol': ('53', 0, 4, 0.85, False, 1),
+    'okiennice': ('52', 0.4, 4, 0.8, False, 1), 'zurawie': ('54', 0, 4, 0.85, False, 1),
     'grabarz': ('25', 0.2, 5.6, 1, False, 1.06), 'drzwi': ('30', 0.3, 5.8, 1, False, 1),
 }
 BLEND = 0.8  # sekundy przenikania końca z początkiem w scenach zapętlonych
@@ -59,6 +61,7 @@ if __name__ == '__main__':
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda n: film(src, out, n), sys.argv[4:] or FILMS))
     if not sys.argv[4:]:
+        run('-i', music.parent / 'kogut.mp3', '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', out / 'kogut.mp3')
         sound(out, 'groza', music, 5, 23, 3, 'volume=4dB')
         sound(out, 'bebny', music, 52, 76, 1)
         sound(out, 'cios', music, 35.9, 40, 0)
