@@ -166,7 +166,7 @@ function render() {
   }
 }
 
-// ——— Ściąga i czat z Bajarzem ———
+// ——— Ściąga i czat z Guślarzem ———
 const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowiedzi są bez limitu
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
@@ -176,15 +176,15 @@ function sheet(name) {
 }
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
-  html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Bajarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
-    <p>W wiosce mogą się pojawić 29 postaci. Co grę Bajarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
+  html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Guślarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
+    <p>W wiosce mogą się pojawić 29 postaci. Co grę Guślarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
     <h3>Kolejność nocy</h3><p>Wszyscy wybierają jednocześnie, a skutki liczą się po kolei:</p><ol>${NIGHT_ORDER.map(([, t]) => `<li>${t}</li>`).join('')}</ol>
-    <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Bajarz nie mówi dlaczego.</p>
+    <h3>Wynajęcie Wiedźmaka</h3><p>Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć. Zaznaczacie to w „Mocach dnia”. Gdy zrobi to połowa prawdziwych graczy z wioski, narada się kończy, a ta osoba ma jeden strzał srebrnym bełtem i potem idzie na dzwonnicę. Bełt prawdziwego Wiedźmaka zabija Czorta. Kłamca zawsze chybia, a Guślarz nie mówi dlaczego.</p>
     <h3>Wianek Dziewicy</h3><p>Pierwszy w całej grze głos na Dziewicę uruchamia jej wianek. Jeśli oddał go zwykły mieszkaniec wioski, od razu idzie na dzwonnicę, a dzień kończy się bez wyroku. Wszyscy wiedzą wtedy, kto jest Dziewicą. Jeśli to ktoś z bandy albo pechowiec, głosowanie liczy się normalnie, a dowiaduje się o tym tylko Dziewica. Głosy z dzwonnicy wianka nie ruszają.</p>
-    <h3>Czarnonoc</h3><p>W grze od 10 osób Bajarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Posłaniec. Bajarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
-    <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Bajarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
-    <h3>Wędrowny jasnowidz</h3><p>Raz w grze, od drugiego dnia, Bajarz może przyprowadzić gościa. Zwykle robi to, gdy wioska przegrywa. Jasnowidz nie podaje imion. Mówi, które dwie lub trzy dobre karty wciąż są w grze i co potrafią. Jeśli którąś z nich Bimbrownik poczęstował tej nocy, mówi tylko, jaką kartę zatruto. Może też zdradzić, że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.</p>
+    <h3>Czarnonoc</h3><p>W grze od 10 osób Guślarz może raz wezwać Czarnonoc, najwcześniej trzeciej nocy. Razem z ofiarą Czorta odpada wtedy ktoś, kto z racji zawodu kręci się po nocy, na przykład Gajowy albo Posłaniec. Guślarz opowiada, co się stało, więc wszyscy poznają kartę tej drugiej osoby. Banda nią nie steruje i wcześniej o niej nie wie. Strażak, Kowal ani Wiedźmak przed nią nie chronią.</p>
+    <h3>Ostatnie tchnienie</h3><p>Gdy banda wyraźnie prowadzi, Guślarz może rano oddać głos jednej osobie z dzwonnicy, najwyżej trzy razy w grze i za każdym razem komu innemu. Dostaje go ktoś, czyj głos był chybiony, czyli padł na osobę, której wioska tego dnia nie skazała. Jeśli takich osób jest więcej, decyduje los.</p>
+    <h3>Wędrowny jasnowidz</h3><p>Raz w grze, od drugiego dnia, Guślarz może przyprowadzić gościa. Zwykle robi to, gdy wioska przegrywa. Jasnowidz nie podaje imion. Mówi, które dwie lub trzy dobre karty wciąż są w grze i co potrafią. Jeśli którąś z nich Bimbrownik poczęstował tej nocy, mówi tylko, jaką kartę zatruto. Może też zdradzić, że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.</p>
     <h3>Najczęstsze pytania</h3>${FAQ.map((f) => `<details><summary>${f.q}</summary><p>${f.a}</p></details>`).join('')}`);
 }
 $('guide').addEventListener('click', (e) => { const b = e.target.closest('[data-card]'); if (b) openCards(b.dataset.card); });
@@ -210,7 +210,7 @@ function renderPowers() {
   if (priv.canCall && pending?.a !== 'call') parts.push(`<h3>Dziecko wskazuje bandę</h3><p>${band ? 'To wskazanie na niby i zawsze się nie zgadza, ale wioska pomyśli, że to ty jesteś Dzieckiem niespodzianką.' : 'Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa.'} Wskaż tyle osób: ${n}. Liczą się też te z dzwonnicy. Zobaczą to wszyscy, a okazja jest tylko jedna.</p>
       <div class="picks">${pick('data-accuse', pub.players.filter((x) => x.id !== id), (x) => accused.includes(x))}${accused.length === n ? `<button class="btn main wide" data-call>To jest cała banda</button>` : `<p class="wide">Wybrano ${accused.length} z ${n}</p>`}</div>`);
   if (priv.clocked || pending?.a === 'clock') parts.push('<h3>Sprężyna cofnięta</h3><p>Zobaczymy, czy noc nadejdzie.</p>');
-  else if (priv.canClock) parts.push('<h3>Zegar na dzwonnicy</h3><p>Najbliższa noc nie nadejdzie: nikt nie użyje mocy, także dobrzy. Możesz to zrobić raz w grze. Bajarz ogłosi rano, że nocy nie było, ale nie powie, kto ją zabrał.</p><button class="btn main" data-clock>Cofam sprężynę</button>');
+  else if (priv.canClock) parts.push('<h3>Zegar na dzwonnicy</h3><p>Najbliższa noc nie nadejdzie: nikt nie użyje mocy, także dobrzy. Możesz to zrobić raz w grze. Guślarz ogłosi rano, że nocy nie było, ale nie powie, kto ją zabrał.</p><button class="btn main" data-clock>Cofam sprężynę</button>');
   if (!parts.length) parts.push(`<h3>Teraz nie masz tu mocy</h3><p>Raz w grze Zegarmistrz może tu zabrać noc${pub.players.length >= CHILD_FROM ? ', a Dziecko niespodzianka wskazać całą bandę' : ''}. Ktoś może to też robić na niby.</p>`);
   const people = pub.players.filter((x) => x.alive && !x.bot && x.id !== id);
   const marked = pending?.a === 'slip' ? pending.target : priv.slip;
@@ -228,7 +228,7 @@ function renderTalk() {
 async function ask(question) {
   talk.push({ who: 'g', text: question });
   const hits = match(question);
-  const reply = { who: 'b', text: 'Bajarz drapie się po brodzie…' };
+  const reply = { who: 'b', text: 'Guślarz drapie się po brodzie…' };
   talk.push(reply);
   renderTalk();
   const key = 'wioska.pytania.v1' + slot;

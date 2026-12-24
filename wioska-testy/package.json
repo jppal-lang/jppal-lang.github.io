@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test silnik.test.mjs narrator.test.mjs boty.test.mjs pomoc.test.mjs",
-    "e2e": "node partia.mjs && node sasiedzi.mjs && node wyjazd.mjs && node dziecko.mjs && node talizman.mjs"
+    "e2e": "node partia.mjs && node sasiedzi.mjs && node wyjazd.mjs && node dziecko.mjs && node talizman.mjs && node demo.mjs"
   },
   "devDependencies": { "aedes": "^0.51.3", "ws": "^8.23.4", "playwright-core": "1.63.0" }
 }

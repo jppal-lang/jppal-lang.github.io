@@ -93,7 +93,7 @@ export function leave(s, id) {
 
 /** Ilu wirtualnych sąsiadów dołączy przy starcie. */
 export const botsNeeded = (s) => Math.max(0, s.size - s.players.length);
-export const canStart = (s) => s.phase === 'lobby' && s.players.length >= MIN_PEOPLE;
+export const canStart = (s) => s.phase === 'lobby' && (s.demo || s.players.length >= MIN_PEOPLE);
 export function setSize(s, n) {
   if (s.phase !== 'lobby') return false;
   s.size = Math.min(MAX_PLAYERS, Math.max(MIN_PLAYERS, n));
@@ -559,7 +559,7 @@ function resolveVote(s, now) {
 }
 
 /**
- * Ostatnie tchnienie: gdy banda wyraźnie prowadzi, Bajarz oddaje głos jednej osobie z dzwonnicy, której głos był chybiony.
+ * Ostatnie tchnienie: gdy banda wyraźnie prowadzi, Guślarz oddaje głos jednej osobie z dzwonnicy, której głos był chybiony.
  * Chybiony, czyli wskazana osoba nie została tego dnia skazana. Losują wszyscy tacy, także z bandy, bo inaczej los zdradzałby karty.
  */
 function lastBreath(s) {
@@ -687,7 +687,7 @@ export function tick(s, now) {
     night: () => now - s.startedAt >= TIMES.nightMin * 1000 && a.every((p) => s.picks[p.id]),
     day: () => (people.some((p) => p.alive) ? Object.keys(s.ready).length >= readyNeeded(s) : now - s.startedAt > TIMES.dayBots * 1000),
     // o świcie każdy ma czas przeczytać kartę, bo w dzień karty są zamknięte
-    dawn: () => (s.winner ? now - s.startedAt > TIMES.dawnEnd * 1000 : a.some((p) => !p.bot) && a.every((p) => p.bot || s.ready[p.id])),
+    dawn: () => (s.winner || !people.length ? now - s.startedAt > TIMES.dawnEnd * 1000 : a.some((p) => !p.bot) && a.every((p) => p.bot || s.ready[p.id])),
     vote: () => s.players.every((p) => s.votes[p.id] || !canVote(p)),
   }[s.phase];
   if (early?.() || (s.deadline && now >= s.deadline)) return advance(s, now);

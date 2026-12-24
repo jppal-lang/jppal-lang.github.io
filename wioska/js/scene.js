@@ -12,7 +12,7 @@ export function spots(n) {
   return [...row(back, 70, 1190, 552, 0.8), ...row(n - back, 46, 1236, 770, 1)];
 }
 
-const look = (p, marked) => `house ${p.alive ? 'on' : 'off'} ${marked ? 'marked' : ''} ${p.bot ? 'bot' : ''}`;
+const look = (p, marked) => `house ${p.alive ? 'on' : 'off'} ${marked ? 'marked' : ''} ${p.bot ? 'bot' : ''} ${p.empty ? 'empty' : ''}`;
 const tally = (badge) => (badge ? `<circle cx="72" cy="-132" r="27"/><text x="72" y="-121">${badge}</text>` : '');
 
 /** Chata: podstawa w (0, 0), szerokość 190. Oba obrazy leżą na sobie, więc gaśnięcie to zwykłe przenikanie. */
@@ -24,7 +24,7 @@ function house(p, { x, y, k }, i, badge, marked) {
     <image class="lit" href="${art('chata-swiatlo')}" x="-95" y="-178" width="190" height="190"/>
     <g class="panes"><circle cx="-47" cy="-56" r="26"/><circle cx="47" cy="-56" r="26"/></g>
     ${p.name ? `<g class="sign"><path d="M-82,4l6,-3h152l6,3l-2,15l3,16l-7,3h-150l-8,-3l3,-16z"/><text y="29"${long}>${esc(p.name)}</text></g>` : ''}
-    <g class="badge">${tally(badge)}</g>
+    ${p.label ? `<text class="secret ${p.evil ? 'evil' : ''}" y="-150">${p.label}</text>` : ''}<g class="badge">${tally(badge)}</g>
   </g></g>`;
 }
 
@@ -58,7 +58,7 @@ export function drawBackdrop(svg) {
 export function drawVillage(svg, players, { badges = {}, marked = null } = {}) {
   const at = spots(players.length);
   const g = svg.querySelector('#village');
-  const key = players.map((p) => p.id + p.name + !!p.bot).join('|');
+  const key = players.map((p) => p.id + p.name + !!p.bot + (p.label || '')).join('|');
   if (g._key !== key) {
     const before = g._ids;
     g._key = key;

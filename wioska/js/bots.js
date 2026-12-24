@@ -181,6 +181,10 @@ export function step(s, now) {
       if (G.canClock(s, p) && s.drunk !== p.id && living(s, p.id).length <= 6) moved = G.stopClock(s, p.id) || moved;
     }
   } else if (s.phase === 'vote') {
+    if (bots.length === s.players.length) { // demo: głosy padają po kolei, żeby było co oglądać
+      for (const p of bots) if (!s.votes[p.id] && G.canVote(p) && elapsed > 6 + mood(s, p.id, 'głos') * 9) moved = G.vote(s, p.id, ballot(s, p.id)) || moved;
+      return moved;
+    }
     const waiting = s.players.some((p) => !p.bot && !s.votes[p.id] && G.canVote(p));
     if (!waiting || s.deadline - now < 6000) for (const p of bots) if (!s.votes[p.id] && G.canVote(p)) moved = G.vote(s, p.id, ballot(s, p.id)) || moved;
   } else if (s.phase === 'sentence') {

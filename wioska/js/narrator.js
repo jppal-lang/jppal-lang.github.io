@@ -1,4 +1,4 @@
-// Bajarz, czyli narrator: tekst układa AI przez istniejącego pośrednika Jana (ten sam co w Familiadzie), czyta go lektor.
+// Guślarz, czyli narrator: tekst układa AI przez istniejącego pośrednika Jana (ten sam co w Familiadzie), czyta go lektor.
 // AI dostaje tylko to, co i tak widać na telewizorze, nigdy tajne role w trakcie gry.
 // Gdy AI lub lektor nie odpowie na czas, zostaje tekst zapasowy i głos urządzenia.
 import { PIN_HASH } from './gate.js';
@@ -7,7 +7,7 @@ import { stripTags, voicesPrompt, readVoices } from './lines.js';
 
 const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
-const STYLE = 'Nie jesteś teraz Karolem i to nie teleturniej ani święta. Jesteś Bajarzem, narratorem gry „Moja wioska”: gawędzisz przy piecu, polska wieś, lekki dreszczyk i dużo humoru, bez krwi i okrucieństwa. Powiedz 2–3 krótkie zdania. Fakty z opisu podaj dokładnie, wymień podane imię. Nie zgaduj, kto jest kim, i niczego o graczach nie zmyślaj.';
+const STYLE = 'Nie jesteś teraz Karolem i to nie teleturniej ani święta. Jesteś Guślarzem, narratorem gry „Moja wioska”: gawędzisz przy piecu, polska wieś, lekki dreszczyk i dużo humoru, bez krwi i okrucieństwa. Powiedz 2–3 krótkie zdania. Fakty z opisu podaj dokładnie, wymień podane imię. Nie zgaduj, kto jest kim, i niczego o graczach nie zmyślaj.';
 
 function workerUrl() {
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return load('wioska.test.ai') || ''; // testy nigdy nie zużywają kredytów
