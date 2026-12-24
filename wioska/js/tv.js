@@ -10,6 +10,7 @@ import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
 import { Film } from './film.js';
 import { SHOT_MS, POOLS, INTRO_SHOTS, RULES_SHOTS, DEAL_SHOTS, SHOT_SOUNDS, ALL_SHOTS, introScene, draw } from './shots.js';
+import { openCinema } from './cinema.js';
 import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
 import { newJournal, digest, journalHtml } from './journal.js';
@@ -741,6 +742,12 @@ onReturn((ms) => {
   changed();
 });
 $('open').addEventListener('click', () => open());
+document.querySelector('.films').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-film]');
+  if (!b) return;
+  film.hold(true); // tło strony czeka, żeby nie zabierać mocy filmowi
+  openCinema(b.dataset.film, () => film.hold(false));
+});
 $('demo').addEventListener('click', () => openDemo(startDemo));
 document.addEventListener('click', (e) => { if (e.target.closest('[data-cards]')) openCards(); });
 $('resume').addEventListener('click', () => open(saved));

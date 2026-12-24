@@ -13,6 +13,8 @@ try {
   await host.fill('#pin', '7309'); await host.keyboard.press('Enter');
   await host.locator('.gate').waitFor({ state: 'detached' });
   await fits(host); await shot('20-start');
+  // stały skład: Klucznik (trzy domy) i Dziewica (koniec dnia bez wyroku) wydłużały losowe gry
+  await host.evaluate(() => localStorage.setItem('wioska.test.cards', JSON.stringify(['klucznik', 'jasnowidzka', 'strazak', 'soltys', 'czort', 'kochanka', 'sasiadka', 'sklepowa', 'wiedzma', 'gospodarz'])));
   await host.click('#open'); await host.locator('.qr').waitFor();
   const url = await host.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
 
