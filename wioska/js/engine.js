@@ -2,7 +2,7 @@
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
 import { ROLES, PLOTKA, NIGHT_ORDER, GOOD_ORDER, doorsFor, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
-export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, dawn: 45, dawnEnd: 14, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
+export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, nightBots: 20, dawn: 45, dawnEnd: 14, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
 /**
  * Czarnonoc: raz na grę, od `from` osób i od nocy `first`, gdy po udanym ataku na każdą osobę z bandy przypada co najmniej `lead` z wioski.
@@ -688,7 +688,7 @@ export function tick(s, now) {
   const early = {
     roles: () => people.every((p) => s.ready[p.id]),
     // krótka noc zdradzałaby, kto szybko klika, dlatego trwa co najmniej nightMin
-    night: () => now - s.startedAt >= TIMES.nightMin * 1000 && a.every((p) => s.picks[p.id]),
+    night: () => now - s.startedAt >= (people.length ? TIMES.nightMin : TIMES.nightBots) * 1000 && a.every((p) => s.picks[p.id]),
     day: () => (people.some((p) => p.alive) ? Object.keys(s.ready).length >= readyNeeded(s) : now - s.startedAt > TIMES.dayBots * 1000),
     // o świcie każdy ma czas przeczytać kartę, bo w dzień karty są zamknięte
     dawn: () => (s.winner || !people.length ? now - s.startedAt > TIMES.dawnEnd * 1000 : a.some((p) => !p.bot) && a.every((p) => p.bot || s.ready[p.id])),

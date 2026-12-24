@@ -151,7 +151,7 @@ export class Narrator {
       if (token !== this.token) { if (src) URL.revokeObjectURL(src); return; }
       next = record(i + 1);
       const text = stripTags(parts[i]);
-      onStart(text);
+      onStart(text, i);
       const heard = this.mode !== 'off' && ((src && await this._play(src)) || (token === this.token && await this._device(text)));
       if (!heard && token === this.token) await this._read(text);
       if (token !== this.token) { next?.then((u) => u && URL.revokeObjectURL(u)); return; }

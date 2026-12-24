@@ -18,6 +18,9 @@ FILMS = {
     'okno': ('14', 1.8, 6, 1, False, 1), 'zacmienie': ('28', 0.5, 6, 0.9, False, 1), 'droga': ('21', 0.6, 5.8, 1, False, 1),
     'srebro': ('29', 0, 5.8, 1, False, 1), 'krag': ('07', 0, 5.5, 1, False, 1), 'dzwon': ('06', 0, 1.9, 0.5, False, 1),
     'taniec': ('26', 0.2, 6, 1, True, 1.06), 'czort': ('13', 0, 6, 0.9, False, 1),
+    'siada': ('23', 0.3, 5.8, 1, False, 1), 'guslarz': ('01', 0.2, 5.8, 1, False, 1), 'latarnia': ('15', 0.3, 5.8, 1, False, 1), 'lan': ('20', 0.2, 5.8, 1, False, 1),
+    'chleb': ('22', 0.5, 5.8, 1, False, 1), 'progi': ('33', 0.2, 5.6, 1, False, 1), 'jasnowidzka': ('09', 0.5, 5.8, 1, False, 1), 'wiedzma': ('10', 0.2, 5.8, 1, False, 1),
+    'grabarz': ('25', 0.2, 5.6, 1, False, 1.06), 'drzwi': ('30', 0.3, 5.8, 1, False, 1),
 }
 BLEND = 0.8  # sekundy przenikania końca z początkiem w scenach zapętlonych
 

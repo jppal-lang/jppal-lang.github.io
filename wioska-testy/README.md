@@ -39,3 +39,7 @@ npm run e2e     # partia z TV, wirtualni sąsiedzi i gra bez TV; lokalny broker,
 - Test: `node demo.mjs` (głos AI tylko z atrapy).
 - Dziennik demo (`wioska/js/journal.js`): `bots.js` zapisuje ruch i jego powód (`jot`), a `digest` dopisuje wydarzenia i wiadomości z kart. Powody pochodzą z tych samych punktów, z których bot wybiera (`suspicion(s, id, why)`). Zwykła gra dziennika nie prowadzi.
 - Pauza (`freeze` w `tv.js`) działa tak samo w demo i w zwykłej grze: stają zegary, boty, film, muzyka i głos. Nagranie rusza z tego samego miejsca, a głos urządzenia od początku przerwanego zdania.
+
+## Ujęcia filmowe
+
+`wioska/js/shots.js` przypisuje klipy do chwil gry: osobny obraz do każdej części wstępu i zasad oraz pule na noc, świt, gasnące światło i głosowanie. Gra bierze z puli klipy najdawniej widziane na tym ekranie, także w poprzednich grach (`wioska.klipy.v1`). Nowy klip: wpis w `filmy.py`, uruchomienie skryptu z jego nazwą i dopisanie nazwy do puli.

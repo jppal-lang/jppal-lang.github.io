@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
+import { existsSync } from 'node:fs';
 import { ROLES } from '../wioska/js/roles.js';
+import { ALL_SHOTS, INTRO_SHOTS, POOLS, RULES_SHOTS, draw, introScene } from '../wioska/js/shots.js';
 import { lineFor, storyParts, stripTags, DARK_TALES, POISONED, SEER_CARDS } from '../wioska/js/lines.js';
 
 test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed końcem', () => {
@@ -67,4 +69,23 @@ test('Wędrowny jasnowidz: każda dobra karta ma swoje zdanie i odmianę, a kwes
   assert.match(say({ poisoned: 'jasnowidzka' }).text, /Tej nocy ktoś zatruł Jasnowidzkę\.$/);
   assert.match(say({ fool: true }).text, /Wioskowy głupek/);
   for (const p of say({ cards: ['kowal', 'dziecko'] }).parts) assert.ok(p.length < 600);
+});
+
+test('każde ujęcie ma film i kadr, a każda część opowieści swój obraz', () => {
+  for (const x of ALL_SHOTS) for (const type of ['mp4', 'webp']) assert.ok(existsSync(new URL(`../wioska/filmy/${x}.${type}`, import.meta.url)), `${x}.${type}`);
+  for (const n of [5, 10, 15]) {
+    const { length } = storyParts('intro', n);
+    for (let i = 0; i < length; i++) assert.ok(INTRO_SHOTS[introScene(length, i)]);
+    assert.equal(introScene(length, length - 1), INTRO_SHOTS.length - 1);
+    assert.equal(storyParts('rules', n).length, RULES_SHOTS.length);
+  }
+});
+
+test('ujęcia z puli wracają dopiero, gdy pokazały się wszystkie pozostałe', () => {
+  const memory = {};
+  globalThis.localStorage = { getItem: (k) => memory[k] ?? null, setItem: (k, v) => { memory[k] = v; } };
+  const nights = [1, 2, 3].flatMap(() => draw('night', 2));
+  assert.deepEqual([...nights].sort(), [...POOLS.night].sort());
+  assert.notDeepEqual(draw('dawn', 3), draw('dawn', 3));
+  delete globalThis.localStorage;
 });
