@@ -10,6 +10,8 @@ try {
   const phase = (x) => tv.waitForFunction((v) => document.body.dataset.phase === v, x);
   await tv.goto(BASE); await tv.fill('#pin', '7309'); await tv.keyboard.press('Enter');
   await tv.locator('.gate').waitFor({ state: 'detached' });
+  // stały skład: przy losowym Dziewica potrafi zakończyć dzień bez wyroku
+  await tv.evaluate(() => localStorage.setItem('wioska.test.cards', JSON.stringify(['klucznik', 'czort', 'jasnowidzka', 'soltys', 'strazak', 'sasiadka', 'sklepowa', 'wiedzma', 'gospodarz'])));
   await tv.click('#open'); await tv.locator('.qr').waitFor();
   const url = await tv.evaluate(() => new URL('gracz/#' + JSON.parse(localStorage.getItem('wioska.tv.v2')).code, location.href).href);
   const phones = {};

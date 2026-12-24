@@ -141,7 +141,7 @@ function entered() {
   setWind(phase === 'night');
   if (phase === 'sentence' && s.tally.condemned) hit('cios');
   if (phase === 'night') bell(1, 131);
-  if (phase === 'dawn') bell(1, 262);
+  if (phase === 'dawn') hit('kogut', 1.5); // razem z kogutem na filmie
   if (phase === 'vote' || phase === 'end') bell(3);
   if (phase === 'roles') { veiled = false; tellStory('intro'); return; }
   const line = lineFor(G.publicView(s, now()));
@@ -397,6 +397,7 @@ const air = new Fx($('air'), () => setLite(true, false));
 const front = new Fx($('front'), () => setLite(true, false));
 let take = { key: '', at: 0 };
 
+const dawnShots = Math.min(5, Math.ceil(POOLS.dawn.length / 2));
 let part = 0; // która część opowieści na początku gry właśnie trwa
 /**
  * Scena na teraz: { key, shots, ms, again } albo zamiast `shots` pula (`pool`) i liczba ujęć (`count`), z której wybiera się te najdawniej widziane.
@@ -414,7 +415,7 @@ function sceneFor(s) {
       if (!veiled && s.dawn.second) return { key: id, shots: ['zacmienie'] };
       if (!veiled && s.dawn.victim) return { key: id, pool: 'lightOut', count: 1, ms: 3700 };
       // spokojny ranek: film o wstającym dniu leci dalej także po dobrej wiadomości
-      return { key: id + '?', pool: 'dawn', count: Math.min(5, Math.ceil(POOLS.dawn.length / 2)), ...(veiled ? { again: 0, ms: null } : {}) };
+      return { key: id + '?', pool: 'dawn', count: dawnShots, again: 0, ms: veiled ? null : dawnShots * 3900 }; // chwilę przed powrotem do pierwszego ujęcia
     case 'shot': return { key: id, shots: ['srebro'], ms: 5400 };
     case 'vote': return { key: id, pool: 'vote', count: 2 };
     case 'dusk': return veiled || !s.dusk.who || s.dusk.pardonedBy ? { key: id + veiled } : { key: id, shots: ['dzwon'], ms: 3500 };

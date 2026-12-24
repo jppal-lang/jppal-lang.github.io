@@ -49,7 +49,7 @@ export function setWind(on) {
 }
 
 // ——— Muzyka i odgłosy z plików ———
-const LEVEL = { ogien: 0.5, groza: 0.3, bebny: 0.26, cios: 0.6, final: 0.6 };
+const LEVEL = { ogien: 0.5, groza: 0.3, bebny: 0.26, cios: 0.6, final: 0.6, kogut: 0.5 };
 const files = new Map();
 let bus = null;
 let playing = null; // { name, vol }
@@ -84,14 +84,14 @@ export async function music(name) {
   src.start(t, 0.03);
   playing = { src, vol };
 }
-/** Pojedyncze uderzenie. */
-export async function hit(name) {
+/** Pojedynczy dźwięk, w razie potrzeby po chwili (`delay` w sekundach). */
+export async function hit(name, delay = 0) {
   if (!ctx || muted) return;
   const buffer = await sample(name);
   if (!buffer) return;
   const src = new AudioBufferSourceNode(ctx, { buffer });
   src.connect(new GainNode(ctx, { gain: LEVEL[name] })).connect(output());
-  src.start();
+  src.start(ctx.currentTime + delay);
 }
 let quiet = false;
 const level = () => bus?.gain.setTargetAtTime(muted ? 0 : quiet ? 0.4 : 1, ctx.currentTime, 0.3);
