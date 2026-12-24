@@ -74,8 +74,9 @@ button,input{font:inherit;color:inherit}
 .journal li{padding:8px 0;border-top:1px solid #7d5f3a55}.journal b{color:var(--lamp)}.journal small{display:block;margin-top:2px;color:var(--dim);font-size:18px}
 .journal .when{margin-top:12px;padding:4px 0;border:0;font:600 28px/1.1 Grenze,serif;color:#ffc56b}.journal .when+li{border-top:0}
 .journal .event{color:#ffd9a0;font-weight:800}
-.tv:not(.compact)[data-cut=tak]:not([data-paused=tak]):not([data-phase=end]) .journal{visibility:hidden}
+.tv:not(.compact)[data-cut=tak][data-phase=roles]:not([data-paused=tak]) .journal,.tv:not(.compact)[data-cut=tak][data-phase=dusk]:not([data-paused=tak]) .journal{visibility:hidden}
 .tv:not(.compact)[data-cut=tak][data-paused=tak][data-diary=tak] .panel{padding-right:440px}
+.tv:not(.compact)[data-cut=tak][data-diary=tak]:is([data-phase=night],[data-phase=dawn],[data-phase=vote],[data-phase=shot]):not([data-face=tak]) .panel{padding-right:440px}
 [data-paused=tak] #pause{background:var(--lamp);border-color:#ffd892;color:#2b1a04;opacity:1!important}
 .ask{display:inline-grid;place-items:center;flex:none;width:46px;height:46px;border:2px solid var(--lamp);border-radius:50%;background:#0008;color:var(--lamp);font-weight:800;font-size:26px;line-height:1;cursor:pointer}
 .ask:hover{background:var(--lamp);color:#2b1a04}.hands .ask{align-self:center;margin-top:-26px}
@@ -136,7 +137,7 @@ body:not(.playing) .film::before,body:not(.playing) .film::after,body:has(#endin
 .tv:not(.compact)[data-face=tak] .panel h1{font-size:96px}
 .tv:not(.compact)[data-art=tchnienie] .panel{left:830px;top:410px;width:700px}
 .tv:not(.compact)[data-art=tchnienie] .panel h1{font-size:64px}.tv:not(.compact)[data-art=tchnienie] .panel p{font-size:28px}
-.tv:not(.compact)[data-diary=tak][data-face=tak] .panel,.tv:not(.compact)[data-diary=tak][data-art=straznica] .panel,.tv:not(.compact)[data-diary=tak][data-art=tchnienie] .panel{left:600px;width:560px}
+.tv:not(.compact)[data-diary=tak][data-face=tak] .panel,.tv:not(.compact)[data-diary=tak][data-art=straznica]:not([data-cut=tak]) .panel,.tv:not(.compact)[data-diary=tak][data-art=tchnienie] .panel{left:600px;width:560px}
 .tv:not(.compact)[data-diary=tak][data-face=tak] .panel h1{font-size:72px}
 .ending{position:absolute;inset:0 0 82px;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 360px;gap:14px 36px;padding:28px 56px 0;background:linear-gradient(#05090ccc,#05090c99 30%,#05090ce6);animation:appear 1s both}
 .ending h1{grid-column:1/-1;font-size:92px;color:#ffc56b;text-shadow:0 0 40px #ff6a00aa,0 3px 10px #000}

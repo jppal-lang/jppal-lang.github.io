@@ -84,8 +84,9 @@ test('każde ujęcie ma film i kadr, a każda część opowieści swój obraz', 
 test('ujęcia z puli wracają dopiero, gdy pokazały się wszystkie pozostałe', () => {
   const memory = {};
   globalThis.localStorage = { getItem: (k) => memory[k] ?? null, setItem: (k, v) => { memory[k] = v; } };
-  const nights = [1, 2, 3].flatMap(() => draw('night', 2));
-  assert.deepEqual([...nights].sort(), [...POOLS.night].sort());
+  const nights = [1, 2, 3].flatMap(() => draw('night', 5));
+  assert.equal(new Set(nights.slice(0, 10)).size, 10);
+  assert.deepEqual([...new Set(nights)].sort(), [...POOLS.night].sort());
   assert.notDeepEqual(draw('dawn', 3), draw('dawn', 3));
   delete globalThis.localStorage;
 });
