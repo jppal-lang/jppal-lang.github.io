@@ -2,7 +2,8 @@
 
     python3 wioska-testy/karty.py KATALOG_Z_ARKUSZAMI wioska/postacie
 
-Z każdego pliku NAZWA.png powstają NAZWA.webp (portret na kartę) i NAZWA-obrot.webp (cztery całe sylwetki obok siebie).
+Z każdego pliku NAZWA.png powstaje NAZWA-obrot.webp (cztery całe sylwetki obok siebie),
+a z fotorealistycznego portretu portret-NAZWA.png (albo .jpg) plik NAZWA.webp na kartę.
 Tła i obrazy wydarzeń (SCENES) trafiają obok, do katalogu sceny, bez wycinania.
 Szare tło jest wybielane, a CSS nakłada obraz przez „multiply”, więc postać stoi wprost na papierze karty.
 """
@@ -14,7 +15,7 @@ from PIL import Image
 from scipy import ndimage
 
 CELL = (480, 800)
-CARD = (420, 560)
+CARD = (720, 960)
 SCENES = {'tlo-menu-tv': ('menu', 1920), 'tlo-menu-telefon': ('menu-telefon', 1080), 'straznica': ('straznica', 1600), 'czarnonoc': ('czarnonoc', 1600), 'ostatnie-tchnienie': ('tchnienie', 1600), 'plac-noc': ('plac-noc', 1920), 'plac-dzien': ('plac-dzien', 1920), 'rewers': ('rewers', 600)}
 KEYS = {'wioskowy-glupek': 'glupek', 'dziecko-niespodzianka': 'dziecko', 'sasiadka-z-okna': 'sasiadka', 'kochanka-czorta': 'kochanka'}  # pliki nazwane inaczej niż klucze w ROLES
 HUTS = ('chata-swiatlo', 'chata-ciemna')
@@ -95,6 +96,15 @@ def huts(folder, out):
         rgba.crop((x0, y0, x0 + side, y0 + side)).resize((420, 420), Image.LANCZOS).save(out / f'{n}.webp', quality=84, method=6)
 
 
+def face(src, out):
+    name = src.stem.removeprefix('portret-')
+    name = KEYS.get(name, name)
+    img = Image.open(src).convert('RGB')
+    h = round(img.width * CARD[1] / CARD[0])
+    img.crop((0, 0, img.width, h)).resize(CARD, Image.LANCZOS).save(out / f'{name}.webp', quality=80, method=6)
+    return name, img.size
+
+
 def make(src, out):
     name = src.stem.removesuffix('-podglad')
     name = KEYS.get(name, name)
@@ -108,18 +118,6 @@ def make(src, out):
         v = v.resize((max(1, round(v.width * scale)), max(1, round(v.height * scale))), Image.LANCZOS)
         strip.paste(v, (i * CELL[0] + (CELL[0] - v.width) // 2, CELL[1] - 8 - v.height))
     strip.save(out / f'{name}-obrot.webp', quality=80, method=6)
-
-    (x0, y0, x1, y1), front, ink = found[0]
-    tall = y1 - y0
-    body = np.flatnonzero(ink[y0 + int(tall * 0.2):y0 + int(tall * 0.5), x0:x1].mean(0) > 0.55)
-    mid = x0 + (body[0] + body[-1]) / 2 if len(body) else (x0 + x1) / 2
-    ch = tall * 0.62
-    cw = ch * CARD[0] / CARD[1]
-    box = [round(v) for v in (mid - cw / 2, y0 - tall * 0.02, mid + cw / 2, y0 - tall * 0.02 + ch)]
-    card = Image.new('RGB', (box[2] - box[0], box[3] - box[1]), 'white')
-    left, right = max(box[0], 0), min(box[2], img.width)
-    card.paste(front.crop((left, max(box[1], 0), right, box[3])), (left - box[0], max(box[1], 0) - box[1]))
-    card.resize(CARD, Image.LANCZOS).save(out / f'{name}.webp', quality=82, method=6)
     return name, boxes
 
 
@@ -130,5 +128,6 @@ if __name__ == '__main__':
         if f.stem.removesuffix('-podglad') in HUTS:
             continue
         if f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
-            print(*(scene(f, out.parent / 'sceny') if f.stem.removesuffix('-podglad') in SCENES else make(f, out)))
-    huts(src, out.parent / 'sceny')
+            print(*(face(f, out) if f.stem.startswith('portret-') else scene(f, out.parent / 'sceny') if f.stem.removesuffix('-podglad') in SCENES else make(f, out)))
+    if any((src / f"{n}.png").exists() for n in HUTS):
+        huts(src, out.parent / 'sceny')

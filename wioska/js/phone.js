@@ -78,7 +78,7 @@ const TALISMAN = '<svg class="talisman" viewBox="0 0 80 96" aria-hidden="true"><
 const plotting = () => pub?.phase === 'roles' && hasMasks(pub.players.length);
 const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
 const maskList = () => priv.masks.map((m) => `<p>${m.to === id ? 'Udawaj' : nameOf(m.to)}: <b>${ROLES[m.role].name}</b></p>`).join('');
-const buttons = (a, ids, current, extra = '') => `<div class="picks">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
+const buttons = (a, ids, current, extra = '') => `<div class="picks huts">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
 
 const spare = (p) => (p.spent ? 'Twój głos z dzwonnicy już padł.' : 'Masz jeszcze jeden głos do końca gry.');
 /** W dzień kart nie da się otworzyć. */
@@ -97,18 +97,18 @@ function screen() {
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
       if (priv.size > 1) {
         const on = doors || picked || [];
-        return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, `<div class="picks">${priv.targets.map((x) => `<button class="btn" data-door="${x}" aria-pressed="${on.includes(x)}">${nameOf(x)}</button>`).join('')}</div><p>${on.length < priv.size ? `Wskazano ${on.length} z ${priv.size}.` : 'Zapisane. Zamkną się jedne z tych drzwi. Żeby coś zmienić, najpierw odznacz.'}</p>`];
+        return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, `<div class="picks huts">${priv.targets.map((x) => `<button class="btn" data-door="${x}" aria-pressed="${on.includes(x)}">${nameOf(x)}</button>`).join('')}</div><p>${on.length < priv.size ? `Wskazano ${on.length} z ${priv.size}.` : 'Zapisane. Zamkną się jedne z tych drzwi. Żeby coś zmienić, najpierw odznacz.'}</p>`];
       }
       return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked, priv.canWait ? `<button class="btn wide" data-a="pick" data-t="none" aria-pressed="${picked === 'none'}">Jeszcze nie dziś</button>` : '') + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
     case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
-      away || pub.winner ? '' : priv?.canFish && pending?.a !== 'fish' ? `<p>Kto działał tej nocy jako ostatni? Wskaż dwie osoby, a odpowiedź znajdziesz na swojej karcie.</p><div class="picks">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-door="${x.id}" aria-pressed="${!!doors?.includes(x.id)}">${esc(x.name)}</button>`).join('')}${doors?.length === 2 ? '<button class="btn main wide" data-fish>Pytam o tę parę</button>' : ''}</div>` : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
+      away || pub.winner ? '' : priv?.canFish && pending?.a !== 'fish' ? `<p>Kto działał tej nocy jako ostatni? Wskaż dwie osoby, a odpowiedź znajdziesz na swojej karcie.</p><div class="picks huts">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-door="${x.id}" aria-pressed="${!!doors?.includes(x.id)}">${esc(x.name)}</button>`).join('')}${doors?.length === 2 ? '<button class="btn main wide" data-fish>Pytam o tę parę</button>' : ''}</div>` : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
     case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz. ${spare(p)}</p>`, '']
       : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>' + (pub.seer && (!pub.say || pub.say.includes(seerShort(pub.seer))) ? `<p>Wędrowny jasnowidz: ${seerShort(pub.seer)}</p>` : ''), ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
     case 'shot':
       if (!priv?.canShoot) return [`<h1>Srebrny bełt</h1><p>Wieś wynajmuje Wiedźmaka. Strzela ${nameOf(pub.hired)}.</p>`, ''];
       if (pending?.a === 'shoot') return ['<h1>Bełt w locie</h1>', ''];
       return ['<h1>Masz jeden strzał</h1><p>Wskaż, w kogo celujesz. Zobaczą to wszyscy, a potem idziesz na dzwonnicę.</p>',
-        `<div class="picks">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-aim="${x.id}" aria-pressed="${x.id === aim}">${esc(x.name)}</button>`).join('')}${aim ? `<button class="btn main wide" data-shoot>Strzelam: ${nameOf(aim)}</button>` : ''}</div>`];
+        `<div class="picks huts">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-aim="${x.id}" aria-pressed="${x.id === aim}">${esc(x.name)}</button>`).join('')}${aim ? `<button class="btn main wide" data-shoot>Strzelam: ${nameOf(aim)}</button>` : ''}</div>`];
     case 'vote':
       if (away && p.spent) return ['<h1>Głosowanie</h1><p>Twój jedyny głos z dzwonnicy już padł. Możesz jeszcze przekonywać innych.</p>', ''];
       return [`<h1>Kto ma odejść?</h1><p>${away ? 'To twój jedyny głos do końca gry. Możesz go oddać teraz albo zachować.' : 'Po głosowaniu wszyscy zobaczą, kto na kogo głosował.'}</p>`,
@@ -116,7 +116,10 @@ function screen() {
     case 'sentence': return [`<h1>${pub.tally.condemned ? (pub.tally.condemned === id ? 'Wioska wskazuje ciebie' : `Wioska wskazuje: ${nameOf(pub.tally.condemned)}`) : 'Nikt nie odchodzi'}</h1>`,
       priv?.canPardon ? '<p>Tylko ty możesz to zatrzymać. Wszyscy dowiedzą się, kim jesteś.</p><button class="btn main" data-a="pardon">Ułaskawiam</button>' : ''];
     case 'dusk': return [`<h1>${pub.dusk.pardonedBy ? 'Ułaskawienie!' : pub.dusk.who === id ? 'Odchodzisz na dzwonnicę' : pub.dusk.child ? 'Cała banda wskazana!' : 'Zmierzch'}</h1><p>${pub.dusk.who === id && !pub.dusk.pardonedBy ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Patrz na telewizor.'}</p>`, ''];
-    default: return [`<h1>${pub.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><p>Wszystkie karty są na telewizorze.</p>`, ''];
+    default: {
+      const won = (ROLES[p.role].side === 'czarty') === (pub.winner !== 'wioska');
+      return [`<div class="fate">${portrait(p.role)}<b>${won ? 'Wygrywasz!' : 'Tym razem przegrana'}</b></div><h1>${pub.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><p>Wszystkie karty są na telewizorze.</p>`, ''];
+    }
   }
 }
 
@@ -154,9 +157,10 @@ function render() {
     const fresh = news() > seenInfo && pub.phase !== 'roles';
     $('card-hint').textContent = fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
     const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
-    html($('front'), `${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side ${r.side === 'czarty' ? 'band' : ''}">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>${portrait(priv.role)}
+    card.classList.toggle('fresh', fresh);
+    html($('front'), `${portrait(priv.role)}<span class="foil"></span><span class="about">${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
-      ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>${i.day ? 'Dzień' : 'Noc'} ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}`);
+      ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>${i.day ? 'Dzień' : 'Noc'} ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}</span>`);
     if (plotting()) renderPlot();
     if (pub.phase === 'day') renderPowers();
   }
@@ -286,11 +290,31 @@ $('actions').addEventListener('click', (e) => {
   else choose(b.dataset.a, b.dataset.t);
 });
 const card = $('card');
-const show = (on) => {
+/** Cały opis ma się zmieścić na ekranie: palec trzyma kartę, więc dłuższy tekst zmniejszamy, a resztę przewija ruch palca. */
+function fitCard() {
+  const about = card.querySelector('.about');
+  if (!about) return;
+  for (let size = 1.08; size >= 0.8; size -= 0.07) {
+    about.style.fontSize = `${size}rem`;
+    if (about.scrollHeight <= innerHeight * 0.72) break;
+  }
+}
+let grip = null;
+function tilt(e) {
+  const about = card.querySelector('.about');
+  if (!grip || !about) return;
+  card.style.setProperty('--tx', (e.clientX / innerWidth * 2 - 1).toFixed(2));
+  card.style.setProperty('--ty', (e.clientY / innerHeight * 2 - 1).toFixed(2));
+  about.scrollTop = grip.top + grip.y - e.clientY;
+}
+const show = (on, e) => {
   card.classList.toggle('open', on);
+  grip = on && e?.clientY ? { y: e.clientY, top: 0 } : null;
+  if (on) { fitCard(); navigator.vibrate?.(15); }
   if (!on && priv && pub.phase !== 'roles' && seenInfo !== news()) { seenInfo = news(); render(); }
 };
-card.addEventListener('pointerdown', () => show(true));
+card.addEventListener('pointerdown', (e) => show(true, e));
+card.addEventListener('pointermove', tilt);
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) card.addEventListener(ev, () => { if (card.classList.contains('open')) show(false); });
 card.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); show(true); } });
 card.addEventListener('keyup', () => show(false));

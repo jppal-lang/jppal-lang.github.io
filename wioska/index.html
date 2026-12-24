@@ -10,8 +10,11 @@
 </head>
 <body class="tv" data-phase="lobby">
   <main class="stage" id="stage">
-    <svg id="scene" viewBox="0 0 1600 900" aria-hidden="true"></svg>
+    <div class="world" id="world"><svg id="scene" viewBox="0 0 1600 900" aria-hidden="true"></svg><canvas id="air" hidden></canvas></div>
     <div class="art" id="art" hidden></div>
+    <div class="film" id="film" aria-hidden="true" hidden></div>
+    <canvas class="front" id="front" hidden></canvas>
+    <figure class="reveal" id="reveal" hidden></figure>
     <button class="btn" id="mine" hidden></button>
     <section class="panel" id="panel" aria-live="polite" hidden></section>
     <div class="timer" id="timer" role="timer"></div>
@@ -21,6 +24,7 @@
     <div class="bar" id="bar" hidden>
       <span class="note" id="note"></span>
       <button class="btn" id="voice"></button>
+      <button class="btn" id="music"></button>
       <span class="size" id="size"><button class="btn" id="less" aria-label="Mniej osób">−</button><b id="size-n"></b><button class="btn" id="more" aria-label="Więcej osób">+</button></span>
       <button class="btn" id="len"></button>
       <button class="btn" id="pause">Pauza</button>

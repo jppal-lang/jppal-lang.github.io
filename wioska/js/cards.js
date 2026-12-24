@@ -6,7 +6,7 @@ import { html } from './dom.js';
 const art = (name) => new URL(`../postacie/${name}.webp`, import.meta.url).href;
 /** Obraz miejsca albo wydarzenia: straznica, czarnonoc, tchnienie. */
 export const scenery = (name) => new URL(`../sceny/${name}.webp`, import.meta.url).href;
-export const portrait = (key) => `<img class="face" src="${art(key)}" alt="" width="420" height="560" loading="lazy">`;
+export const portrait = (key) => `<img class="face" src="${art(key)}" alt="" width="720" height="960" loading="lazy">`;
 
 const GUIDE = { name: 'Bajarz', desc: 'Prowadzi grę: rozdaje karty, budzi wioskę, opowiada, kto odpadł, i czasem wprowadza wydarzenie. Nie gra po żadnej stronie i zawsze mówi prawdę.' };
 const of = (key) => ROLES[key] || GUIDE;
@@ -36,9 +36,10 @@ function side(key) {
 function large(key) {
   const r = of(key);
   return `<div class="folio ${isBand(key) ? 'band' : ''}">
-    <button class="turn" data-turn aria-label="${r.name} ${VIEWS[view]}. Obróć"><span class="figure" style="background-image:url('${art(key + '-obrot')}');background-position:${view * 100 / 3}% 0"></span><small>Obróć</small></button>
+    ${portrait(key)}
     <div class="words"><h1>${r.name}</h1><p class="side">${side(key)}${FROM[key] ? `, gra od ${FROM[key]} osób` : ''}</p><p>${r.desc}</p>${TIPS[key] ? `<h4>Porada</h4><p>${TIPS[key]}</p>` : ''}
-      <div class="steps"><button class="btn" data-step="-1">Poprzednia</button><button class="btn" data-step="1">Następna</button></div></div></div>`;
+      <div class="steps"><button class="btn" data-step="-1">Poprzednia</button><button class="btn" data-step="1">Następna</button></div></div>
+    <button class="turn" data-turn aria-label="${r.name} ${VIEWS[view]}. Obróć"><span class="figure" style="background-image:url('${art(key + '-obrot')}');background-position:${view * 100 / 3}% 0"></span><small>Obróć</small></button></div>`;
 }
 function draw() {
   box.querySelector('[data-back]').textContent = current && from !== 'one' ? 'Wróć' : 'Zamknij';
