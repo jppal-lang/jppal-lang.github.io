@@ -7,32 +7,39 @@ export const SHOT_MS = 4400;
 
 /** Kolejność ma znaczenie: w obrębie jednej sceny ujęcia idą tak jak tutaj. */
 export const POOLS = {
-  fire: ['ognisko', 'siada', 'guslarz', 'oczy-starca', 'oczy-dziecka', 'latarnia', 'oczy-kobiety'],
-  night: ['zmrok', 'las', 'studnia', 'poscig', 'drzwi', 'okna'],
+  fire: ['cicho', 'ognisko', 'siada', 'guslarz', 'oczy-starca', 'oczy-dziecka', 'latarnia', 'oczy-kobiety'],
+  night: ['zmrok', 'mgla-noc', 'sowa', 'cien', 'kot', 'wilki', 'las', 'studnia', 'okna', 'poscig', 'drzwi'],
   dawn: ['kogut', 'mgla', 'popiol', 'okiennice', 'zurawie', 'swit', 'lan', 'chleb', 'progi', 'droga'],
-  lightOut: ['okno', 'domy'],
-  vote: ['krag', 'siada', 'oczy-starca', 'oczy-kobiety', 'oczy-dziecka'],
+  lightOut: ['swieca', 'okiennica', 'okno', 'domy'],
+  leaving: ['uderzenie', 'dzwonnica', 'dzwon'],
+  vote: ['krag', 'dlonie', 'siada', 'oczy-starca', 'oczy-kobiety', 'oczy-dziecka'],
 };
 
 /** Obraz do kolejnych części wstępu (lines.js): ogień, dawna wioska, studnia, Czort przy ogniu, jego cienie, gasnące okna. */
 export const INTRO_SHOTS = [
   ['siada', 'guslarz'],
   ['lan', 'chleb', 'progi', 'droga'],
-  ['studnia', 'las', 'zmrok'],
+  ['studnia', 'mlyn', 'wilki', 'las'],
   ['ognisko', 'oczy-starca', 'oczy-dziecka', 'oczy-kobiety'],
-  ['poscig', 'latarnia'],
-  ['domy', 'drzwi', 'okna'],
+  ['cien', 'poscig', 'latarnia'],
+  ['swieca', 'okiennica', 'domy', 'drzwi'],
 ];
 /** Mała wioska nie ma części o cieniach. */
 export const introScene = (parts, i) => (parts < INTRO_SHOTS.length && i === 4 ? 5 : i);
 
 /** Obraz do kolejnych zasad. */
 export const RULES_SHOTS = [
-  ['latarnia'], ['cicho', 'oczy-kobiety'], ['jasnowidzka', 'wiedzma', 'zmrok'], ['swit', 'droga', 'krag'], ['dzwon', 'grabarz'], ['srebro', 'poscig'], ['taniec', 'czort', 'ognisko'],
+  ['latarnia'], ['karty', 'cicho'], ['jasnowidzka', 'wiedzma', 'zmrok'], ['swit', 'droga', 'krag'], ['uderzenie', 'dzwonnica', 'grabarz'], ['srebro', 'poscig'], ['taniec', 'czort', 'ognisko'],
 ];
 
+/** Guślarz rozdaje karty. */
+export const DEAL_SHOTS = ['karty', 'karta-iskry'];
+
+/** Dźwięk zgrany z ujęciem: [plik, po ilu sekundach]. */
+export const SHOT_SOUNDS = { sowa: ['sowa', 1.3], uderzenie: ['uderzenie', 1.1], okiennica: ['trzask', 1] };
+
 /** Wszystko, co warto mieć w pamięci, w kolejności, w jakiej się przyda. */
-export const ALL_SHOTS = [...new Set([...INTRO_SHOTS.flat(), 'cicho', ...POOLS.fire, ...POOLS.night, ...POOLS.dawn, ...POOLS.lightOut, ...POOLS.vote, 'dzwon', 'srebro', 'zacmienie', 'taniec', 'czort', ...RULES_SHOTS.flat()])];
+export const ALL_SHOTS = [...new Set([...INTRO_SHOTS.flat(), ...DEAL_SHOTS, ...POOLS.fire, ...POOLS.night, ...POOLS.dawn, ...POOLS.lightOut, ...POOLS.vote, ...POOLS.leaving, 'srebro', 'zacmienie', 'taniec', 'czort', ...RULES_SHOTS.flat()])];
 
 const SEEN = 'wioska.klipy.v1';
 /** Wybiera `count` ujęć najdawniej widzianych na tym ekranie, także w poprzednich grach. Bez `count` całą pulę. */

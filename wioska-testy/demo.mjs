@@ -22,8 +22,8 @@ try {
   step('pauza zatrzymuje boty i zegar, a gra rusza z tego samego miejsca');
   await tv.click('#peek'); assert.equal(await tv.locator('.secret').count(), 0); await tv.click('#peek');
   await tv.click('#diary'); assert.equal(await tv.locator('#journal').isVisible(), false); await tv.click('#diary');
-  await phase('dawn'); await tv.waitForTimeout(6500); await shot('52-demo-swit');
-  await phase('day'); await tv.waitForTimeout(18000); await shot('53-demo-narada');
+  await tv.click('#next'); await phase('dawn'); await tv.waitForTimeout(6500); await shot('52-demo-swit');
+  await tv.click('#next'); await phase('day'); await tv.waitForTimeout(18000); await shot('53-demo-narada');
   assert.match(await tv.locator('#entries').textContent(), /mówi: „.+”Dlaczego: /);
   step('dziennik pokazuje ruchy botów i powody, karty i dziennik można zakryć');
   for (let i = 0; i < 80 && await tv.evaluate(() => document.body.dataset.phase) !== 'end'; i++) {

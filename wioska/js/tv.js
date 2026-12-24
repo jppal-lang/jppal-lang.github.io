@@ -9,7 +9,7 @@ import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
 import { Film } from './film.js';
-import { SHOT_MS, POOLS, INTRO_SHOTS, RULES_SHOTS, ALL_SHOTS, introScene, draw } from './shots.js';
+import { SHOT_MS, POOLS, INTRO_SHOTS, RULES_SHOTS, DEAL_SHOTS, SHOT_SOUNDS, ALL_SHOTS, introScene, draw } from './shots.js';
 import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
 import { newJournal, digest, journalHtml } from './journal.js';
@@ -141,7 +141,7 @@ function entered() {
   setWind(phase === 'night');
   if (phase === 'sentence' && s.tally.condemned) hit('cios');
   if (phase === 'night') bell(1, 131);
-  if (phase === 'dawn') hit('kogut', 1.5); // razem z kogutem na filmie
+  if (phase === 'dawn') hit('kogut', 1.3); // razem z kogutem na filmie
   if (phase === 'vote' || phase === 'end') bell(3);
   if (phase === 'roles') { veiled = false; tellStory('intro'); return; }
   const line = lineFor(G.publicView(s, now()));
@@ -393,6 +393,7 @@ function artFor(s) {
 // ——— Reżyseria: sceny filmowe, kamera, portrety ———
 const LIGHT_OUT = 1700; // po scenie z oknem kamera stoi przy domu, zanim zgaśnie światło
 const film = new Film($('film'));
+film.onshot = (name) => { if (game && SHOT_SOUNDS[name]) hit(...SHOT_SOUNDS[name]); };
 const air = new Fx($('air'), () => setLite(true, false));
 const front = new Fx($('front'), () => setLite(true, false));
 let take = { key: '', at: 0 };
@@ -409,16 +410,16 @@ function sceneFor(s) {
     case 'roles':
       if (s.story === 'choice') return { key: 'choice', pool: 'fire', again: 0 };
       if (s.story) return { key: s.story + part, shots: (s.story === 'intro' ? INTRO_SHOTS : RULES_SHOTS)[part], again: 0 };
-      return part ? { key: 'cards', pool: 'fire', again: 0 } : { key: 'outro', shots: ['cicho', 'ognisko'] };
-    case 'night': return { key: id, pool: 'night', count: 2 };
+      return part ? { key: 'cards', pool: 'fire', again: 0 } : { key: 'outro', shots: DEAL_SHOTS, again: 0 };
+    case 'night': return { key: id, pool: 'night', count: 5 };
     case 'dawn':
       if (!veiled && s.dawn.second) return { key: id, shots: ['zacmienie'] };
-      if (!veiled && s.dawn.victim) return { key: id, pool: 'lightOut', count: 1, ms: 3700 };
+      if (!veiled && s.dawn.victim) return { key: id, pool: 'lightOut', count: 1, ms: 3900 };
       // spokojny ranek: film o wstającym dniu leci dalej także po dobrej wiadomości
       return { key: id + '?', pool: 'dawn', count: dawnShots, again: 0, ms: veiled ? null : dawnShots * 3900 }; // chwilę przed powrotem do pierwszego ujęcia
     case 'shot': return { key: id, shots: ['srebro'], ms: 5400 };
     case 'vote': return { key: id, pool: 'vote', count: 2 };
-    case 'dusk': return veiled || !s.dusk.who || s.dusk.pardonedBy ? { key: id + veiled } : { key: id, shots: ['dzwon'], ms: 3500 };
+    case 'dusk': return veiled || !s.dusk.who || s.dusk.pardonedBy ? { key: id + veiled } : { key: id, pool: 'leaving', count: 1 };
     case 'end': return veiled ? { key: id + '?', shots: ['ognisko'] } : { key: id, shots: [s.winner === 'wioska' ? 'taniec' : 'czort'], title: 4600 };
     default: return { key: id };
   }

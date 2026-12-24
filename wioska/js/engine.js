@@ -2,7 +2,7 @@
 // Gracze dostają publicView (dla wszystkich) i privateView (tylko dla danej osoby).
 import { ROLES, PLOTKA, NIGHT_ORDER, GOOD_ORDER, doorsFor, deck, maskFor, bluffs, hasMasks, BIG_VILLAGE, CHILD_FROM, bandSize, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_SIZE, MIN_PEOPLE, BOTS } from './roles.js';
 
-export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, nightBots: 20, dawn: 45, dawnEnd: 14, dawnBots: 24, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
+export const TIMES = { roles: 90, choice: 60, night: 60, nightMin: 12, nightBots: 32, dawn: 45, dawnEnd: 14, dawnBots: 24, day: 240, vote: 45, shot: 45, sentence: 15, sentenceNone: 9, dusk: 12, dayBots: 50 };
 export const NONE = 'none';
 /**
  * Czarnonoc: raz na grę, od `from` osób i od nocy `first`, gdy po udanym ataku na każdą osobę z bandy przypada co najmniej `lead` z wioski.

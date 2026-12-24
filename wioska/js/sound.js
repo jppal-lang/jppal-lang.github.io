@@ -49,7 +49,7 @@ export function setWind(on) {
 }
 
 // ——— Muzyka i odgłosy z plików ———
-const LEVEL = { ogien: 0.5, groza: 0.3, bebny: 0.26, cios: 0.6, final: 0.6, kogut: 0.5 };
+const LEVEL = { ogien: 0.5, groza: 0.3, bebny: 0.26, cios: 0.6, final: 0.6, kogut: 0.5, sowa: 0.9, uderzenie: 0.6, trzask: 0.5 };
 const files = new Map();
 let bus = null;
 let playing = null; // { name, vol }

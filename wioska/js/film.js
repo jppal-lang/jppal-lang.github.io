@@ -20,6 +20,7 @@ export class Film {
   constructor(box) {
     this.box = box;
     this.lite = false; // same kadry
+    this.onshot = () => {}; // (nazwa) przy każdym nowym ujęciu
     this.turn = 0;
     this.held = false;
     this.each = 0;
@@ -55,6 +56,7 @@ export class Film {
 
   _shot(names, i, again, turn) {
     const name = names[i];
+    this.onshot(name);
     const last = i === names.length - 1 && again == null;
     const shot = document.createElement('div');
     shot.className = 'shot';

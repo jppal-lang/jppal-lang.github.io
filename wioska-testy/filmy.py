@@ -22,6 +22,10 @@ FILMS = {
     'chleb': ('22', 0.5, 5.8, 1, False, 1), 'progi': ('33', 0.2, 5.6, 1, False, 1), 'jasnowidzka': ('09', 0.5, 5.8, 1, False, 1), 'wiedzma': ('10', 0.2, 5.8, 1, False, 1),
     'kogut': ('50', 0, 4, 0.85, False, 1), 'mgla': ('51', 0, 4, 0.85, False, 1), 'popiol': ('53', 0, 4, 0.85, False, 1),
     'okiennice': ('52', 0.4, 4, 0.8, False, 1), 'zurawie': ('54', 0, 4, 0.85, False, 1),
+    'sowa': ('60', 0, 4, 0.85, False, 1), 'mgla-noc': ('61', 0, 4, 0.85, False, 1), 'wilki': ('62', 0, 4, 0.85, False, 1), 'cien': ('63', 0, 4, 0.85, False, 1),
+    'kot': ('64', 0, 4, 0.85, False, 1), 'mlyn': ('65', 0, 4, 0.85, False, 1), 'swieca': ('66', 0, 4, 1, False, 1), 'okiennica': ('67', 0, 4, 1, False, 1),
+    'uderzenie': ('68', 0, 4, 0.9, False, 1), 'dzwonnica': ('69', 0, 4, 0.9, False, 1), 'dlonie': ('70', 0, 4, 0.85, False, 1),
+    'karty': ('71', 0, 4, 0.85, False, 1), 'karta-iskry': ('72', 0, 4, 0.85, False, 1),
     'grabarz': ('25', 0.2, 5.6, 1, False, 1.06), 'drzwi': ('30', 0.3, 5.8, 1, False, 1),
 }
 BLEND = 0.8  # sekundy przenikania końca z początkiem w scenach zapętlonych
@@ -43,7 +47,7 @@ def film(src, out, name):
                   f'[p][q]xfade=duration={BLEND - 0.05}:offset={long - 2 * BLEND}')
     mp4 = out / f'{name}.mp4'
     run('-i', f, '-filter_complex', chain + '[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', 27, '-movflags', '+faststart', mp4)
-    run('-sseof', -2.4 if name == 'okno' else -1.2, '-i', mp4, '-frames:v', 1, '-c:v', 'libwebp', '-quality', 76, out / f'{name}.webp')
+    run('-sseof', {'okno': -2.4, 'swieca': -0.5, 'okiennica': -0.5}.get(name, -1.2), '-i', mp4, '-frames:v', 1, '-c:v', 'libwebp', '-quality', 76, out / f'{name}.webp')
 
 
 def sound(out, name, src, a, b, blend, *filters):
@@ -61,7 +65,8 @@ if __name__ == '__main__':
     with ThreadPoolExecutor(3) as pool:
         list(pool.map(lambda n: film(src, out, n), sys.argv[4:] or FILMS))
     if not sys.argv[4:]:
-        run('-i', music.parent / 'kogut.mp3', '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', out / 'kogut.mp3')
+        for name, file in {'kogut': 'kogut', 'sowa': 'sowa', 'uderzenie': 'dzwon-uderzenie', 'trzask': 'trzask-okiennicy'}.items():
+            run('-i', music.parent / f'{file}.mp3', '-vn', '-c:a', 'libmp3lame', '-b:a', '96k', out / f'{name}.mp3')
         sound(out, 'groza', music, 5, 23, 3, 'volume=4dB')
         sound(out, 'bebny', music, 52, 76, 1)
         sound(out, 'cios', music, 35.9, 40, 0)
