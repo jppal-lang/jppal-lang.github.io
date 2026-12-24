@@ -1,4 +1,4 @@
-// Gra bez telewizora: jeden telefon jest Bajarzem, jego właściciel gra na nim razem z 3 osobami i botami.
+// Gra bez telewizora: jeden telefon jest Guślarzem, jego właściciel gra na nim razem z 3 osobami i botami.
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { BASE, OUT, errors, page, step, finish } from './zaplecze.mjs';
@@ -27,9 +27,11 @@ try {
     await p.goto(url); await p.fill('#name', n); await p.click('#join button'); await p.getByText('Mieszkasz w wiosce').waitFor();
   }
   await host.getByText('Graczy: 4, wirtualnych: 6').waitFor();
-  await host.click('#events'); await host.getByText('Wydarzenia Bajarza: wyłączone').waitFor(); await host.click('#events'); await host.getByText('Wydarzenia Bajarza: włączone').waitFor();
+  await host.click('#options');
+  await host.locator('[data-help=events]').click(); await host.getByText('Czarnonoc zabiera').waitFor(); await host.getByText('Rozumiem').click();
+  await host.locator('[data-pick="events:false"]').click(); await host.getByText('wydarzenia wyłączone').waitFor(); await host.locator('[data-pick="events:true"]').click(); await host.getByText('wydarzenia włączone').waitFor(); await host.getByText('Gotowe').click();
   await fits(host); await shot('21-poczekalnia');
-  step('telefon jako Bajarz, właściciel gra na tym samym telefonie');
+  step('telefon jako Guślarz, właściciel gra na tym samym telefonie');
 
   await host.click('#next'); await phase('roles');
   await host.click('#next'); await host.locator('#go').waitFor(); await fits(host); await shot('21-wybor');
@@ -47,12 +49,12 @@ try {
   await host.click('#mine'); for (let i = 0; i < 3 && !await mine.getByText('Zapisane').isVisible(); i++) { await mine.locator('.picks .btn').nth(i).click(); await host.waitForTimeout(400); } await mine.getByText('Zapisane').waitFor(); // Klucznik wskazuje trzy domy
   await shot('23-moj-wybor'); await host.click('#table');
   for (const p of phones) await p.locator('.picks .btn').first().click();
-  step('komunikaty Bajarza na telefonach, wybór właściciela w ukryciu');
+  step('komunikaty Guślarza na telefonach, wybór właściciela w ukryciu');
   await phase('dawn'); await host.waitForTimeout(500); await host.click('#next');
   await phase('day'); await host.locator('.said li').first().waitFor(); await fits(host); await shot('24-narada');
   await phones[0].locator('#tale').getByText('Bot').first().waitFor(); await shot('24-telefon-narada', phones[0]);
 
-  // blokada telefonu Bajarza: gra staje i sama wraca
+  // blokada telefonu Guślarza: gra staje i sama wraca
   const visible = (v) => host.evaluate((x) => { Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v);
   await visible('hidden'); await phones[0].getByText('pauza').waitFor();
   await host.waitForTimeout(5500);

@@ -14,13 +14,13 @@
     <header><b id="me">Moja wioska</b><span id="where"></span></header>
     <p class="offline" id="offline" hidden>Brak połączenia z grą, próbuję ponownie</p>
     <section id="view" aria-live="polite"></section>
-    <section class="tale" id="tale" aria-label="Bajarz" hidden></section>
+    <section class="tale" id="tale" aria-label="Guślarz" hidden></section>
     <button class="card" id="card" hidden aria-label="Twoja karta. Przytrzymaj, aby zobaczyć.">
       <span class="back"><span id="card-hint"></span></span>
       <span class="front" id="front"></span>
     </button>
     <section id="actions"></section>
-    <nav class="tools" id="tools" hidden><button class="btn wide" id="plot-open" data-open="plot" hidden>Tajna narada</button><button class="btn wide" id="powers-open" data-open="powers" hidden>Moce dnia</button><button class="btn" data-open="guide">Ściąga</button><button class="btn" data-open="chat">Zapytaj Bajarza</button></nav>
+    <nav class="tools" id="tools" hidden><button class="btn wide" id="plot-open" data-open="plot" hidden>Tajna narada</button><button class="btn wide" id="powers-open" data-open="powers" hidden>Moce dnia</button><button class="btn" data-open="guide">Ściąga</button><button class="btn" data-open="chat">Zapytaj Guślarza</button></nav>
   </main>
   <section class="sheet" id="guide" hidden aria-label="Ściąga">
     <header><h2>Ściąga</h2><button class="btn" data-close>Zamknij</button></header>
@@ -34,10 +34,10 @@
     <header><h2>Moce dnia</h2><button class="btn" data-close>Zamknij</button></header>
     <div class="scroll" id="powers-body"></div>
   </section>
-  <section class="sheet" id="chat" hidden aria-label="Czat z Bajarzem">
-    <header><h2>Bajarz</h2><button class="btn" data-close>Zamknij</button></header>
+  <section class="sheet" id="chat" hidden aria-label="Czat z Guślarzem">
+    <header><h2>Guślarz</h2><button class="btn" data-close>Zamknij</button></header>
     <div class="scroll" id="log" aria-live="polite"></div>
-    <form id="ask"><input id="question" maxlength="200" aria-label="Pytanie do Bajarza" placeholder="Zapytaj o zasady albo swoją kartę" autocomplete="off" required><button class="btn main">Zapytaj</button></form>
+    <form id="ask"><input id="question" maxlength="200" aria-label="Pytanie do Guślarza" placeholder="Zapytaj o zasady albo swoją kartę" autocomplete="off" required><button class="btn main">Zapytaj</button></form>
   </section>
   <script type="module" src="../js/phone.js"></script>
 </body>

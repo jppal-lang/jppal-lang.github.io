@@ -92,6 +92,6 @@ export async function hit(name) {
 }
 let quiet = false;
 const level = () => bus?.gain.setTargetAtTime(muted ? 0 : quiet ? 0.4 : 1, ctx.currentTime, 0.3);
-/** Gdy Bajarz mówi, muzyka schodzi pod głos. */
+/** Gdy Guślarz mówi, muzyka schodzi pod głos. */
 export function duck(on) { quiet = on; level(); }
 export function setMuted(on) { muted = on; if (ctx) { output(); level(); } }

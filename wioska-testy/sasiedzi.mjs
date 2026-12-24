@@ -42,7 +42,7 @@ try {
   const sent = JSON.stringify(aiCalls.find((x) => x.data?.situation?.startsWith('Prywatny')));
   for (const n of [...NAMES, 'Bot']) assert.ok(!sent.replace(/z „Bot”/g, '').includes(n), 'AI nie dostaje imion innych osób');
   await shot('31-czat', p); await p.locator('#chat [data-close]').click();
-  step('ściąga i czat z Bajarzem');
+  step('ściąga i czat z Guślarzem');
   await phase('dawn'); await tv.waitForTimeout(500); await tv.click('#next');
   await phase('day');
   await tv.locator('.said li').nth(1).waitFor();

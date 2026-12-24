@@ -1,7 +1,7 @@
 // Ekran TV: prowadzi grę, trzyma cały stan i opowiada. Telefony tylko wysyłają wybory.
 import * as G from './engine.js';
 import { step as botStep } from './bots.js';
-import { ROLES, MIN_PLAYERS, MAX_PLAYERS, MIN_PEOPLE } from './roles.js';
+import { ROLES, BOTS, MIN_PLAYERS, MAX_PLAYERS, MIN_PEOPLE, bandSize, unluckySize } from './roles.js';
 import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, unseal, b64u, unb64u } from './net.js';
 import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
 import { requirePin } from './gate.js';
@@ -11,13 +11,16 @@ import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
 import { Film } from './film.js';
 import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
+import { ask, openDemo, openOptions } from './options.js';
 import { unlockSound, bell, setWind, music, hit, duck, setMuted } from './sound.js';
 
 const SAVE = 'wioska.tv.v2';
 const SILENCE_MS = 90000; // tyle bez żadnego telefonu i gra sama staje (nie opowiada do pustego pokoju)
 const HOLD_MS = 40000;    // najdłużej tyle czekamy, aż narrator skończy
+const DEMO_REST_MS = 120000; // tyle widać finał demo, zanim samo się zamknie
+const DEMO_MAX_MS = 45 * 60000;
 const DAY_LENGTHS = [120, 240, 360];
-const VOICES = { ai: 'Bajarz: głos AI', device: 'Bajarz: głos urządzenia', off: 'Bajarz: tylko tekst' };
+const VOICES = { ai: 'Guślarz: głos AI', device: 'Guślarz: głos urządzenia', off: 'Guślarz: tylko tekst' };
 
 let game = null; // { code, identity, state, pubs: {id: klucz publiczny telefonu} }
 let room = null;
@@ -26,13 +29,17 @@ let veiled = false; // wynik nocy lub wyroku czeka na pierwsze słowo narratora
 let spoken = '';
 let quietReason = '';
 let lastHeard = Date.now();
-let compact = false; // telefon jako Bajarz (gra bez telewizora)
+let compact = false; // telefon jako Guślarz (gra bez telewizora)
 let asleep = false; // gra stanęła, bo ten ekran był zablokowany
+let peek = true; // w demo: karty i nocne wybory botów na wierzchu
 const keys = new Map(); // id → wspólny klucz z telefonem
 const narrator = new Narrator();
 const now = () => Date.now();
 /** Stały skład postaci, tylko dla testów na localhost. */
 const testCards = () => (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? load('wioska.test.cards') : null);
+
+/** Demo niczego nie zapisuje, więc nie nadpisze przerwanej gry. */
+const persist = () => { if (!game.demo) save(SAVE, game); };
 
 // ——— Wysyłanie ———
 async function keyFor(id) {
@@ -48,7 +55,7 @@ async function sendPrivate(id) {
   room?.send({ t: 'priv', to: id, c: b64u(await seal(await keyFor(id), view)) });
 }
 function changed() {
-  save(SAVE, game);
+  persist();
   render();
   sendPublic();
   game.state.players.forEach((p) => sendPrivate(p.id));
@@ -87,7 +94,7 @@ async function onMessage(m) {
   else if (act.a === 'call') { ok = G.callBand(s, id, act.target, now()); if (ok) { bandCalled(); return; } }
   else if (act.a === 'pardon') { ok = G.pardon(s, id, now()); if (ok) { entered(); return; } }
   if (!ok) { sendPublic(); return; }
-  save(SAVE, game);
+  persist();
   render();
   sendPublic();
   if (s.phase === 'roles') s.players.forEach((p) => sendPrivate(p.id)); // gotowość Czorta odsłania maski pomocnikom
@@ -111,7 +118,7 @@ function entered() {
   const line = lineFor(G.publicView(s, now()));
   veiled = !!line && ['dawn', 'dusk', 'end'].includes(phase);
   busyUntil = line ? now() + HOLD_MS : 0;
-  if (veiled) { save(SAVE, game); render(); } else changed();
+  if (veiled) { persist(); render(); } else changed();
   if (!line) { narrator.stop(); return; }
   const mine = `${phase}${s.round}`;
   const current = () => game?.state === s && mine === `${s.phase}${s.round}`;
@@ -145,7 +152,7 @@ function tellStory(stage) {
   s.story = stage === 'outro' ? null : stage;
   if (stage === 'choice') G.setClock(s, G.TIMES.choice, now()); // bez wyboru gra ruszy sama
   if (stage === 'outro') G.setClock(s, G.TIMES.roles, now());
-  spoken = stage === 'choice' ? 'Bajarz pyta, czy znacie zasady. Wybierzcie na jego ekranie.' : '';
+  spoken = stage === 'choice' ? 'Guślarz pyta, czy znacie zasady. Wybierzcie na jego ekranie.' : '';
   busyUntil = stage === 'outro' ? now() + HOLD_MS : 0;
   changed();
   if (stage === 'choice') return;
@@ -157,10 +164,10 @@ function tellStory(stage) {
   }).catch(() => {}).then(() => {
     if (!current()) return;
     if (stage === 'outro') { busyUntil = now() + 2500; changed(); }
-    else tellStory(stage === 'intro' || s.pausedLeft != null ? 'choice' : 'outro'); // przerwane zasady można włączyć jeszcze raz
+    else tellStory(!game.demo && (stage === 'intro' || s.pausedLeft != null) ? 'choice' : 'outro'); // przerwane zasady można włączyć jeszcze raz
   });
 }
-/** Po wskazaniu bandy: trafienie kończy dzień, pudło Bajarz tylko ogłasza. */
+/** Po wskazaniu bandy: trafienie kończy dzień, pudło Guślarz tylko ogłasza. */
 function bandCalled() {
   const s = game.state;
   if (s.phase !== 'day') { entered(); return; }
@@ -186,6 +193,11 @@ function loop() {
   if (!game) return;
   const s = game.state;
   const playing = !['lobby', 'end'].includes(s.phase);
+  if (game.demo) {
+    lastHeard = now(); // demo nie czeka na telefony
+    if (playing) game.ended = now();
+    if (now() - game.ended > DEMO_REST_MS || now() - game.demo > DEMO_MAX_MS) { closeDemo(); return; }
+  }
   if (playing && s.pausedLeft == null) {
     // liczą się tylko prawdziwi gracze: wirtualni sąsiedzi sami nie utrzymają gry przy życiu
     const people = s.players.filter((p) => !p.bot);
@@ -231,19 +243,62 @@ function slipRows(s) {
   return Object.entries(on).map(([target, by]) => `<p>„Jestem Wiedźmakiem”? ${nameOf(target)}: ${by.length} z ${G.marksNeeded(s)} (${by.join(', ')})</p>`).join('');
 }
 
+const lobbySize = (s) => Math.max(s.size, s.players.length);
+/** Skład gry w poczekalni: na ile osób gramy i jakie karty Guślarz rozda. Kogo wylosuje, wie dopiero po starcie. */
+function setup(s) {
+  const n = lobbySize(s);
+  const [band, unlucky] = [bandSize(n), unluckySize(n)];
+  const good = n - band - unlucky;
+  const cards = (first, count) => `${first ? portrait(first) : ''}${'<i></i>'.repeat(count - (first ? 1 : 0))}`;
+  const group = (cls, title, count, first) => (count ? `<span class="hand ${cls}" style="--n:${count}"><span>${cards(first, count)}</span><b>${title}: ${count}</b></span>` : '');
+  const virtual = n - s.players.length;
+  return `<div class="setup">
+    <div class="count"><button class="btn" id="less" aria-label="Mniej osób"${n <= Math.max(MIN_PLAYERS, s.players.length) ? ' disabled' : ''}>−</button><h1>Gramy na ${n} osób</h1><button class="btn" id="more" aria-label="Więcej osób"${n >= MAX_PLAYERS ? ' disabled' : ''}>+</button>${ask('size')}</div>
+    <p>${virtual ? `Przy stole: ${s.players.length}. Wirtualni sąsiedzi zajmą wolne domy: ${virtual}.` : 'Wszystkie domy zajmują prawdziwi gracze.'}</p>
+    <div class="hands">${group('band', 'Czarcia banda', band, 'czort')}${group('', 'Wioska', good, 'jasnowidzka')}${group('odd', 'Pechowcy', unlucky)}${ask('hands')}</div>
+    <p class="small">${choicesNow(s)}</p>
+    <div class="tools"><button class="btn main" id="options">Opcje gry</button><button class="btn" data-cards>Postacie</button></div></div>`;
+}
+const VOICE_SHORT = { ai: 'głos AI', device: 'głos urządzenia', off: 'bez głosu' };
+const choicesNow = (s) => `Narada ${s.dayLen / 60} min, wydarzenia ${s.eventsOn ? 'włączone' : 'wyłączone'}, ${VOICE_SHORT[narrator.mode]}, muzyka ${silent ? 'wyłączona' : 'włączona'}`;
+const isLite = () => document.body.classList.contains('lite');
+const onOff = [[true, 'Włączone'], [false, 'Wyłączone']];
+function optionRows() {
+  const s = game.state;
+  const rows = [
+    { key: 'size', value: lobbySize(s), choices: Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => [MIN_PLAYERS + i, MIN_PLAYERS + i, MIN_PLAYERS + i < s.players.length]) },
+    { key: 'len', value: s.dayLen, choices: DAY_LENGTHS.map((x) => [x, `${x / 60} min`]) },
+    { key: 'events', value: s.eventsOn, choices: onOff },
+    { key: 'voice', value: narrator.mode, choices: [['ai', 'AI'], ['device', 'Urządzenia'], ['off', 'Bez głosu']] },
+    { key: 'music', value: !silent, choices: [[true, 'Włączona'], [false, 'Wyłączona']] },
+  ];
+  if (!compact) rows.push({ key: 'effects', value: !isLite(), choices: [[true, 'Pełne'], [false, 'Oszczędne']] });
+  return rows;
+}
+function setOption(key, v) {
+  const s = game.state;
+  if (s.phase !== 'lobby') return;
+  if (key === 'size') G.setSize(s, v);
+  if (key === 'len') s.dayLen = v;
+  if (key === 'events') G.setEvents(s, v);
+  if (key === 'voice') setVoice(v);
+  if (key === 'music') setMusic(v);
+  if (key === 'effects') setLite(!v);
+  changed();
+}
+
 function panel(s) {
   const say = spoken ? `<p>${esc(spoken)}</p>` : '';
   const breath = G.breathOf(s);
   const seer = G.seerOf(s);
   const list = (rows) => `<ul class="votes ${rows.length > 6 ? 'many' : ''}">${rows.join('')}</ul>`;
   switch (s.phase) {
-    case 'lobby': return `<div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div><div><h1>Moja wioska</h1>
-      ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}<p>Zeskanuj kod telefonem i zamieszkaj w wiosce. Wolne domy zajmą wirtualni sąsiedzi.</p>
-      <div class="tools"><button class="btn" id="events" aria-pressed="${s.eventsOn}">Wydarzenia Bajarza: ${s.eventsOn ? 'włączone' : 'wyłączone'}</button><button class="btn" data-cards>Postacie</button>${compact ? '' : `<button class="btn" id="effects">Efekty: ${document.body.classList.contains('lite') ? 'oszczędne' : 'pełne'}</button>`}</div></div></div>`;
+    case 'lobby': return `<div class="lobby"><div class="invite"><div class="qr">${qrSvg(joinUrl())}</div><p>Zeskanuj kod telefonem</p>
+      ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}</div>${setup(s)}</div>`;
     case 'roles':
       if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
-      return `<h1>Bajarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
+      return `<h1>Guślarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.second ? 'Czarnonoc!' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : (breath || seer) && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
@@ -266,9 +321,19 @@ function panel(s) {
       const head = d.slip ? (d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.target ? 'Pudło!' : `Na dzwonnicę: ${nameOf(d.who)}`) : d.maiden ? `Wianek Dziewicy: ${nameOf(d.who)}` : d.child ? 'Cała banda wskazana!' : d.pardonedBy ? `Sołtys ułaskawia: ${nameOf(d.who)}` : d.czort ? (d.heir ? 'To był Czort, ale…' : 'To był Czort!') : d.band ? 'Trzymał z Czortem ktoś z was' : 'To była pomyłka';
       return `<h1>${head}</h1>${say}`;
     }
-    case 'end': return veiled ? '<h1>Bajarz odkrywa karty…</h1>' : `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1>${say}`;
+    case 'end': return veiled ? '<h1>Guślarz odkrywa karty…</h1>' : `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1>${say}`;
     default: return '';
   }
+}
+
+/** Demo: co boty robią po cichu. Nocą ich wybory, o świcie to, czego się dowiedziały. */
+function secrets(s) {
+  const who = (p) => `<b>${esc(p.name)}</b> (${ROLES[p.role].name})`;
+  const of = (id) => s.players.find((p) => p.id === id);
+  let rows = [];
+  if (s.phase === 'night') rows = Object.entries(s.picks).map(([id, t]) => `${who(of(id))}: ${t === G.NONE ? 'czeka' : [t].flat().map(nameOf).join(', ')}`);
+  if (s.phase === 'dawn' && !veiled) rows = s.players.flatMap((p) => p.info.filter((i) => i.round === s.round && !i.day).map((i) => `${who(p)}: ${esc(i.text)}`)).slice(0, 5);
+  return rows.length ? `<ul class="votes secrets">${rows.map((x) => `<li>${x}</li>`).join('')}</ul>` : '';
 }
 
 function ending(s) {
@@ -283,6 +348,7 @@ function ending(s) {
 
 function note(s) {
   if (s.pausedLeft != null) return quietReason || 'Pauza';
+  if (game.demo) return 'Demo: grają same boty';
   const v = G.publicView(s, now()).progress;
   if (s.phase === 'lobby') {
     const miss = MIN_PEOPLE - s.players.length;
@@ -297,7 +363,7 @@ function note(s) {
   return '';
 }
 
-/** Pełny obraz: ktoś idzie na dzwonnicę albo Bajarz opowiada o wydarzeniu. */
+/** Pełny obraz: ktoś idzie na dzwonnicę albo Guślarz opowiada o wydarzeniu. */
 function artFor(s) {
   if (s.phase === 'dusk' && s.dusk.who && !s.dusk.pardonedBy && !veiled) return 'straznica';
   return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
@@ -330,7 +396,7 @@ function sceneFor(s) {
     default: return { key: id };
   }
 }
-/** Postać, którą Bajarz właśnie ujawnił wszystkim. */
+/** Postać, którą Guślarz właśnie ujawnił wszystkim. */
 function faceFor(s) {
   if (veiled) return null;
   if (s.phase === 'dawn' && s.dawn.second) return [s.dawn.job, s.dawn.second];
@@ -394,7 +460,7 @@ function liveAir(people = null) {
   const off = compact || document.body.classList.contains('lite') || matchMedia('(prefers-reduced-motion:reduce)').matches;
   const { cut, phase } = document.body.dataset;
   const mode = { night: 'night', lobby: 'night', roles: 'night', dawn: 'dawn', day: 'day', shot: 'day', vote: 'day', sentence: 'red', dusk: 'red' }[phase] || null;
-  air.set(off || cut || !game ? null : mode, people?.map((p, i) => ({ ...spots(people.length)[i], on: p.alive })));
+  air.set(off || cut || !game ? null : mode, people?.map((p, i) => ({ ...spots(people.length)[i], on: p.alive && !p.empty })));
   front.set(off || (game && !(phase === 'end' || document.body.dataset.face)) ? null : 'front');
 }
 
@@ -406,7 +472,9 @@ function render() {
   const ended = s.phase === 'end' && !veiled && !waiting;
   $('panel').hidden = ended;
   $('ending').hidden = !ended;
-  html($('panel'), panel(s));
+  const focused = $('panel').contains(document.activeElement) && document.activeElement.id;
+  html($('panel'), panel(s) + (game.demo && peek ? secrets(s) : ''));
+  if (focused) $(focused)?.focus({ preventScroll: true });
   const h = $('panel').querySelector('h1');
   h?.classList.toggle('long', h.textContent.length > 18);
   if (ended) html($('ending'), ending(s));
@@ -414,7 +482,9 @@ function render() {
   const badges = t ? Object.fromEntries(Object.entries(t.counts).filter(([k]) => k !== G.NONE)) : {};
   // pod zasłoną dom jeszcze świeci: wynik odsłania dopiero narrator, a potem kamera
   const hiding = lit.length ? lit : veiled ? s.dawn && s.phase === 'dawn' ? [s.dawn.victim, s.dawn.second] : [s.dusk?.who] : [];
-  const people = s.players.map((p) => (hiding.includes(p.id) ? { ...p, alive: true } : p));
+  const people = s.players.map((p) => ({ ...p, alive: p.alive || hiding.includes(p.id) }));
+  if (s.phase === 'lobby') for (let i = 0; i < G.botsNeeded(s); i++) people.push({ id: 'bot' + i, name: BOTS[i][0], bot: true, alive: true, empty: true });
+  if (game.demo && peek && s.phase !== 'end') people.forEach((p) => { Object.assign(p, { label: ROLES[p.role].name, evil: G.inBand(p) }); });
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
   const art = artFor(s);
   $('art').hidden = !art;
@@ -424,24 +494,21 @@ function render() {
   if (compact) html($('grid'), villageGrid(people, marks));
   else drawVillage($('scene'), people, marks);
   liveAir(people);
-  $('mine').hidden = !compact || ended || (!game.hostPlays && s.phase !== 'lobby');
+  $('mine').hidden = !compact || !!game.demo || ended || (!game.hostPlays && s.phase !== 'lobby');
   $('mine').textContent = !game.hostPlays ? 'Gram też na tym telefonie' : s.phase === 'lobby' ? 'Moje imię' : 'Moja karta i wybór';
   $('note').textContent = note(s);
   $('voice').textContent = VOICES[narrator.mode];
+  $('voice').hidden = s.phase === 'lobby' || !!game.demo; // w demo głos wybiera się przed startem
+  $('music').hidden = s.phase === 'lobby';
+  $('peek').hidden = !game.demo || s.phase === 'end';
+  $('peek').textContent = peek ? 'Karty: odkryte' : 'Karty: zakryte';
   $('music').textContent = silent ? 'Muzyka: nie' : 'Muzyka: tak';
-  $('len').hidden = s.phase !== 'lobby';
-  const size = Math.max(s.size, s.players.length);
-  $('size').hidden = s.phase !== 'lobby';
-  $('size-n').textContent = `Gramy na ${size} osób`;
-  $('less').disabled = size <= Math.max(MIN_PLAYERS, s.players.length);
-  $('more').disabled = size >= MAX_PLAYERS;
-  $('len').textContent = `Narada: ${s.dayLen / 60} min`;
   $('pause').hidden = !playing;
   $('pause').textContent = s.pausedLeft != null ? 'Wznów' : 'Pauza';
-  $('stop').hidden = s.phase === 'lobby';
-  $('stop').textContent = stopArmed ? 'Na pewno zakończyć?' : 'Zakończ grę';
+  $('stop').hidden = s.phase === 'lobby' || (!!game.demo && s.phase === 'end');
+  $('stop').textContent = game.demo ? 'Zakończ demo' : stopArmed ? 'Na pewno zakończyć?' : 'Zakończ grę';
   $('next').hidden = s.story === 'choice';
-  $('next').textContent = s.story ? 'Pomiń' : s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? 'Jeszcze raz' : 'Dalej';
+  $('next').textContent = s.story ? 'Pomiń' : s.phase === 'lobby' ? 'Zaczynamy' : s.phase === 'end' ? game.demo ? 'Zamknij demo' : 'Jeszcze raz' : 'Dalej';
   $('next').disabled = s.phase === 'lobby' && !G.canStart(s);
   drawTimer();
 }
@@ -455,7 +522,7 @@ function drawTimer() {
 
 const joinUrl = () => new URL(`gracz/#${game.code}`, location.href.replace(/[?#].*/, '')).href;
 
-// ——— Telefon jako Bajarz ———
+// ——— Telefon jako Guślarz ———
 // Właściciel gra w osobnej ramce: to zwykły telefon gracza, więc ten ekran sam z siebie nie pokazuje jego karty.
 function showPrivate(on) {
   if (on && !$('private').querySelector('iframe')) {
@@ -472,8 +539,9 @@ $('table').addEventListener('click', () => showPrivate(false));
 $('panel').addEventListener('click', async (e) => {
   if (e.target.id === 'go') choose('outro');
   if (e.target.id === 'rules') choose('rules');
-  if (e.target.id === 'events') { G.setEvents(game.state, !game.state.eventsOn); changed(); }
-  if (e.target.id === 'effects') { setLite(!document.body.classList.contains('lite')); render(); }
+  const s = game.state;
+  if (e.target.id === 'less' || e.target.id === 'more') { G.setSize(s, lobbySize(s) + (e.target.id === 'more' ? 1 : -1)); changed(); }
+  if (e.target.id === 'options') openOptions(optionRows, setOption);
   if (e.target.id !== 'share') return;
   try {
     if (navigator.share) { await navigator.share({ title: 'Moja wioska', url: joinUrl() }); return; }
@@ -494,8 +562,8 @@ function toLobby() {
 }
 $('next').addEventListener('click', () => {
   const s = game.state;
-  if (s.phase === 'end') { toLobby(); return; }
-  if (s.story) { choose(s.story === 'intro' ? 'choice' : 'outro'); return; }
+  if (s.phase === 'end') { if (game.demo) closeDemo(); else toLobby(); return; }
+  if (s.story) { choose(s.story === 'intro' && !game.demo ? 'choice' : 'outro'); return; }
   if (s.phase === 'lobby') { if (!G.start(s, now(), Math.random, testCards())) return; }
   else { if (s.pausedLeft != null) G.pause(s, now()); G.advance(s, now()); }
   lastHeard = now();
@@ -508,43 +576,42 @@ $('pause').addEventListener('click', () => {
   quietReason = '';
   changed();
 });
+$('peek').addEventListener('click', () => { peek = !peek; render(); });
 $('stop').addEventListener('click', () => {
+  if (game.demo) { closeDemo(); return; }
   if (game.state.phase === 'end' || stopArmed) { stopArmed = false; toLobby(); return; }
   stopArmed = true;
   render();
   setTimeout(() => { if (stopArmed) { stopArmed = false; render(); } }, 4000);
 });
-$('len').addEventListener('click', () => {
-  const s = game.state;
-  s.dayLen = DAY_LENGTHS[(DAY_LENGTHS.indexOf(s.dayLen) + 1) % DAY_LENGTHS.length];
-  changed();
-});
-function resize(by) {
-  const s = game.state;
-  G.setSize(s, Math.max(s.size, s.players.length) + by);
-  changed();
+function setVoice(mode) {
+  narrator.mode = mode;
+  save('wioska.narrator.v1', mode);
+  narrator.stop();
 }
-$('less').addEventListener('click', () => resize(-1));
-$('more').addEventListener('click', () => resize(1));
 $('voice').addEventListener('click', () => {
   const modes = Object.keys(VOICES);
-  narrator.mode = modes[(modes.indexOf(narrator.mode) + 1) % modes.length];
-  save('wioska.narrator.v1', narrator.mode);
-  narrator.stop();
+  setVoice(modes[(modes.indexOf(narrator.mode) + 1) % modes.length]);
   render();
 });
-
 let silent = load('wioska.muzyka.v1') === false;
-$('music').addEventListener('click', () => {
-  silent = !silent;
-  save('wioska.muzyka.v1', !silent);
+function setMusic(on) {
+  silent = !on;
+  save('wioska.muzyka.v1', on);
   setMuted(silent);
-  render();
-});
+}
+$('music').addEventListener('click', () => { setMusic(silent); render(); });
 narrator.audio.addEventListener('play', () => duck(true));
 narrator.audio.addEventListener('pause', () => duck(false));
 
 // ——— Start ———
+function showGame() {
+  $('title').hidden = true;
+  $('panel').hidden = $('bar').hidden = false;
+  document.body.classList.add('playing');
+  if (!compact) film.preload(PRELOAD);
+  keepAwake();
+}
 async function open(saved) {
   unlockSound();
   setMuted(silent);
@@ -562,15 +629,29 @@ async function open(saved) {
     if (game.state.story) { game.state.story = 'choice'; G.setClock(game.state, G.TIMES.choice, now()); }
     quietReason = 'Gra odtworzona. Kliknij „Wznów”, gdy wszyscy będą gotowi.';
   }
-  $('title').hidden = true;
-  $('panel').hidden = $('bar').hidden = false;
-  document.body.classList.add('playing');
-  if (!compact) film.preload(PRELOAD);
+  showGame();
   if (game.hostPlays) { showPrivate(true); showPrivate(false); }
-  keepAwake();
   changed();
   setInterval(loop, 250);
   setInterval(sendPublic, 4000);
+}
+/** Same boty, bez telefonów i bez sieci. Po jednej grze samo się zamyka. */
+function startDemo(mode) {
+  unlockSound();
+  setMuted(silent);
+  narrator.mode = mode;
+  narrator.unlock();
+  game = { demo: now(), ended: now(), state: { ...G.newState(), demo: true }, pubs: {} };
+  showGame();
+  G.start(game.state, now(), Math.random, testCards());
+  entered();
+  setInterval(loop, 250);
+}
+/** Przeładowanie strony to najpewniejsze zatrzymanie: milknie głos, muzyka i wszystkie zegary. */
+function closeDemo() {
+  narrator.stop();
+  music(null);
+  location.reload();
 }
 
 function fit() {
@@ -595,7 +676,7 @@ $('resume').hidden = !saved?.state?.players.length;
 onReturn((ms) => {
   if (!game) return;
   unlockSound();
-  if (ms > 5000) room.reconnect();
+  if (ms > 5000) room?.reconnect();
   lastHeard = now();
   if (!asleep) return;
   asleep = false;
@@ -610,6 +691,7 @@ onReturn((ms) => {
   changed();
 });
 $('open').addEventListener('click', () => open());
+$('demo').addEventListener('click', () => openDemo(startDemo));
 document.addEventListener('click', (e) => { if (e.target.closest('[data-cards]')) openCards(); });
 $('resume').addEventListener('click', () => open(saved));
 requirePin();

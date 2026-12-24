@@ -179,7 +179,7 @@ export const BOTS = [
 
 /** Ile osób liczy czarcia banda w grze na n graczy. */
 export const bandSize = (n) => (n >= 13 ? 4 : n >= 10 ? 3 : n >= 7 ? 2 : 1);
-const unluckySize = (n) => (n >= 12 ? 2 : n >= 8 ? 1 : 0);
+export const unluckySize = (n) => (n >= 12 ? 2 : n >= 8 ? 1 : 0);
 const keys = (test) => Object.keys(ROLES).filter((k) => test(ROLES[k]));
 
 /** Postacie, z których losujemy skład. Czort i Jasnowidzka grają zawsze. */

@@ -8,7 +8,7 @@ const art = (name) => new URL(`../postacie/${name}.webp`, import.meta.url).href;
 export const scenery = (name) => new URL(`../sceny/${name}.webp`, import.meta.url).href;
 export const portrait = (key) => `<img class="face" src="${art(key)}" alt="" width="720" height="960" loading="lazy">`;
 
-const GUIDE = { name: 'Bajarz', desc: 'Prowadzi grę: rozdaje karty, budzi wioskę, opowiada, kto odpadł, i czasem wprowadza wydarzenie. Nie gra po żadnej stronie i zawsze mówi prawdę.' };
+const GUIDE = { name: 'Guślarz', desc: 'Prowadzi grę: rozdaje karty, budzi wioskę, opowiada, kto odpadł, i czasem wprowadza wydarzenie. Nie gra po żadnej stronie i zawsze mówi prawdę.' };
 const of = (key) => ROLES[key] || GUIDE;
 const isBand = (key) => ROLES[key]?.side === 'czarty';
 const pick = (test) => Object.keys(ROLES).filter((k) => test(ROLES[k]));
