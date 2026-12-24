@@ -17,7 +17,15 @@ export const aiCalls = [];
 const web = http.createServer((q, r) => {
   let f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (f.endsWith('/')) f += 'index.html';
-  fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(f)] || 'text/plain' }); r.end(e ? '' : d); });
+  fs.readFile(f, (e, d) => {
+    const head = { 'content-type': TYPES[path.extname(f)] || 'text/plain', 'accept-ranges': 'bytes' };
+    const part = !e && /^bytes=(\d+)-(\d*)/.exec(q.headers.range || ''); // jak GitHub Pages: bez tego nie da się przewijać filmu
+    if (part) {
+      const from = +part[1], to = Math.min(part[2] ? +part[2] : Infinity, d.length - 1);
+      r.writeHead(206, { ...head, 'content-range': `bytes ${from}-${to}/${d.length}` }); r.end(d.subarray(from, to + 1)); return;
+    }
+    r.writeHead(e ? 404 : 200, head); r.end(e ? '' : d);
+  });
 }).listen(PORT);
 const ai = http.createServer((q, r) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };

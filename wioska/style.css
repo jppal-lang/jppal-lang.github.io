@@ -106,6 +106,15 @@ button,input{font:inherit;color:inherit}
 .title p{margin:14px 0 30px;max-width:23em;font-size:34px;line-height:1.3}
 .title div{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
 .title .btn{font-size:32px;padding:.55em 1.2em}
+.title .films{margin-top:auto;padding-bottom:44px;gap:26px}
+.films button{position:relative;width:300px;aspect-ratio:16/9;padding:0;border:2px solid #a67c48;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 12px 34px #000c;cursor:pointer}
+.films button:hover{border-color:var(--lamp)}.films img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}.films button:hover img{transform:scale(1.05)}
+.films button::after{content:'';position:absolute;left:50%;top:42%;width:62px;height:62px;translate:-50% -50%;border-radius:50%;background:#f6b04aee;box-shadow:0 0 24px #000a}
+.films button::before{content:'';position:absolute;z-index:1;left:50%;top:42%;width:22px;height:26px;translate:-38% -50%;background:#2b1a04;clip-path:polygon(0 0,100% 50%,0 100%)}
+.films span{position:absolute;inset:auto 0 0;display:flex;justify-content:space-between;align-items:baseline;padding:26px 14px 8px;background:linear-gradient(#0000,#000d 60%);font-weight:800;font-size:25px;line-height:1.1}.films small{font-size:20px;color:var(--dim)}
+.cinema{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#000;color:var(--paper)}
+.cinema video{display:block;width:100%;height:100%;object-fit:contain}
+.cinema .btn{position:absolute;right:max(20px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));opacity:.85}.cinema p{position:absolute;inset:40% 20px auto;text-align:center}
 .art{position:absolute;inset:0;background:var(--ink) 50% 40%/cover}
 .art{animation:drift 26s ease-out both}@keyframes drift{from{transform:scale(1.12)}}
 .film,.art,.reveal,.front{pointer-events:none}
@@ -201,6 +210,8 @@ body:not(.playing) .film::before,body:not(.playing) .film::after,body:has(#endin
 .compact .title p{margin:12px 0 22px;font-size:1.2rem}
 .compact .title div{flex-direction:column;align-self:stretch;gap:12px}
 .compact .title .btn{font-size:1.25rem}
+.compact .title .films{flex-direction:row;flex-wrap:nowrap;margin-top:auto;padding:22px 0 max(10px,env(safe-area-inset-bottom))}
+.compact .films button{flex:1 1 0;min-width:0;max-width:240px}.compact .films span{padding:18px 10px 6px;font-size:1.05rem}.compact .films small{font-size:.9rem}.compact .films button::after{width:46px;height:46px}.compact .films button::before{width:16px;height:19px}
 .compact .art{position:static;flex:none;height:38dvh;margin:-16px -16px 0}.compact .art::after{display:none}
 @media (min-aspect-ratio:1/1){.compact .title{padding-top:16px;background:#06131c url(sceny/menu.webp) 50% 60%/cover}.compact .title h1{font-size:3.4rem}.compact .title div{flex-direction:row}}
 @media (orientation:landscape) and (max-height:479px){
@@ -321,3 +332,4 @@ body.day .cards,body.dead .cards{--deep:#1c1611;--line:#7d5f3a;--lamp:#f6b04a;--
 .mini{float:left;width:92px;margin:2px 14px 8px 0;padding:0;border:2px solid var(--rim);border-radius:8px;overflow:hidden;background:#000;cursor:pointer}
 .sheet article{display:flow-root}.sheet .mini{--card:#e9dcc0;--rim:#6b4a2b}.sheet .mini.band{--card:#d2b18f;--rim:#7d1d14}
 .place{display:block;width:100%;height:clamp(150px,26dvh,240px);margin-bottom:14px;border-radius:12px;object-fit:cover}
+@media (orientation:landscape) and (max-height:480px){.compact .title .films{padding-top:12px}.compact .films button{max-width:176px}}
