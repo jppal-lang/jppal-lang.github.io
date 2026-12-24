@@ -8,7 +8,7 @@ import { requirePin } from './gate.js';
 import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, villageGrid } from './scene.js';
-import { openCards, scenery } from './cards.js';
+import { openCards, portrait, scenery } from './cards.js';
 import { unlockSound, bell, setWind } from './sound.js';
 
 const SAVE = 'wioska.tv.v1';
@@ -102,7 +102,7 @@ function entered() {
   setWind(phase === 'night');
   if (phase === 'night') bell(1, 131);
   if (phase === 'dawn') bell(1, 262);
-  if (phase === 'vote' || phase === 'end') { bell(3); ring(); }
+  if (phase === 'vote' || phase === 'end') bell(3);
   if (phase === 'roles') { veiled = false; tellStory('intro'); return; }
   const line = lineFor(G.publicView(s, now()));
   veiled = !!line && ['dawn', 'dusk', 'end'].includes(phase);
@@ -175,11 +175,6 @@ function choose(stage) {
   lastHeard = now();
   quietReason = '';
   tellStory(stage);
-}
-function ring() {
-  $('scene').classList.remove('ringing');
-  void $('scene').getBoundingClientRect();
-  $('scene').classList.add('ringing');
 }
 
 function loop() {
@@ -272,8 +267,8 @@ function panel(s) {
 
 function ending(s) {
   const how = { czarnonoc: 'Czarnonoc, noc', noc: 'zgasło światło, noc', wyrok: 'wyrok, dzień', talizman: 'wynajęcie, dzień', belt: 'srebrny bełt, dzień' };
-  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}"><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</li>`);
-  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  const cast = s.players.map((p) => `<li class="${G.inBand(p) ? 'band' : ''}">${portrait(p.first)}<span><b>${esc(p.name)}</b>: ${ROLES[p.first].name}${p.mask ? ` (na karcie: ${ROLES[p.mask].name})` : ''}${p.first !== p.role ? ', potem Czort' : ''}${p.end ? ` (${how[p.end.cause]} ${p.end.round})` : ''}</span></li>`);
+  return `<h1>${s.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><ul class="cast ${cast.length > 10 ? 'many' : ''}">${cast.join('')}</ul><ul class="story">${s.log.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
 }
 
 function note(s) {
@@ -292,9 +287,10 @@ function note(s) {
   return '';
 }
 
-/** Pełny obraz wydarzenia, gdy Bajarz o nim opowiada. */
+/** Pełny obraz: ktoś idzie na dzwonnicę albo Bajarz opowiada o wydarzeniu. */
 function artFor(s) {
   if (s.phase === 'dawn' && s.dawn.second && !veiled) return 'czarnonoc';
+  if (s.phase === 'dusk' && s.dusk.who && !s.dusk.pardonedBy && !veiled) return 'straznica';
   return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
 }
 function render() {
@@ -316,6 +312,7 @@ function render() {
   const marks = { badges, marked: t?.condemned || (s.phase === 'dusk' && veiled ? s.dusk.who : null) };
   const art = artFor(s);
   $('art').hidden = !art;
+  document.body.dataset.art = art || '';
   $('art').style.backgroundImage = art ? `url('${scenery(art)}')` : '';
   $('grid').hidden = !compact || ended || !people.length;
   if (compact) html($('grid'), villageGrid(people, marks));

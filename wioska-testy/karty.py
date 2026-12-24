@@ -15,7 +15,9 @@ from scipy import ndimage
 
 CELL = (480, 800)
 CARD = (420, 560)
-SCENES = {'tlo-menu-tv': ('menu', 1920), 'tlo-menu-telefon': ('menu-telefon', 1080), 'straznica': ('straznica', 1600), 'czarnonoc': ('czarnonoc', 1600), 'tchnienie': ('tchnienie', 1600)}
+SCENES = {'tlo-menu-tv': ('menu', 1920), 'tlo-menu-telefon': ('menu-telefon', 1080), 'straznica': ('straznica', 1600), 'czarnonoc': ('czarnonoc', 1600), 'ostatnie-tchnienie': ('tchnienie', 1600), 'plac-noc': ('plac-noc', 1920), 'plac-dzien': ('plac-dzien', 1920), 'rewers': ('rewers', 600)}
+KEYS = {'wioskowy-glupek': 'glupek', 'dziecko-niespodzianka': 'dziecko', 'sasiadka-z-okna': 'sasiadka', 'kochanka-czorta': 'kochanka'}  # pliki nazwane inaczej niż klucze w ROLES
+HUTS = ('chata-swiatlo', 'chata-ciemna')
 
 
 def whiten(img):
@@ -71,8 +73,31 @@ def scene(src, out):
     return name, img.size
 
 
+def huts(folder, out):
+    """Obie chaty w tej samej ramce, z przezroczystym tłem. Ramkę wyznacza chata ze światłem, dół ramki to próg."""
+    found = {n: next((f for f in sorted(folder.iterdir()) if f.stem.removesuffix('-podglad') == n), None) for n in HUTS}
+    if not all(found.values()):
+        return
+    for n, f in found.items():
+        img = Image.open(f).convert('RGB')
+        a = np.asarray(img).astype(np.float32)
+        back = np.median(np.concatenate([a[:8].reshape(-1, 3), a[:, :8].reshape(-1, 3), a[:, -8:].reshape(-1, 3)]), 0)
+        far = np.abs(a - back).max(2)
+        solid = ndimage.binary_fill_holes(ndimage.binary_opening(far > 34, iterations=1))
+        labels, n_parts = ndimage.label(solid)
+        solid = labels == 1 + int(np.argmax(ndimage.sum_labels(solid, labels, range(1, n_parts + 1))))
+        soft = np.clip(ndimage.gaussian_filter(ndimage.binary_erosion(solid, iterations=1).astype(np.float32), 0.9), 0, 1)
+        ys, xs = np.flatnonzero(solid.any(1)), np.flatnonzero(solid.any(0))
+        side = max(np.ptp(xs), np.ptp(ys)) + 8
+        x0, y0 = int((xs[0] + xs[-1] - side) / 2), int(ys[-1] + 4 - side)
+        rgba = Image.fromarray(np.dstack([a, soft * 255]).astype(np.uint8), 'RGBA')
+        out.mkdir(exist_ok=True)
+        rgba.crop((x0, y0, x0 + side, y0 + side)).resize((420, 420), Image.LANCZOS).save(out / f'{n}.webp', quality=84, method=6)
+
+
 def make(src, out):
     name = src.stem.removesuffix('-podglad')
+    name = KEYS.get(name, name)
     img = whiten(Image.open(src))
     found = views(img)
     boxes = [f[0] for f in found]
@@ -102,5 +127,8 @@ if __name__ == '__main__':
     src, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     for f in sorted(src.iterdir()):
+        if f.stem.removesuffix('-podglad') in HUTS:
+            continue
         if f.suffix.lower() in ('.png', '.jpg', '.jpeg', '.webp'):
             print(*(scene(f, out.parent / 'sceny') if f.stem.removesuffix('-podglad') in SCENES else make(f, out)))
+    huts(src, out.parent / 'sceny')
