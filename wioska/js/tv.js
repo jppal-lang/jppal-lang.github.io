@@ -9,6 +9,7 @@ import { Narrator } from './narrator.js';
 import { lineFor, seerShort, storyParts, wrongCallLine } from './lines.js';
 import { drawBackdrop, drawVillage, spots, villageGrid } from './scene.js';
 import { Film } from './film.js';
+import { SHOT_MS, POOLS, INTRO_SHOTS, RULES_SHOTS, ALL_SHOTS, introScene, draw } from './shots.js';
 import { Fx } from './fx.js';
 import { openCards, portrait, scenery } from './cards.js';
 import { newJournal, digest, journalHtml } from './journal.js';
@@ -176,18 +177,21 @@ let storyNo = 0;
 function tellStory(stage) {
   const s = game.state;
   const no = ++storyNo;
+  part = 0;
+  const parts = stage === 'choice' ? [] : storyParts(stage, s.players.length);
   narrator.stop();
   s.story = stage === 'outro' ? null : stage;
   if (stage === 'choice') G.setClock(s, G.TIMES.choice, now()); // bez wyboru gra ruszy sama
   if (stage === 'outro') G.setClock(s, G.TIMES.roles, now());
-  spoken = stage === 'choice' ? 'Guślarz pyta, czy znacie zasady. Wybierzcie na jego ekranie.' : '';
+  spoken = stage === 'choice' ? 'Guślarz pyta, czy znacie zwyczaje tej wioski. Wybierzcie na jego ekranie.' : '';
   busyUntil = stage === 'outro' ? now() + HOLD_MS : 0;
   changed();
   if (stage === 'choice') return;
   const current = () => game?.state === s && s.phase === 'roles' && no === storyNo;
-  narrator.tellParts(storyParts(stage, s.players.length), (text) => {
+  narrator.tellParts(parts, (text, i) => {
     if (!current()) return;
     spoken = text;
+    part = stage === 'intro' ? introScene(parts.length, i) : i;
     changed();
   }).catch(() => {}).then(() => {
     if (!current()) return;
@@ -323,9 +327,9 @@ function panel(s) {
     case 'lobby': return `<div class="lobby"><div class="invite"><div class="qr">${qrSvg(joinUrl())}</div><p>Zeskanuj kod telefonem</p>
       ${compact ? '<button class="btn" id="share">Wyślij link graczom</button>' : ''}</div>${setup(s)}</div>`;
     case 'roles':
-      if (s.story === 'choice') return '<h1>Znacie zasady?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
+      if (s.story === 'choice') return '<h1>Znacie zwyczaje tej wioski?</h1><div class="choice"><button class="btn main" id="go">Przejdź do gry</button><button class="btn" id="rules">Wytłumacz zasady</button></div><p class="small">Bez wyboru gra za chwilę ruszy sama.</p>';
       if (s.story === 'rules') return `<h1>Zasady</h1>${say}`;
-      return `<h1>Guślarz rozdaje role</h1>${say || '<p>Obejrzyj swoją kartę na telefonie tak, żeby nikt nie widział.</p>'}`;
+      return `<h1>Guślarz rozdaje losy</h1>${say || '<p>Odwróć kartę na swoim telefonie. Niech zobaczą ją tylko twoje oczy.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.second ? 'Czarnonoc!' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
     case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : (breath || seer) && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
@@ -387,27 +391,32 @@ function artFor(s) {
 }
 
 // ——— Reżyseria: sceny filmowe, kamera, portrety ———
-const NIGHT_SHOTS = ['zmrok', 'domy', 'poscig', 'studnia'];
-const TALE = ['las', 'ognisko', 'oczy-starca', 'ognisko', 'oczy-dziecka', 'ognisko', 'oczy-kobiety'];
-const PRELOAD = [...new Set([...TALE, 'cicho', ...NIGHT_SHOTS, 'swit', 'okno', 'droga', 'krag', 'dzwon', 'srebro', 'taniec', 'czort', 'zacmienie'])];
 const LIGHT_OUT = 1700; // po scenie z oknem kamera stoi przy domu, zanim zgaśnie światło
 const film = new Film($('film'));
 const air = new Fx($('air'), () => setLite(true, false));
 const front = new Fx($('front'), () => setLite(true, false));
 let take = { key: '', at: 0 };
 
-/** Scena na teraz: { key, shots, ms, again }. Bez `ms` trwa całą fazę, a potem i tak zostaje sama wioska. Tylko z jawnych faktów. */
+let part = 0; // która część opowieści na początku gry właśnie trwa
+/**
+ * Scena na teraz: { key, shots, ms, again } albo zamiast `shots` pula (`pool`) i liczba ujęć (`count`), z której wybiera się te najdawniej widziane.
+ * Bez `ms` trwa całą fazę (pula z `count`: tyle, ile jej ujęcia), a potem zostaje sama wioska. Tylko z jawnych faktów.
+ */
 function sceneFor(s) {
   const id = `${s.phase}${s.round}`;
   switch (s.phase) {
-    case 'roles': return s.story === 'intro' ? { key: 'intro', shots: TALE, again: 1 } : s.story ? { key: s.story, shots: ['ognisko'] } : { key: 'outro', shots: ['cicho', 'ognisko'] };
-    case 'night': return { key: id, shots: [NIGHT_SHOTS[(s.round - 1) % NIGHT_SHOTS.length]], ms: 5200 };
+    case 'roles':
+      if (s.story === 'choice') return { key: 'choice', pool: 'fire', again: 0 };
+      if (s.story) return { key: s.story + part, shots: (s.story === 'intro' ? INTRO_SHOTS : RULES_SHOTS)[part], again: 0 };
+      return part ? { key: 'cards', pool: 'fire', again: 0 } : { key: 'outro', shots: ['cicho', 'ognisko'] };
+    case 'night': return { key: id, pool: 'night', count: 2 };
     case 'dawn':
-      if (veiled) return { key: id + '?', shots: ['swit'] };
-      if (s.dawn.second) return { key: id, shots: ['zacmienie'] };
-      return s.dawn.victim ? { key: id, shots: ['okno'], ms: 3700 } : { key: id, shots: ['droga'], ms: 5000 };
+      if (!veiled && s.dawn.second) return { key: id, shots: ['zacmienie'] };
+      if (!veiled && s.dawn.victim) return { key: id, pool: 'lightOut', count: 1, ms: 3700 };
+      // spokojny ranek: film o wstającym dniu leci dalej także po dobrej wiadomości
+      return { key: id + '?', pool: 'dawn', count: Math.min(5, Math.ceil(POOLS.dawn.length / 2)), ...(veiled ? { again: 0, ms: null } : {}) };
     case 'shot': return { key: id, shots: ['srebro'], ms: 5400 };
-    case 'vote': return { key: id, shots: ['krag'], ms: 4800 };
+    case 'vote': return { key: id, pool: 'vote', count: 2 };
     case 'dusk': return veiled || !s.dusk.who || s.dusk.pardonedBy ? { key: id + veiled } : { key: id, shots: ['dzwon'], ms: 3500 };
     case 'end': return veiled ? { key: id + '?', shots: ['ognisko'] } : { key: id, shots: [s.winner === 'wioska' ? 'taniec' : 'czort'], title: 4600 };
     default: return { key: id };
@@ -427,10 +436,17 @@ function faceFor(s) {
 /** Ustawia film, kamerę i portret. Zwraca, które domy jeszcze świecą mimo znanego wyniku. */
 function direct(s) {
   const scene = sceneFor(s);
+  const { key } = take;
+  if (scene.key === take.key) scene.shots = take.shots;
+  else if (scene.pool) scene.shots = draw(scene.pool, scene.count);
+  if (scene.count && scene.ms === undefined) scene.ms = scene.count * SHOT_MS;
   if (scene.key !== take.key) {
     clearTimeout(take.timer);
-    take = { key: scene.key, at: frozenAt ?? now() };
-    if (scene.shots) film.play(scene.shots, scene.again); else film.stop();
+    take = { key: scene.key, at: frozenAt ?? now(), shots: scene.shots };
+    if (scene.shots) film.play(scene.shots, scene.again, scene.pool ? SHOT_MS : 0); else film.stop();
+  }
+  if (scene.key !== key || take.veiled !== veiled) {
+    take.veiled = veiled;
     $('panel').animate([{ opacity: 0, letterSpacing: '.12em', filter: 'blur(10px)' }, { opacity: 1, letterSpacing: 'normal', filter: 'none' }], { duration: 1100, easing: 'cubic-bezier(.2,.7,.2,1)' });
   }
   const t = (frozenAt ?? now()) - take.at;
@@ -470,7 +486,7 @@ function setLite(on, chosen = true) {
   film.lite = on || compact;
   document.body.classList.toggle('lite', on);
   if (chosen) save('wioska.efekty.v1', on ? 'mniej' : 'pelne');
-  if (!on && !compact && game) film.preload(PRELOAD);
+  if (!on && !compact && game) film.preload(ALL_SHOTS);
   liveAir();
 }
 function liveAir(people = null) {
@@ -640,7 +656,7 @@ function showGame() {
   $('title').hidden = true;
   $('panel').hidden = $('bar').hidden = false;
   document.body.classList.add('playing');
-  if (!compact) film.preload(PRELOAD);
+  if (!compact) film.preload(ALL_SHOTS);
   keepAwake();
 }
 async function open(saved) {

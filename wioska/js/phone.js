@@ -91,7 +91,7 @@ function screen() {
   const away = !p.alive;
   switch (pub.phase) {
     case 'lobby': return ['<h1>Mieszkasz w wiosce</h1><p>Twój dom już stoi na telewizorze. Czekamy na resztę sąsiadów.</p>', '<button class="btn" data-a="leave">Zmień imię albo wyjdź</button>'];
-    case 'roles': return ['<h1>Oto twoja karta</h1><p>Zasłoń telefon przed sąsiadami.' + (plotting() ? ' Potem zajrzyj do Tajnej narady. Robi to każdy, żeby nikt się nie zdradził.' : '') + '</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
+    case 'roles': return ['<h1>Oto twój los</h1><p>Osłoń telefon dłonią jak płomień świecy. Niech zobaczą go tylko twoje oczy.' + (plotting() ? ' Potem zajrzyj do Tajnej narady. Robi to każdy, żeby nikt się nie zdradził.' : '') + '</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
     case 'night':
       if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];

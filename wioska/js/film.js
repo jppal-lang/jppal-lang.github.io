@@ -22,6 +22,7 @@ export class Film {
     this.lite = false; // same kadry
     this.turn = 0;
     this.held = false;
+    this.each = 0;
     this.later = null; // przejście do następnej sceny, które wypadło w czasie pauzy
   }
 
@@ -37,8 +38,9 @@ export class Film {
   }
 
   /** Puszcza sceny po kolei. Ostatnia zapętla się albo zostaje na końcowym kadrze; z `again` ciąg wraca do sceny o tym numerze. */
-  play(names, again = null) {
+  play(names, again = null, each = 0) {
     this.turn++;
+    this.each = each; // najdłuższy czas jednej sceny w ciągu; 0 = do końca filmu
     this.box.hidden = false;
     this.box.classList.remove('gone');
     this._shot(names, 0, again, this.turn);
@@ -68,13 +70,13 @@ export class Film {
       this._shot(names, i + 1 < names.length ? i + 1 : again, again, turn);
     };
     const started = Date.now();
-    let timer = last ? 0 : setTimeout(next, STILL_MS);
+    let timer = last ? 0 : setTimeout(next, this.each || STILL_MS);
     if (this.lite) return;
     load(name).then((src) => {
       if (!src || turn !== this.turn || !shot.isConnected || (!LOOPS.has(name) && Date.now() - started > 1500)) return;
       const v = document.createElement('video');
       Object.assign(v, { muted: true, playsInline: true, autoplay: !this.held, loop: last && LOOPS.has(name), src });
-      v.onplaying = () => { clearTimeout(timer); v.classList.add('on'); };
+      v.onplaying = () => { if (!this.each) clearTimeout(timer); v.classList.add('on'); };
       v.onerror = () => v.remove(); // zostaje kadr i jego zegar
       v.ontimeupdate = () => { if (v.duration - v.currentTime < FADE / 1000) next(); };
       v.onended = next;

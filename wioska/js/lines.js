@@ -16,19 +16,23 @@ const VOTE = [
   'Narada skończona, pora na głosy. Bierzcie telefony i wskazujcie. Dzwonnica niech się zastanowi, bo ma po jednym głosie do końca gry.',
 ];
 
-/** Wstęp do gry, zatwierdzony słowo w słowo. Stały tekst, więc nagranie czeka w pamięci pośrednika i nie kosztuje przy każdej grze. */
+/** Wstęp do gry. Stały tekst, więc nagranie czeka w pamięci pośrednika i nie kosztuje przy każdej grze. Obraz do każdej części dobiera shots.js. */
 const INTRO = [
-  '[whispers] Podejdźcie bliżej ognia. Jeszcze bliżej… Bo to, co opowiem, nie lubi światła.',
-  'Była sobie wioska na końcu drogi, tam, gdzie mapy się kończą, a psy boją się szczekać. Ludzie żyli tu spokojnie, dopóki pewnej nocy studnia nie zaczęła szeptać. Coś starszego niż las i starszego niż sam księżyc otworzyło pod ziemią oczy. I przysłało do was swojego sługę.',
-  'Czort jest już wśród was. Siedzi z wami przy tym ogniu. Uśmiecha się tak samo jak wy.',
-  'Nocą będzie gasił światła, dom po domu. W dzień będzie wam patrzył w oczy i przysięgał, że jest niewinny. Znajdźcie go, zanim zgaśnie ostatnie okno.',
+  '[whispers] Podejdźcie bliżej ognia. Jeszcze bliżej… Niech was ogrzeje, póki może. Bo to, co opowiem, nie lubi światła.',
+  'Była sobie wioska na samym końcu drogi, tam, gdzie mapy milkną, a wiatr zapomina, dokąd szedł. Latem pachniała zbożem i chlebem, zimą dymem i żywicą. Każdy znał tu każdy próg i każde imię.',
+  'Aż przyszła noc, w której studnia zaczęła szeptać. Głęboko pod korzeniami coś starszego niż las, starszego niż sam księżyc, otworzyło oczy. I posłało do was swojego sługę.',
+  'Czort jest już między wami. Grzeje dłonie przy tym samym ogniu. Łamie z wami ten sam chleb. I uśmiecha się tak samo jak wy.',
+  'Nocą będzie chodził od progu do progu i zdmuchiwał okna jak świece. A w dzień spojrzy wam w oczy i przysięgnie na słońce, że spał. Znajdźcie go, zanim zgaśnie ostatnie światło.',
 ];
-const INTRO_BIG = 'Nie przyszedł sam. A w kieszeni ma trzy maski, twarze ludzi, których w tej wiosce nigdy nie było.';
-const INTRO_NO_MASKS = 'Nie przyszedł sam.';
+const INTRO_NO_MASKS = 'Nie przyszedł sam. Cienie idą za nim krok w krok.';
+const INTRO_BIG = `${INTRO_NO_MASKS} A w zanadrzu niesie trzy maski, twarze ludzi, których w tej wiosce nigdy nie było.`;
 
-const OUTRO = ['[whispers] A teraz spójrzcie w swoje karty. I nie ufajcie nikomu. Nawet mnie.'];
+const OUTRO = [
+  'Teraz ogień rozda wam losy. Każdemu jeden, jak liść, który spada z drzewa i nie pyta, na czyją dłoń.',
+  '[whispers] Odwróćcie swoje karty. Przeczytajcie je tak cicho, żeby nie usłyszał was nawet płomień. I nie ufajcie nikomu. Nawet mnie.',
+];
 const RULES = [
-  'Słuchajcie uważnie, bo powtarzać nie lubię.',
+  'Słuchajcie uważnie. Dwa razy powtarza tylko echo.',
   'Każdy z was ma na telefonie kartę. Nie pokazujcie jej nikomu. Mówić o niej możecie, co chcecie. Kłamać też wolno.',
   'Nocą każdy wybiera coś na telefonie. Jedni używają swojej mocy, inni wskazują, kogo podejrzewają. Pierwszej nocy Czort tylko patrzy. Od drugiej będzie gasił światła.',
   'Rano powiem wam, w czyim domu zrobiło się ciemno. Potem naradzacie się i głosujecie, kto ma opuścić wioskę. Przy remisie zostają wszyscy.',
@@ -40,7 +44,7 @@ const RULES_END = (big) => `Wioska wygrywa, gdy pozbędzie się Czorta. Banda wy
 /** Początek gry czytany w częściach: 'intro', potem na życzenie 'rules', na koniec 'outro'. */
 export function storyParts(stage, playerCount) {
   const big = playerCount >= BIG_VILLAGE;
-  if (stage === 'intro') return big ? [...INTRO.slice(0, 3), hasMasks(playerCount) ? INTRO_BIG : INTRO_NO_MASKS, ...INTRO.slice(3)] : INTRO;
+  if (stage === 'intro') return big ? [...INTRO.slice(0, 4), hasMasks(playerCount) ? INTRO_BIG : INTRO_NO_MASKS, ...INTRO.slice(4)] : INTRO;
   return stage === 'rules' ? [...RULES, RULES_END(big)] : OUTRO;
 }
 
