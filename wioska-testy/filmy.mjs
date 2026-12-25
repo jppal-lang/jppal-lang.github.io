@@ -26,6 +26,12 @@ try {
     await p.close();
   }
   step('filmy na stronie startowej grają, zamykają się i nie przeszkadzają w grze');
+  const g = await page({ viewport: { width: 390, height: 844 } });
+  await g.goto(BASE + '#postacie'); await g.fill('#pin', '7309'); await g.keyboard.press('Enter');
+  await g.getByText('Klucznik').first().waitFor();
+  await g.waitForTimeout(1200);
+  await g.screenshot({ path: path.join(OUT, '62-link-do-postaci.png') });
+  step('link /wioska/#postacie otwiera galerię postaci');
   assert.deepEqual(errors, []);
   await finish();
 } catch (e) { await finish(e); }
