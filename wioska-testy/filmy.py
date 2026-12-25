@@ -11,7 +11,7 @@ from pathlib import Path
 
 # nazwa: (numer pliku, od, do, tempo, zapętlona, przybliżenie)
 FILMS = {
-    'okna': ('05', 0, 6, 1, True, 1), 'las': ('02', 0, 5.5, 1, False, 1), 'ognisko': ('40', 0.2, 6, 1, True, 1),
+    'las': ('02', 0, 5.5, 1, False, 1), 'ognisko': ('40', 0.2, 6, 1, True, 1),
     'oczy-starca': ('41', 1.5, 5.8, 1, False, 1), 'oczy-dziecka': ('42', 1, 5.5, 1, False, 1), 'oczy-kobiety': ('43', 0.5, 5, 1, False, 1),
     'cicho': ('08', 1.8, 6, 1, False, 1), 'zmrok': ('27', 0, 6, 1.2, False, 1), 'domy': ('34', 0, 5.8, 1.1, False, 1),
     'poscig': ('31', 0.8, 5.8, 1, False, 1), 'studnia': ('03', 0, 5, 1, False, 1), 'swit': ('32', 0.3, 6, 0.8, False, 1),

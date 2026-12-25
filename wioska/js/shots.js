@@ -8,7 +8,7 @@ export const SHOT_MS = 4400;
 /** Kolejność ma znaczenie: w obrębie jednej sceny ujęcia idą tak jak tutaj. */
 export const POOLS = {
   fire: ['cicho', 'ognisko', 'siada', 'guslarz', 'oczy-starca', 'oczy-dziecka', 'latarnia', 'oczy-kobiety'],
-  night: ['zmrok', 'mgla-noc', 'sowa', 'cien', 'kot', 'wilki', 'las', 'studnia', 'okna', 'poscig', 'drzwi'],
+  night: ['zmrok', 'mgla-noc', 'sowa', 'cien', 'kot', 'wilki', 'las', 'studnia', 'poscig', 'drzwi'],
   dawn: ['kogut', 'mgla', 'popiol', 'okiennice', 'zurawie', 'swit', 'lan', 'chleb', 'progi', 'droga'],
   lightOut: ['swieca', 'okiennica', 'okno', 'domy'],
   leaving: ['uderzenie', 'dzwonnica', 'dzwon'],
