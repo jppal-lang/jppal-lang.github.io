@@ -1,6 +1,7 @@
 // Ekran TV: prowadzi grę, trzyma cały stan i opowiada. Telefony tylko wysyłają wybory.
 import * as G from './engine.js';
 import { step as botStep } from './bots.js';
+import { AI_MAX, plainReply, readReply, sayPrompt } from './chat.js';
 import { ROLES, BOTS, MIN_PLAYERS, MAX_PLAYERS, MIN_PEOPLE, bandSize, unluckySize } from './roles.js';
 import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, seal, unseal, b64u, unb64u } from './net.js';
 import { $, esc, html, load, save, qrSvg, keepAwake, onReturn } from './dom.js';
@@ -94,6 +95,7 @@ async function onMessage(m) {
   else if (act.a === 'pick') ok = G.pick(s, id, act.target);
   else if (act.a === 'fish') ok = G.fish(s, id, act.target);
   else if (act.a === 'vote') ok = G.vote(s, id, act.target);
+  else if (act.a === 'say') { const entry = G.say(s, id, act.to, act.text, act.n); ok = !!entry; if (entry) answer(s, entry); }
   else if (act.a === 'slip') { ok = G.markSlip(s, id, act.target, now()); if (ok && s.phase !== 'day') { entered(); return; } }
   else if (act.a === 'shoot') { ok = G.shoot(s, id, act.target, now()); if (ok) { entered(); return; } }
   else if (act.a === 'clock') ok = G.stopClock(s, id);
@@ -257,6 +259,12 @@ async function speakPlan(s) {
   const texts = await narrator.voices(plan, s.players, s.round);
   plan.forEach((c, i) => { if (!s.said.includes(c)) c.text = texts[i]; });
 }
+/** Bot odpisuje graczowi. Treść ustala chat.js, AI tylko dobiera słowa; bez AI zostaje gotowe zdanie. */
+async function answer(s, entry) {
+  const text = s.chatAi < AI_MAX && narrator.mode === 'ai' ? (s.chatAi++, await narrator.reply(sayPrompt(s, entry)).catch(() => '')) : '';
+  entry.a = (text && readReply(s, entry, text)) || plainReply(s, entry);
+  if (game?.state === s && s.phase === 'day') changed();
+}
 function autoPause(reason) {
   setPaused(true);
   // po wznowieniu zostaje czas na wybór
@@ -266,6 +274,13 @@ function autoPause(reason) {
 }
 
 // ——— Rysowanie ———
+/** Ostatnie zdania z narady; gdy ktoś pisze z botami, na górze jest ta rozmowa. */
+function talkRows(s) {
+  const today = s.chat.filter((c) => c.round === s.round).slice(-2);
+  const chat = today.reduce((n, c) => n + c.q.length + (c.a || '').length, 0) > 260 ? today.slice(-1) : today; // dłuższa rozmowa zasłoniłaby domy
+  const said = s.said.slice(chat.length ? -1 : -4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`);
+  return [...said, ...chat.map((c) => `<li class="asked"><b>${nameOf(c.by)} ▸ ${nameOf(c.to)}</b>: ${esc(c.q)}</li><li class="reply"><b>${nameOf(c.to)}</b>: ${c.a ? esc(c.a) : '…'}</li>`)].join('');
+}
 const nameOf = (id) => esc(game.state.players.find((p) => p.id === id)?.name);
 
 /** Kto według kogo powiedział, że jest Wiedźmakiem. Jawne, żeby nikt nie zaznaczał po cichu. */
@@ -333,8 +348,8 @@ function panel(s) {
       return `<h1>Guślarz rozdaje losy</h1>${say || '<p>Odwróć kartę na swoim telefonie. Niech zobaczą ją tylko twoje oczy.</p>'}`;
     case 'night': return `<h1>Noc ${s.round}</h1>${say || '<p>Każdy wybiera po cichu na swoim telefonie.</p>'}`;
     case 'dawn': return veiled ? '<h1>Pieje kogut…</h1>' : `<h1>${s.dawn.stolen ? 'Nocy nie było' : s.dawn.second ? 'Czarnonoc!' : s.dawn.victim ? `W domu ciemno: ${nameOf(s.dawn.victim)}` : 'Wszystkie okna świecą'}</h1>${say}`;
-    case 'day': return `<h1>Narada, dzień ${s.round}</h1>${s.said.length ? `<ul class="votes said">${s.said.slice(-4).map((c) => `<li><b>${nameOf(c.id)}</b>: ${esc(c.text)}</li>`).join('')}</ul>` : (breath || seer) && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
-      ${seer && (s.said.length || !say) ? `<p>Wędrowny jasnowidz: ${seerShort(seer)}</p>` : ''}${breath && (s.said.length || !say) ? `<p>Ostatnie tchnienie: ${nameOf(breath)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
+    case 'day': return `<h1>Narada, dzień ${s.round}</h1>${talkRows(s) ? `<ul class="votes said">${talkRows(s)}</ul>` : (breath || seer) && say ? say : `<p>Kto się dziwnie zachowuje? Kto kręci? Pogadajcie, a gdy będziecie gotowi, naciśnijcie „Głosujmy” na telefonach.</p>`}
+      ${seer && (talkRows(s) || !say) ? `<p>Wędrowny jasnowidz: ${seerShort(seer)}</p>` : ''}${breath && (talkRows(s) || !say) ? `<p>Ostatnie tchnienie: ${nameOf(breath)} ma jeszcze jeden głos.</p>` : ''}${slipRows(s)}${s.calls.filter((x) => x.round === s.round).map((x) => `<p>${nameOf(x.by)} wskazuje bandę: ${x.list.map(nameOf).join(', ')}. Nie zgadza się.</p>`).join('')}
       <p class="small">W wiosce: ${s.players.filter((p) => p.alive).length}, na dzwonnicy: ${s.players.filter((p) => !p.alive).length}, głosów w zapasie: ${s.players.filter((p) => !p.alive && !p.spent).length}.</p>
       ${s.dawn?.victim ? `<p class="small">Tej nocy zgasło światło: ${[s.dawn.victim, s.dawn.second].filter(Boolean).map(nameOf).join(' i ')}${s.dawn.job ? ` (${ROLES[s.dawn.job].name})` : ''}.</p>` : ''}${s.dawn?.whisper ? `<p class="small">Po wsi plotkują o: ${nameOf(s.dawn.whisper)}.</p>` : ''}`;
     case 'shot': return `<h1>Srebrny bełt: ${nameOf(s.hired)}</h1>${say || '<p>Wieś wynajmuje Wiedźmaka. Jeden strzał na oczach wszystkich.</p>'}`;
@@ -388,7 +403,7 @@ function note(s) {
 /** Pełny obraz: ktoś idzie na dzwonnicę albo Guślarz opowiada o wydarzeniu. */
 function artFor(s) {
   if (s.phase === 'dusk' && s.dusk.who && !s.dusk.pardonedBy && !veiled) return 'straznica';
-  return s.phase === 'day' && G.breathOf(s) && spoken && !s.said.length ? 'tchnienie' : null;
+  return s.phase === 'day' && G.breathOf(s) && spoken && !talkRows(s) ? 'tchnienie' : null;
 }
 
 // ——— Reżyseria: sceny filmowe, kamera, portrety ———
@@ -677,6 +692,7 @@ async function open(saved) {
     if (game.state.pausedLeft == null) G.pause(game.state, now());
     game.state.pausedLeft = Math.max(game.state.pausedLeft, 30000);
     if (game.state.story) { game.state.story = 'choice'; G.setClock(game.state, G.TIMES.choice, now()); }
+    for (const c of game.state.chat) c.a ||= plainReply(game.state, c); // odpowiedź, która nie zdążyła przyjść
     quietReason = 'Gra odtworzona. Kliknij „Wznów”, gdy wszyscy będą gotowi.';
   }
   showGame();

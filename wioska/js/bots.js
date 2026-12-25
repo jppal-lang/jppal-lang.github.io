@@ -7,7 +7,7 @@ import { bandSize, ROLES } from './roles.js';
 import { jot } from './journal.js';
 
 /** Stały „nastrój” 0–1 dla pary osób w danej rundzie, żeby wypowiedź zgadzała się z głosem. */
-function mood(s, ...parts) {
+export function mood(s, ...parts) {
   let h = s.seed;
   for (const c of parts.join('|') + '|' + s.round) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   h = Math.imul(h ^ (h >>> 15), 2246822507);
@@ -72,6 +72,8 @@ export function claim(s, id) {
   const seen = G.seerOf(s);
   const cards = (seen?.poisoned ? [seen.poisoned] : seen?.cards || []).filter((c) => c !== 'wiedzmak'); // kto powie, że jest Wiedźmakiem, tego wieś wynajmuje
   if (!me.alive || !cards.length) return null;
+  const lie = s.lies[id]?.card; // kto już komuś napisał, kim niby jest, ten nie zmienia wersji
+  if (G.inBand(me) && lie) return cards.includes(lie) ? lie : null;
   if (G.inBand(me)) return mood(s, id, 'podszycie') < 0.15 ? choose(cards, mood(s, id, 'cudza karta')) : null;
   return cards.includes(me.role) && mood(s, id, 'przyznanie') < 0.5 ? me.role : null;
 }

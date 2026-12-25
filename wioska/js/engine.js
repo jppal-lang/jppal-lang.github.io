@@ -25,7 +25,7 @@ export const SEER = { first: 2, below: 2, chance: 0.7, idle: 0.1, fool: 0.35 };
 
 export function newState() {
   return { phase: 'lobby', round: 0, players: [], picks: {}, votes: {}, ready: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, masks: [], story: null, slips: {}, hired: null, calls: [], drunk: null, skipNight: false, lastActor: null, order: [], maiden: false, eventsOn: true, dark: false, breaths: [], seer: null,
-    tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, pausedAt: 0, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [] };
+    tally: null, dawn: null, dusk: null, winner: null, startedAt: 0, deadline: 0, pausedLeft: null, pausedAt: 0, dayLen: TIMES.day, log: [], size: DEFAULT_SIZE, seed: 1, said: [], plan: null, history: [], chat: [], chatAi: 0, lies: {} };
 }
 
 const find = (s, id) => s.players.find((p) => p.id === id);
@@ -108,7 +108,7 @@ export function start(s, now, rnd = Math.random, cards = null) {
   for (let i = botsNeeded(s), k = 0; k < i; k++) s.players.push({ id: 'bot' + k, name: BOTS[k][0], bot: true, role: null, alive: true, info: [] });
   if (cards?.length !== s.players.length) cards = deck(s.players.length, rnd);
   s.players.forEach((p, i) => { p.role = cards[i]; p.first = cards[i]; p.alive = true; p.info = []; p.end = null; p.spent = false; p.missed = false; p.called = false; p.clocked = false; p.touched = false; p.shown = false; p.fished = 0; p.mask = cards[i] === 'glupek' ? maskFor(cards, rnd) : null; });
-  Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], seed: Math.floor(rnd() * 2 ** 31) });
+  Object.assign(s, { round: 0, picks: {}, votes: {}, lastGuard: null, lastTune: null, pardonUsed: false, calmNight: 0, doorUsed: false, cursed: null, tally: null, dawn: null, dusk: null, winner: null, log: [], said: [], history: [], chat: [], chatAi: 0, lies: {}, seed: Math.floor(rnd() * 2 ** 31) });
   s.masks = [];
   s.story = null;
   s.slips = {};
@@ -273,9 +273,10 @@ export function fish(s, id, pair) {
   p.fished = s.round;
   const yes = p.role === 'rybak' ? pair.includes(s.lastActor) : luck(s, 'ryba') < 0.35;
   p.info.push({ round: s.round, ...(yes ? { among: pair, weight: -1.5 } : {}),
-    text: `${pair.map((x) => nameOf(s, x)).join(', ')}: ${yes ? 'tak, jedna z tych osób działała tej nocy jako ostatnia i trzyma z wioską.' : 'nie, żadna z tych osób nie była ostatnia. To mógł być ktoś bez nocnej mocy, ktoś szybszy albo ktoś z bandy.'}` });
+    text: fishText(s, pair, yes) });
   return true;
 }
+const fishText = (s, pair, yes) => `${pair.map((x) => nameOf(s, x)).join(', ')}: ${yes ? 'tak, jedna z tych osób działała tej nocy jako ostatnia i trzyma z wioską.' : 'nie, żadna z tych osób nie była ostatnia. To mógł być ktoś bez nocnej mocy, ktoś szybszy albo ktoś z bandy.'}`;
 
 export function canPardon(s, p) {
   return s.phase === 'sentence' && !!s.tally?.condemned && !s.pardonUsed && p.role === 'soltys' && p.alive && s.tally.condemned !== p.id;
@@ -333,8 +334,8 @@ function hush(s, n, target, text, faster) {
 
 /** Zmyślona wiadomość dla Wioskowego głupka: brzmi jak prawdziwa, ale jest losowa. */
 function fib(s, p, x, victim, tried) {
-  const others = alive(s).filter((g) => g !== p);
-  const odds = luck(s, 'glupek');
+  const others = alive(s).filter((g) => g.id !== p.id && !(inBand(p) && inBand(g)));
+  const odds = luck(s, inBand(p) ? p.id : 'glupek');
   switch (p.mask) {
     case 'sasiadka': return x && (odds < 0.5
       ? [`${x.name}: ktoś wychodził nocą z tego domu!`, { about: x.id, out: true }] : [`${x.name}: nikt nie wychodził całą noc.`, { about: x.id, out: false }]);
@@ -361,6 +362,31 @@ function fib(s, p, x, victim, tried) {
     default: return null;
   }
 }
+/** Zmyślona wiadomość dla bota z bandy, który podaje się za `card`: brzmi dokładnie tak jak prawdziwa. `x`: kogo chce obciążyć. */
+export function pretend(s, id, card, x) {
+  if (s.dawn?.stolen) return null; // nocy nie było, więc nikt nic nie wie
+  const p = { ...find(s, id), mask: card, shown: false };
+  // Nauczycielka dowiaduje się raz, po pierwszej nocy, gdy żyli jeszcze wszyscy
+  const then = card === 'nauczycielka' ? { ...s, round: 1, players: s.players.map((g) => ({ ...g, alive: true })) } : s;
+  const near = draw(s, alive(s).filter((g) => g.id !== id && !inBand(g)), 3, id + 'dom').map((g) => g.id);
+  if (card === 'rybak') return near.length > 1 ? fishText(s, near.slice(0, 2), false) : null;
+  return fib(then, p, find(s, x || near[0]), find(s, s.dawn?.victim), near.slice(0, doorsFor(alive(s).length)))?.[0] || null;
+}
+
+// ——— Pisanie z wirtualnymi sąsiadami ———
+export const SAY_MAX = 4; // tyle razy dziennie jedna osoba może napisać do botów
+const saidToday = (s, id) => s.chat.filter((c) => c.by === id && c.round === s.round).length;
+export const sayLeft = (s, id) => (s.phase === 'day' && find(s, id) ? Math.max(0, SAY_MAX - saidToday(s, id)) : 0);
+/** Ktoś pisze do bota. Widzą to wszyscy, także osoby z dzwonnicy mogą pisać. `n` to numer nadany przez telefon: powtórzona wiadomość liczy się raz. */
+export function say(s, id, to, text, n) {
+  const q = String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 140);
+  if (!q || typeof n !== 'string' || n.length > 24 || s.pausedLeft != null || find(s, id)?.bot || !find(s, to)?.bot || !sayLeft(s, id)) return null;
+  if (s.chat.some((c) => c.n === n)) return null;
+  const entry = { n, round: s.round, by: id, to, q, a: null };
+  s.chat.push(entry);
+  return entry;
+}
+
 const rusty = (s, ids) => (ids.length > 1 ? `${ids.map((x) => nameOf(s, x)).join(', ')}: jedne z tych drzwi zamknęły się na noc.` : `${nameOf(s, ids[0])}: te drzwi zamknęły się na noc.`);
 const shownTo = (x) => `${x.name}: ta osoba widzi dziś twoją kartę.`;
 const names = (list) => list.map((g) => g.name).join(', ');
@@ -718,6 +744,7 @@ export function publicView(s, now) {
     players: s.players.map((p) => ({ id: p.id, name: p.name, alive: p.alive, bot: !!p.bot, spent: !!p.spent, ...(end ? { role: p.role, first: p.first, mask: p.mask, end: p.end } : {}) })),
     progress: progress(s),
     said: s.phase === 'day' ? s.said.map(({ id, text }) => ({ id, text })) : [],
+    chat: s.phase === 'day' ? s.chat.filter((c) => c.round === s.round).slice(-12).map(({ n, by, to, q, a }) => ({ n, by, to, q, a })) : [],
     slips: s.phase === 'day' ? s.slips : {},
     slipsNeeded: s.phase === 'day' ? marksNeeded(s) : 0,
     calls: s.phase === 'day' ? s.calls.filter((x) => x.round === s.round).map(({ by, list }) => ({ by, list })) : [],
@@ -747,6 +774,6 @@ export function privateView(s, id) {
     ask: s.phase === 'night' && p.alive ? ((p.role === 'czort' && czortRests(s)) || blabs(s, p) ? r.askFirst : p.shown ? null : r.ask) || PLOTKA : null, canWait: canWait(s, p), size: pickSize(s, p),
     targets: targets(s, p), pick: s.phase === 'night' ? s.picks[id] || null : null,
     vote: s.phase === 'vote' ? s.votes[id] || null : null,
-    canPardon: canPardon(s, p), canFish: canFish(s, p), canShoot: s.phase === 'shot' && s.hired === id, slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, canClock: canClock(s, p), clocked: !!p.clocked,
+    canPardon: canPardon(s, p), canFish: canFish(s, p), canShoot: s.phase === 'shot' && s.hired === id, slip: s.phase === 'day' ? s.slips[id] || null : null, canCall: canCall(s, p), called: !!p.called, sayLeft: sayLeft(s, id), canClock: canClock(s, p), clocked: !!p.clocked,
   };
 }

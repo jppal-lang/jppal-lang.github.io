@@ -66,13 +66,13 @@ export const FAQ = [
   { q: 'Co mówi Wędrowny jasnowidz?', a: 'To gość, którego Guślarz może przyprowadzić raz w grze, od drugiego dnia. Bez imion mówi, które dwie lub trzy dobre karty wciąż są w grze, albo jaką kartę zatruto tej nocy, albo że jest wśród was Wioskowy głupek. Zawsze mówi prawdę.', k: ['wedrown', 'jasnowidz w dzien', 'zatrut', 'zatrul'] },
   { q: 'Dlaczego nie policzono mojego głosu?', a: 'Albo Wiedźma rzuciła na ciebie urok i masz o tym wiadomość na karcie, albo jesteś Śpiochem i jest dzień parzysty.', k: ['policz', 'urok', 'spioch', 'nie liczy'] },
   { q: 'Kiedy kończy się gra?', a: 'Wioska wygrywa, gdy nie ma już Czorta. Banda wygrywa, gdy zrówna się liczbą z resztą. Od 7 osób musi mieć przewagę, więc przy równych siłach jest jeszcze jedno głosowanie.', k: ['konczy', 'wygryw', 'koniec gry'] },
-  { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy.', k: ['bot', 'wirtualn', 'komputer'] },
+  { q: 'Kim są sąsiedzi z „Bot” w imieniu?', a: 'To gracze sterowani przez grę. Też mają tajne karty, mogą być Czortem i głosują. Nie słyszą waszych rozmów, ale zerkają na wasze głosy. Na naradzie możesz do nich napisać („Napisz do bota”), najwyżej cztery razy dziennie. Rozmowę widzą wszyscy, a boty z bandy kłamią.', k: ['bot', 'wirtualn', 'komputer'] },
   { q: 'Dlaczego nie mogę otworzyć karty?', a: 'W dzień i podczas głosowania karty są zamknięte, żeby nikt ich nie pokazywał. Otworzysz ją w nocy i o świcie, więc zapamiętaj, co przeczytasz.', k: ['otworz', 'zamknie', 'nie widze kart', 'zajrzec'] },
   { q: 'Telefon mi zgasł. Co teraz?', a: 'Odblokuj go albo otwórz ten sam link jeszcze raz na tym samym telefonie. Karta i wybory wrócą.', k: ['telefon', 'zgas', 'odswiez', 'rozladow', 'link'] },
   { q: 'Głupio mi kłamać rodzinie.', a: 'To tylko zabawa i wszyscy się na nią umówili. Jeśli wolisz, nie kłam, tylko odpowiadaj wymijająco albo pytaj innych.', k: ['glupio', 'wstyd', 'nie lubie klam'] },
 ];
 
-const plain = (t) => String(t || '').toLocaleLowerCase('pl').replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+export const plain = (t) => String(t || '').toLocaleLowerCase('pl').replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Pytania pasujące do tekstu, najlepsze najpierw. */
 export function match(text) {

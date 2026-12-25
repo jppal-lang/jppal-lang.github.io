@@ -59,7 +59,7 @@ try {
   await tv.waitForTimeout(1200); await tv.getByText('Głosy: 0 z 9').waitFor();
   for (const n of NAMES) await phones[n].locator('.picks .btn').first().click();
   await phase('sentence');
-  assert.equal(aiCalls.filter((x) => x.data?.situation?.startsWith('Narada')).length, 1);
+  assert.equal(aiCalls.filter((x) => x.data?.situation?.includes('kolejno: ')).length, 1);
   step('4 graczy i 5 wirtualnych sąsiadów: noc, narada, głosowanie');
   assert.deepEqual(errors, []);
   await finish();

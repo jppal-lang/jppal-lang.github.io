@@ -26,6 +26,8 @@ let accused = [];
 let doors = null; // osoby zaznaczane przez Klucznika nocą albo Rybaka o świcie, zanim wybór poleci na telewizor
 let pending = null; // ostatni wybór, dopóki TV go nie potwierdzi
 let seenInfo = 0;
+let botTo = ''; // do którego bota piszę
+let letters = []; // moje wiadomości do botów, których telewizor jeszcze nie pokazał: { a, n, to, text, round, phase }
 
 const mine = () => pub?.players.find((p) => p.id === id);
 const nameOf = (x) => esc(pub.players.find((p) => p.id === x)?.name);
@@ -68,6 +70,7 @@ async function onMessage(m) {
   } else if (m.t === 'priv' && m.to === id && shared) {
     try { priv = await unseal(shared, unb64u(m.c)); } catch { return; }
   } else return;
+  letters = letters.filter((l) => l.round === pub.round && l.phase === pub.phase && !pub.chat?.some((c) => c.n === l.n));
   if (pending && confirmed(pending)) pending = null;
   render();
 }
@@ -137,6 +140,8 @@ function render() {
   if ($('plot-open').hidden) $('plot').hidden = true;
   $('powers-open').hidden = !p?.alive || !priv || pub.phase !== 'day';
   if ($('powers-open').hidden) $('powers').hidden = true;
+  $('bots-open').hidden = !p || !priv || pub.phase !== 'day' || !pub.players.some((x) => x.bot);
+  if ($('bots-open').hidden) $('bots').hidden = true;
   if (!p) {
     html($('actions'), '');
     $('tale').hidden = true;
@@ -162,7 +167,7 @@ function render() {
       <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>${i.day ? 'Dzień' : 'Noc'} ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}</span>`);
     if (plotting()) renderPlot();
-    if (pub.phase === 'day') renderPowers();
+    if (pub.phase === 'day') { renderPowers(); renderBots(); }
   }
 }
 
@@ -171,8 +176,9 @@ const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowied
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
 function sheet(name) {
-  for (const s of ['guide', 'chat', 'plot', 'powers']) $(s).hidden = s !== name;
+  for (const s of ['guide', 'chat', 'plot', 'powers', 'bots']) $(s).hidden = s !== name;
   if (name === 'chat') renderTalk();
+  if (name === 'bots') $('bots-log').scrollTop = $('bots-log').scrollHeight;
 }
 function renderGuide() {
   const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
@@ -219,6 +225,30 @@ function renderPowers() {
       <div class="picks">${pick('data-aim', people, (x) => x === aim)}${aim ? `<button class="btn main wide" data-slip>Potwierdzam, „jestem Wiedźmakiem” mówi ${nameOf(aim)}</button>` : ''}</div>`);
   html($('powers-body'), parts.join(''));
 }
+/** Rozmowa z botami jest jawna: te same słowa widać na telewizorze i na każdym telefonie. */
+function renderBots() {
+  const bots = pub.players.filter((x) => x.bot);
+  if (!bots.some((x) => x.id === botTo)) botTo = (bots.find((x) => x.alive) || bots[0])?.id || '';
+  const rows = [...(pub.chat || []), ...letters.map((l) => ({ by: id, to: l.to, q: l.text, a: null }))];
+  const log = $('bots-log');
+  const before = log._html;
+  html(log, '<p class="hint">Pytania i odpowiedzi widzą wszyscy. Boty z bandy kłamią, a reszta czasem coś przemilczy.</p>' + rows.map((c) => `<p class="${c.by === id ? 'mine' : 'them'}"><b>${nameOf(c.by)} ▸ ${nameOf(c.to)}</b>${esc(c.q)}</p><p class="them"><b>${nameOf(c.to)}</b>${c.a ? esc(c.a) : 'Zastanawia się…'}</p>`).join(''));
+  if (log._html !== before) log.scrollTop = log.scrollHeight;
+  html($('bots-pick'), bots.map((x) => `<button class="btn" type="button" data-bot="${x.id}" aria-pressed="${x.id === botTo}">${esc(x.name.replace(/^Bot /, ''))}${x.alive ? '' : ' (dzwonnica)'}</button>`).join(''));
+  const left = Math.max(0, priv.sayLeft - letters.length);
+  $('bots-left').textContent = pub.paused ? 'Gra stoi, więc boty milczą.' : left ? `Możesz dziś napisać jeszcze: ${left}` : 'Na dziś koniec pytań. Jutro znowu możesz pisać.';
+  $('say').querySelector('.main').disabled = !left || pub.paused;
+}
+$('say').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('saying').value.trim();
+  if (!text || !botTo || $('say').querySelector('.main').disabled) return;
+  $('saying').value = '';
+  const letter = { a: 'say', n: Math.random().toString(36).slice(2, 12), to: botTo, text, round: pub.round, phase: pub.phase };
+  letters.push(letter);
+  act(letter);
+  render();
+});
 function renderTalk() {
   const fresh = FAQ.filter((f) => !talk.some((x) => x.text === f.q)).slice(0, 3);
   html($('log'), talk.map((x) => `<p class="${x.who === 'b' ? 'them' : 'mine'}">${esc(x.text)}</p>`).join('')
@@ -247,6 +277,7 @@ document.body.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.open) sheet(b.dataset.open);
+  else if (b.dataset.bot) { botTo = b.dataset.bot; renderBots(); }
   else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
   else if (b.dataset.aim) { aim = b.dataset.aim; render(); }
   else if ('slip' in b.dataset) { choose('slip', aim); aim = ''; sheet(null); }
@@ -331,7 +362,7 @@ async function start() {
   room = new Room('phone', code.code, { onMessage, onStatus: (up) => { $('offline').hidden = up; if (up) hello(); } });
   render();
   room.start();
-  setInterval(() => { if (pending) act(pending); else hello(); }, 3000);
+  setInterval(() => { letters.forEach(act); if (pending) act(pending); else hello(); }, 3000);
   onReturn((ms) => { if (ms > 5000) room.reconnect(); else hello(); });
 }
 start();

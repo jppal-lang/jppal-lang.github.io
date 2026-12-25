@@ -34,8 +34,8 @@ const ai = http.createServer((q, r) => {
     if (q.method === 'OPTIONS') { r.writeHead(200, cors); r.end(); return; }
     const d = JSON.parse(body);
     aiCalls.push({ path: q.url, ...d });
-    if (q.url === '/ai') { r.writeHead(200, { ...cors, 'content-type': 'application/json' }); const rows = d.data.situation.startsWith('Narada') ? d.data.situation.split('kolejno: ')[1].split('; ').map((x) => 'Atrapa kwestii: ' + x.replace(/^.*?(podejrzewa|trzyma|osoba to|wskazuje) ?/, '').replace(/\.$/, '') + '!') : null;
-      r.end(JSON.stringify({ text: rows ? rows.join(' | ') : '[whispers] Atrapa opowieści. ' + d.data.situation.slice(0, 120) })); return; }
+    if (q.url === '/ai') { r.writeHead(200, { ...cors, 'content-type': 'application/json' }); const rows = d.data.situation.includes('kolejno: ') ? d.data.situation.split('kolejno: ')[1].split('; ').map((x) => 'Atrapa kwestii: ' + x.replace(/^.*?(podejrzewa|trzyma|osoba to|wskazuje) ?/, '').replace(/\.$/, '') + '!') : null;
+      r.end(JSON.stringify({ text: rows ? rows.join(' | ') : '[whispers] Atrapa opowieści. ' + (/Treść do przekazania: (.{0,120})/.exec(d.data.situation)?.[1] || d.data.situation.slice(0, 120)) })); return; }
     const wav = Buffer.alloc(44 + 8000); // sekunda ciszy
     wav.write('RIFF', 0); wav.writeUInt32LE(8036, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
     wav.writeUInt32LE(4000, 24); wav.writeUInt32LE(8000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(8000, 40);
