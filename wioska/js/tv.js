@@ -767,4 +767,4 @@ document.querySelector('.films').addEventListener('click', (e) => {
 $('demo').addEventListener('click', () => openDemo(startDemo));
 document.addEventListener('click', (e) => { if (e.target.closest('[data-cards]')) openCards(); });
 $('resume').addEventListener('click', () => open(saved));
-requirePin();
+requirePin().then(() => { if (location.hash === '#postacie') openCards(); }); // prosty link do galerii: /wioska/#postacie
