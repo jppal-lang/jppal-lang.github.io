@@ -79,6 +79,13 @@ export class Narrator {
     return readVoices(text, plan, players);
   }
 
+  /** Odpowiedź sąsiada na to, co ktoś do niego napisał. Sam tekst, bez lektora. */
+  async reply(prompt) {
+    if (this.mode !== 'ai') return '';
+    const res = await this._post('/ai', { task: 'line', data: prompt }, 16000);
+    return String((await res.json()).text || '');
+  }
+
   async _write(situation) {
     const text = await this._ask(situation, STYLE, this.recent.slice(-5));
     this.recent.push(stripTags(text));

@@ -5,6 +5,7 @@ Gra towarzyska z ukrytymi rolami dla 3–15 osób: https://prografit.pl/wioska/.
 - **TV** (`wioska/index.html`) trzyma cały stan gry, prowadzi fazy i opowiada jako Guślarz.
 - **Bez TV:** ta sama strona na telefonie włącza układ mobilny. Ten telefon jest Guślarzem, a jego właściciel gra w osobnej ramce („Gram też na tym telefonie”).
 - **Wirtualni sąsiedzi** (`js/bots.js`) zajmują wolne domy do wybranej wielkości wioski. Wybory podejmuje kod na podstawie jawnych faktów i własnej karty, AI układa tylko ich kwestie (jedno zapytanie na dzień).
+- **Pisanie z botami** (`js/chat.js`): na naradzie każdy może napisać do bota, najwyżej `SAY_MAX` razy dziennie; pytanie i odpowiedź widzą wszyscy. Treść odpowiedzi ustala kod (`version`, `plainReply`), AI tylko mówi ją w stylu bota (`AI_MAX` zapytań na grę, bez lektora), a `readReply` odrzuca zmyślenia. Bot z bandy ma zmyśloną kartę i wiadomości (`state.lies`, `pretend`), do AI prawda nie trafia. Test: `node pisanie.mjs`.
 - **Telefon** (`wioska/gracz/`) dołącza kodem QR, pokazuje tajną kartę i wysyła wybory.
 - **Łączność:** publiczny broker MQTT. Wiadomości szyfruje klucz pokoju z kodu QR, a role dodatkowo osobny klucz każdego telefonu (ECDH).
 - **Guślarz:** teksty i głos z pośrednika `familiada-ai` (wspólne limity z Familiadą). Bez niego działają gotowe teksty i głos urządzenia. AI dostaje tylko jawne fakty.
