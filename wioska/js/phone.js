@@ -23,6 +23,7 @@ let priv = null;
 let wanted = false; // chcę być w grze: ponawiaj prośbę, aż TV potwierdzi
 let aim = ''; // wskazana osoba, jeszcze przed potwierdzeniem
 let accused = [];
+let heard = false; // ktoś powiedział na głos „jestem Wiedźmakiem”: dopiero wtedy w Mocach dnia widać imiona
 let doors = null; // osoby zaznaczane przez Klucznika nocą albo Rybaka o świcie, zanim wybór poleci na telewizor
 let pending = null; // ostatni wybór, dopóki TV go nie potwierdzi
 let seenInfo = 0;
@@ -60,6 +61,7 @@ async function onMessage(m) {
     if (turned) {
       pending = null;
       aim = '';
+      heard = false;
       accused = [];
       doors = null;
       if (['night', 'vote'].includes(m.s.phase)) sheet(null); // pora wybierać, nie czytać
@@ -176,6 +178,7 @@ const AI_LIMIT = 12; // pytań do AI z jednego telefonu na grę; gotowe odpowied
 const talk = [{ who: 'b', text: 'Pytaj śmiało o zasady albo o swoją kartę. Nikt inny tego nie widzi. Cudzych kart nie zdradzam.' }];
 
 function sheet(name) {
+  if (name !== 'powers') { heard = false; aim = ''; }
   for (const s of ['guide', 'chat', 'plot', 'powers', 'bots']) $(s).hidden = s !== name;
   if (name === 'chat') renderTalk();
   if (name === 'bots') $('bots-log').scrollTop = $('bots-log').scrollHeight;
@@ -220,9 +223,10 @@ function renderPowers() {
   if (!parts.length) parts.push(`<h3>Teraz nie masz tu mocy</h3><p>Raz w grze Zegarmistrz może tu zabrać noc${pub.players.length >= CHILD_FROM ? ', a Dziecko niespodzianka wskazać całą bandę' : ''}. Ktoś może to też robić na niby.</p>`);
   const people = pub.players.filter((x) => x.alive && !x.bot && x.id !== id);
   const marked = pending?.a === 'slip' ? pending.target : priv.slip;
-  if (marked) parts.push(`<h3>Ktoś się zdradził?</h3><p>Zaznaczasz: ${nameOf(marked)}. Potrzeba osób: ${pub.slipsNeeded}. Wszyscy widzą, kto zaznaczył.</p><button class="btn" data-unslip>Cofam</button>`);
-  else if (people.length) parts.push(`<h3>Ktoś się zdradził?</h3><p>Jeśli ktoś powiedział na głos, że jest Wiedźmakiem, wskaż tę osobę. Gdy zrobi to połowa graczy (dziś: ${pub.slipsNeeded}), wieś ją wynajmuje: narada się kończy, osoba ma jeden strzał, a potem idzie na dzwonnicę. Wszyscy widzą, kto zaznaczył.</p>
-      <div class="picks">${pick('data-aim', people, (x) => x === aim)}${aim ? `<button class="btn main wide" data-slip>Potwierdzam, „jestem Wiedźmakiem” mówi ${nameOf(aim)}</button>` : ''}</div>`);
+  if (marked) parts.push(`<h3>Wynajęcie Wiedźmaka</h3><p>Wskazujesz: ${nameOf(marked)}. Potrzeba osób: ${pub.slipsNeeded}. Wszyscy widzą, kto zaznaczył.</p><button class="btn" data-unslip>Cofam</button>`);
+  else if (people.length && !heard) parts.push('<h3>Wynajęcie Wiedźmaka</h3><p>To dla sytuacji, gdy ktoś przy stole sam powie na głos: „jestem Wiedźmakiem”. Jeśli nikt tak nie powiedział, nic tu nie rób.</p><button class="btn" data-heard>Ktoś tak powiedział</button>');
+  else if (people.length) parts.push(`<h3>Kto powiedział „jestem Wiedźmakiem”?</h3><p>To zwykła lista graczy, a nie podpowiedź. Gra nie wie, kto co powiedział. Gdy tę samą osobę wskaże ${pub.slipsNeeded} graczy, wieś ją wynajmuje: narada się kończy, osoba ma jeden strzał, a potem idzie na dzwonnicę. Wszyscy widzą, kto wskazał.</p>
+      <div class="picks">${pick('data-aim', people, (x) => x === aim)}${aim ? `<button class="btn main wide" data-slip>Potwierdzam: ${nameOf(aim)}</button>` : ''}<button class="btn wide" data-unheard>Jednak nikt</button></div>`);
   html($('powers-body'), parts.join(''));
 }
 /** Rozmowa z botami jest jawna: te same słowa widać na telewizorze i na każdym telefonie. */
@@ -278,6 +282,7 @@ document.body.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.open) sheet(b.dataset.open);
   else if (b.dataset.bot) { botTo = b.dataset.bot; renderBots(); }
+  else if ('heard' in b.dataset || 'unheard' in b.dataset) { heard = 'heard' in b.dataset; aim = ''; renderPowers(); }
   else if (b.dataset.mask) act({ a: 'mask', i: Number(b.dataset.mask), to: b.dataset.to, round: pub.round, phase: pub.phase });
   else if (b.dataset.aim) { aim = b.dataset.aim; render(); }
   else if ('slip' in b.dataset) { choose('slip', aim); aim = ''; sheet(null); }
