@@ -197,6 +197,7 @@ try {
 
   await next(); await phase('lobby'); await tv.getByText('Graczy: 8, wirtualnych: 0').waitFor();
   assert.ok(aiCalls.some((x) => x.path === '/ai') && aiCalls.some((x) => x.path === '/tts'));
+  assert.ok(aiCalls.filter((x) => x.path === '/tts').every((x) => x.voice === 'guslarz'), 'Guślarz ma własny głos, nie Karola');
   const chars = aiCalls.filter((x) => x.path === '/tts').reduce((n, x) => n + x.text.length, 0);
   console.log(`atrapa AI: ${aiCalls.filter((x) => x.path === '/ai').length} tekstów, ${aiCalls.length - aiCalls.filter((x) => x.path === '/ai').length} nagrań, ${chars} znaków`);
   await phones[seer].getByText('Mieszkasz w wiosce').waitFor();
