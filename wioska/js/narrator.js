@@ -93,7 +93,7 @@ export class Narrator {
   }
 
   async _record(text) {
-    const res = await this._post('/tts', { text, quality: 'flash' }, 9000);
+    const res = await this._post('/tts', { text, quality: 'flash', voice: 'guslarz' }, 9000);
     return URL.createObjectURL(await res.blob());
   }
 
