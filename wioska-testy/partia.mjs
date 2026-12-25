@@ -127,7 +127,7 @@ try {
   step('świt i wiadomość tylko dla Jasnowidzki');
 
   // „jestem Wiedźmakiem”: zaznaczenie widzą wszyscy, da się je cofnąć, a mniejszość nic nie zmienia
-  const slip = async (n, target) => { await phones[n].click('#powers-open'); await phones[n].locator('[data-aim]', { hasText: target }).click(); if (n === lover) await shot('08-telefon-zdradzil', phones[n]); await phones[n].locator('[data-slip]').click(); };
+  const slip = async (n, target) => { await phones[n].click('#powers-open'); assert.equal(await phones[n].locator('#powers [data-aim]').count(), 0, 'bez imion, dopóki nikt nic nie powiedział'); await phones[n].click('[data-heard]'); await phones[n].locator('[data-aim]', { hasText: target }).click(); if (n === lover) await shot('08-telefon-zdradzil', phones[n]); await phones[n].locator('[data-slip]').click(); };
   await phones[farmer].click('#powers-open'); await phones[farmer].getByText('Teraz nie masz tu mocy').waitFor(); await phones[farmer].locator('#powers [data-close]').click();
   await slip(lover, seer); await slip(farmer, seer);
   await tv.getByText(`${seer}: 2 z 4`).waitFor(); await shot('08-zdradzil');

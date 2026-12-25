@@ -37,7 +37,7 @@ try {
   await hunter.mouse.up();
   step('talizman Wiedźmaka drży tylko na jego karcie');
   await next(); await phase('day');
-  for (const p of [czort, seer]) { await p.click('#powers-open'); await p.locator('[data-aim]', { hasText: 'Kuba' }).click(); await p.locator('[data-slip]').click(); }
+  for (const p of [czort, seer]) { await p.click('#powers-open'); await p.click('[data-heard]'); await p.locator('[data-aim]', { hasText: 'Kuba' }).click(); await p.locator('[data-slip]').click(); }
   await phase('shot'); await tv.getByText('Srebrny bełt: Kuba').waitFor();
   await seer.getByText('Strzela Kuba').waitFor();
   await tv.waitForTimeout(500); await tv.screenshot({ path: path.join(OUT, '46-wynajecie.png') });
