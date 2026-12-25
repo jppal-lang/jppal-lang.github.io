@@ -22,7 +22,7 @@ function house(p, { x, y, k }, i, badge, marked) {
     <ellipse class="ground" cy="0" rx="98" ry="15"/><ellipse class="ground-glow" cy="4" rx="104" ry="20"/>
     <image class="dark" href="${art('chata-ciemna')}" x="-95" y="-178" width="190" height="190"/>
     <image class="lit" href="${art('chata-swiatlo')}" x="-95" y="-178" width="190" height="190"/>
-    <g class="panes"><circle cx="-47" cy="-56" r="26"/><circle cx="47" cy="-56" r="26"/></g>
+    <g class="panes"><circle cx="-51" cy="-44" r="26"/><circle cx="51" cy="-44" r="26"/></g>
     ${p.name ? `<g class="sign"><path d="M-82,4l6,-3h152l6,3l-2,15l3,16l-7,3h-150l-8,-3l3,-16z"/><text y="29"${long}>${esc(p.name)}</text></g>` : ''}
     ${p.label ? `<text class="secret ${p.evil ? 'evil' : ''}" y="-150">${p.label}</text>` : ''}<g class="badge">${tally(badge)}</g>
   </g></g>`;

@@ -717,7 +717,7 @@ addEventListener('resize', fit);
 const effects = load('wioska.efekty.v1');
 document.body.classList.toggle('lite', effects ? effects === 'mniej' : /Tizen|Web0S|SMART-TV|SmartTV|BRAVIA/i.test(navigator.userAgent));
 fit();
-if (!compact) film.play(['okna']);
+if (!compact) film.picture(scenery('menu'));
 liveAir();
 drawBackdrop($('scene'));
 drawVillage($('scene'), ['', '', '', '', ''].map((name, i) => ({ id: 'd' + i, name, alive: true })));

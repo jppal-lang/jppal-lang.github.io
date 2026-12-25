@@ -1,5 +1,5 @@
 // Sceny filmowe na ekranie TV. Pliki robi wioska-testy/filmy.py. Zanim film się wczyta (albo na słabym ekranie) widać jego kadr.
-const LOOPS = new Set(['okna', 'ognisko', 'taniec']);
+const LOOPS = new Set(['ognisko', 'taniec']);
 const FADE = 700;
 const STILL_MS = 5000; // tyle trwa sam kadr w ciągu kilku scen
 const file = (name, type) => new URL(`../filmy/${name}.${type}`, import.meta.url).href;
@@ -45,6 +45,17 @@ export class Film {
     this.box.hidden = false;
     this.box.classList.remove('gone');
     this._shot(names, 0, again, this.turn);
+  }
+
+  /** Jeden obraz z powolnym najazdem w tę i z powrotem: tło ekranu startowego. */
+  picture(url) {
+    this.turn++;
+    this.box.hidden = false;
+    this.box.classList.remove('gone');
+    const shot = document.createElement('div');
+    shot.className = 'shot drift';
+    shot.style.backgroundImage = `url('${url}')`;
+    this.box.replaceChildren(shot);
   }
 
   stop() {

@@ -91,7 +91,7 @@ export class Fx {
       if (!h.on) return;
       const r = 46 * h.k;
       g.globalAlpha = m.glow * (0.2 + 0.07 * Math.sin(t * 7 + i * 2) + 0.05 * Math.sin(t * 17 + i * 5));
-      for (const s of [-23.5, 23.5]) g.drawImage(art.glow, h.x / 2 + s * h.k - r, h.y / 2 - 28 * h.k - r, r * 2, r * 2);
+      for (const s of [-25.5, 25.5]) g.drawImage(art.glow, h.x / 2 + s * h.k - r, h.y / 2 - 22 * h.k - r, r * 2, r * 2);
     });
     while (this.sparks.length < m.sparks) this.sparks.push({ x: rnd(0, W), y: H + rnd(0, 200), v: rnd(10, 34), s: rnd(1, 3), p: rnd(0, 6) });
     if (this.sparks.length > m.sparks) this.sparks.length = m.sparks;
