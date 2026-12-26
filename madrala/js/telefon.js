@@ -79,7 +79,7 @@ function screen(p) {
     case 'trap': {
       const my = pub.set.find((t) => t.from === id) || (pending?.a === 'trap' ? pending : null);
       if (my) return say('Pułapka zastawiona', `${TRAPS[my.kind].name} czeka na: ${esc(pub.players.find((x) => x.id === my.to)?.name)}. Ani mru-mru.`, TRAP_ART[my.kind]);
-      if (locked(pub.passed) || pending?.a === 'pass') return say('Dziś bez pułapki', 'Ciotka patrzy z uznaniem.');
+      if (locked(pub.passed) || pending?.a === 'pass') return say('Dziś bez pułapki', 'Albert notuje to z uznaniem.');
       const free = pub.free[id];
       if (!free.length) return say('Zabrakło ofiar', 'Inni byli szybsi. Skup się na pytaniu.');
       const cards = pub.offers[id].map((k) => `<button class="karta" data-kind="${k}" aria-pressed="${k === kind}">${TRAP_ART[k]}<span><b>${TRAPS[k].name}</b>${TRAPS[k].desc}</span></button>`).join('');
@@ -100,7 +100,7 @@ function screen(p) {
     case 'sweep': return sweep();
     case 'sweepEnd': return say(`+${pub.gain[id]}`, pub.finish.includes(id) ? 'Wszystko na swoim miejscu.' : `Udało się: ${pub.done[id].length} z 5.`);
     case 'end': { const n = pub.ranking.indexOf(id) + 1; return (n === 1 ? say('Sernik jest twój!', 'Najmądrzejsza głowa przy stole.', CHEESECAKE) : say(`Miejsce ${n}`, `Sernik zjada ${esc(pub.players.find((x) => x.id === pub.ranking[0])?.name)}. Dla ciebie okruszki.`, guest(p.av))) + '<div class="akcje"><button class="btn glowny" data-a="again">Jeszcze raz</button></div>'; }
-    default: return say('Patrz na telewizor', 'Ciotka Pelagia ma coś do powiedzenia.', guest(p.av));
+    default: return say('Patrz na telewizor', 'Albert ma coś do powiedzenia.', guest(p.av));
   }
 }
 function sweep() {

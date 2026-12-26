@@ -145,7 +145,7 @@ function countVotes(s, rng) {
   return shuffle(s.menu.filter((c) => n[c] === top), rng)[0];
 }
 
-/** Przejście do następnej chwili gry. Woła je telewizor: po kwestii ciotki albo gdy `due` mówi, że czas minął. */
+/** Przejście do następnej chwili gry. Woła je telewizor: po kwestii Alberta albo gdy `due` mówi, że czas minął. */
 export function advance(s, now, rng = Math.random) {
   switch (s.phase) {
     case 'intro': s.round = 0; s.step = -1; enter(s, 'round'); break;

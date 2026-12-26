@@ -1,35 +1,35 @@
-// Kwestie ciotki Pelagii. Wszystkie są stałe i bez imion, żeby dało się je kiedyś raz nagrać.
-// Bez form męskich i żeńskich wobec gracza, bo ciotka nie zgaduje, do kogo mówi.
+// Kwestie Alberta, tytułowego Mądrali. Wszystkie są stałe i bez imion, żeby dało się je kiedyś raz nagrać.
+// Bez form męskich i żeńskich wobec gracza, bo Albert nie zgaduje, do kogo mówi.
 export const LINES = {
   lobby: [
-    'Wchodźcie, wchodźcie, tylko buty zdejmujcie. Kod jest na ekranie, telefon chyba każdy umie obsłużyć?',
-    'Siadajcie, kochani. Krzesła są policzone, sernik też.',
+    'Dzień dobry, jestem Albert. Usiądźcie, zaraz znajdę okulary. A, mam je na nosie. Zeskanujcie kod z ekranu.',
+    'Siadajcie, siadajcie. Policzyłem krzesła. Dwa razy wyszło co innego, ale jakoś się pomieścimy.',
   ],
-  joined: ['O, jest i następna gęba do wykarmienia.', 'Witam, witam. A prezent gdzie?', 'Siadaj, siadaj, bo barszcz stygnie.', 'No proszę, kto się odważył przyjść.', 'Dostaw sobie krzesło, kochanie.'],
-  intro: ['Witam na moich imieninach, kochani! Wszystko zjedzone, został jeden kawałek sernika. I nie, nie podzielę go.',
-    'Dostanie go ten, kto najwięcej wie i najsprytniej przeszkadza innym. Czyli jak co roku.'],
-  przystawki: ['Na początek przystawki. Cztery łatwe pytania, żeby nikt się nie rozpłakał przed zupą.', 'Zaczynamy od przystawek. Odpowiadajcie szybko, bo szybkim nakładam więcej.'],
-  danie: ['Danie główne! Od teraz wolno sobie przeszkadzać. Podrzućcie komuś pułapkę, tylko z uśmiechem.', 'Wjeżdża danie główne. Przed każdym pytaniem wybierzcie pułapkę i ofiarę. Rodzina to rodzina, ale sernik jest jeden.'],
-  sprzatanie: ['A teraz sprzątanie ze stołu. Samo się nie zrobi. Raz, dwa, palce w ruch!', 'Przerwa na sprzątanie. Kto pierwszy poukłada, ten dostanie więcej punktów. Kto ostatni, ten zmywa.'],
-  dokladka: ['Dokładka! Nie ma, że ktoś jest najedzony. Pytania trudniejsze, a pułapki mogą spaść aż trzy naraz.', 'Nakładam dokładkę. Teraz już nie będzie miło, za to będzie na bogato.'],
-  wyscig: ['Został ostatni kawałek sernika. Kto pierwszy do niego dojdzie, ten go zje. Na miejsca!', 'Koniec grzeczności, wyścig po sernik! Dobra odpowiedź to krok do przodu, a najszybsza to krok jeszcze większy.'],
-  vote: ['Co podać?', 'Wybierajcie, byle szybko.', 'Na co macie apetyt?', 'Głosujcie. Ja i tak wiem, co wygra.', 'Karta dań na telefonach.', 'Tylko się nie pokłóćcie.', 'No, z czego jesteście mocni? Z czegokolwiek?'],
-  trap: ['Komu dzisiaj uprzykrzymy życie?', 'Pułapki na stół! I proszę się nie przyznawać.', 'Wybierzcie ofiarę. Z miłości, oczywiście.', 'Kto wam ostatnio podpadł?', 'Nie patrzcie na siebie, patrzcie w telefony.', 'Śmiało. W rodzinie wszystko się wybacza. Po latach.'],
-  calm: ['Nikt nikomu nic? Nudni jesteście, kochani.', 'Taka zgoda przy stole? Podejrzane.'],
-  all: ['Wszyscy dobrze! No proszę, czegoś was jednak nauczyłam.', 'Komplet! Aż mi okulary zaparowały ze wzruszenia.', 'Wszyscy wiedzieli. Czyli pytanie było za łatwe.'],
-  none: ['Nikt? Naprawdę nikt? Idę się położyć.', 'Cisza jak po pytaniu, kto pozmywa.', 'Ani jednej dobrej. A tyle się nakładło na te wasze szkoły.', 'Boże drogi, i to jest moja rodzina.', 'No pięknie. Sernik zjem sama.'],
-  one: ['Jedna mądra głowa przy całym stole. Dobre i to.', 'Tylko jedna osoba wiedziała. Reszta niech udaje, że sięgała po sól.', 'Brawo, jedyna dobra odpowiedź! Usiądź bliżej mnie.'],
-  some: ['Kto wiedział, ten wiedział. Reszta niech się poczęstuje sałatką.', 'Połowa stołu się uczyła, połowa jadła.', 'Dobrze, dobrze. Niektórym nawet bardzo.', 'A ci od złych odpowiedzi niech się nie tłumaczą.', 'Widzę uśmiechy i widzę spuszczone oczy.', 'Mogło być gorzej. Rok temu było.', 'Punkty rozdane, kawy dolać?', 'No, no. Nie wszyscy przyszli tu tylko jeść.'],
-  trapped: ['Pułapka zadziałała! Ach, te rodzinne więzi.', 'Ktoś tu wpadł. A ktoś inny się cieszy.', 'I po ptakach. Pułapka pierwsza klasa.', 'Widzicie? Nie wolno ufać nikomu przy tym stole.'],
-  escaped: ['Pułapka na nic, odpowiedź i tak dobra. Szacunek!', 'Nawet przeszkadzać trzeba umieć, kochani.'],
-  pairs: ['Każde do pary. Jak skarpetki.', 'Połączcie, co do siebie pasuje. W tej rodzinie to rzadkość.'],
-  order: ['Teraz po kolei. Porządek musi być.', 'Ustawcie to jak trzeba, od pierwszego do ostatniego. Jak w kolejce po szynkę.'],
-  swept: ['No, stół jak nowy. Prawie.', 'Posprzątane. Okruszki pod dywan i jedziemy dalej.', 'Kto nie zdążył, ten wieczorem zmywa.'],
-  race: ['Kto pierwszy, ten lepszy.', 'Pilnujcie łokci.', 'Czuję wanilię. Blisko już.', 'Nie pchać się!', 'Jeszcze kawałek.', 'Ostatniemu podsuwam krzesło, niech ma.'],
-  raceNone: ['Nikt ani kroku. Sernik czeka.', 'Wszyscy stoją. Stolik się przynajmniej nie buja.'],
-  close: ['Uwaga, ktoś już sięga po widelczyk!', 'Ojej, jeszcze jeden krok i po serniku!'],
-  end: ['Mamy zwycięzcę! Sernik zjedzony, reszta może wylizać talerzyk.', 'Koniec! Kawałek sernika trafia do najmądrzejszej głowy przy stole. Zaraz po mojej.', 'I po serniku! Dziękuję wszystkim, a teraz proszę o pomoc przy zmywaniu.'],
-  empty: ['A gdzie się wszyscy podziali? Poczekam.'],
+  joined: ['Dzień dobry! Czy my się znamy? Nieważne, siadaj.', 'O, nowy obiekt badań. Znakomicie.', 'Siadaj śmiało. Z mojego rachunku wynika, że sernika i tak nie starczy.', 'Witam przy stole. Mózg zabrany z domu?', 'Kolejna głowa. Zaraz sprawdzimy, co w niej jest.'],
+  intro: ['Witam na imieninach! Jestem Albert, mądrala z zawodu i z zamiłowania. Na stole został jeden kawałek sernika. Dzielenia przez osiem nie przewiduję.',
+    'Dostanie go ten, kto najwięcej wie i najsprytniej przeszkadza innym. Teoria jest prosta. Z praktyką w tej rodzinie bywa różnie.'],
+  przystawki: ['Zaczniemy od przystawek. Cztery łatwe pytania, żeby rozgrzać szare komórki. Podobno każdy jakieś ma.', 'Na początek przystawki. Szybkie odpowiedzi są warte więcej, bo czas, jak wiadomo, jest względny.'],
+  danie: ['Danie główne! Od teraz wolno sobie przeszkadzać. Każda akcja wywołuje reakcję, zwłaszcza przy stole.', 'Czas na danie główne. Przed każdym pytaniem wybierzcie pułapkę i ofiarę. To eksperyment, więc proszę się nie obrażać.'],
+  sprzatanie: ['Sprzątanie ze stołu. U mnie na biurku nikt nie sprzątał od lat, ale wy musicie. Palce w ruch!', 'Robimy porządek. Kto pierwszy poukłada, ten dostanie więcej punktów. Kto ostatni, ten zmywa. To też nauka.'],
+  dokladka: ['Dokładka! Pytania trudniejsze, a pułapki mogą spaść aż trzy naraz. Obliczyłem, że to się źle skończy.', 'Nakładamy dokładkę. Teraz sprawdzimy, kto tu naprawdę myśli, a kto tylko ładnie kiwa głową.'],
+  wyscig: ['Ostatni eksperyment: wyścig po sernik. Kto pierwszy do niego dotrze, ten go zje. Na miejsca!', 'Wyścig po sernik! Dobra odpowiedź to krok do przodu, a najszybsza to krok jeszcze większy. Czysta matematyka.'],
+  vote: ['Co badamy?', 'Wybierajcie. Ja się znam na wszystkim, więc mi wszystko jedno.', 'Jaka dziedzina?', 'Głosujcie. Nauka to nie demokracja, ale quiz owszem.', 'Karta dań na telefonach.', 'Zanotuję wynik. Gdzie moja kreda? A, w ręce.', 'Z czego jesteście mocni? Pytam z ciekawości naukowej.'],
+  trap: ['Komu dzisiaj utrudnimy myślenie?', 'Pułapki na stół! Dla dobra nauki, oczywiście.', 'Wybierzcie obiekt doświadczalny.', 'Kto wam ostatnio podpadł? Spokojnie, nie zapisuję.', 'Proszę nie patrzeć na siebie, tylko w telefony.', 'Śmiało. Ja w waszym wieku podmieniałem cukier na sól.'],
+  calm: ['Nikt nikomu nic? Fascynujące. Takiej rodziny nauka jeszcze nie opisała.', 'Pełna zgoda przy stole? Muszę sprawdzić przyrządy.'],
+  all: ['Wszyscy dobrze! Muszę to zapisać, bo nikt mi nie uwierzy.', 'Komplet! Aż mi się włosy zjeżyły. Bardziej.', 'Wszyscy wiedzieli. Czyli pytanie było za łatwe.'],
+  none: ['Nikt? Zero? Liczę jeszcze raz. Tak, zero.', 'Cisza jak w próżni.', 'Ani jednej dobrej odpowiedzi. To też jest wynik, tylko smutny.', 'Pusto. Zupełnie jak u mnie w lodówce.', 'No pięknie. Sernik zjem sam, w imię nauki.'],
+  one: ['Jedna mądra głowa przy całym stole. Zgadza się z moimi obliczeniami.', 'Tylko jedna osoba wiedziała. Reszta niech udaje, że sięgała po sól.', 'Brawo, jedyna dobra odpowiedź! Widzę tu przyszłość nauki.'],
+  some: ['Kto wiedział, ten wiedział. Reszta niech się poczęstuje sałatką.', 'Jedni myśleli, drudzy jedli.', 'Dobrze, dobrze. Niektórzy nawet bardzo.', 'Zła odpowiedź to też odpowiedź. Tylko zła.', 'Widzę uśmiechy i widzę spuszczone oczy. Notuję.', 'Mogło być gorzej. Znam się na prawdopodobieństwie.', 'Punkty policzone. Chyba dobrze, liczyłem na palcach.', 'No, no. Nie wszyscy przyszli tu tylko jeść.'],
+  trapped: ['Pułapka zadziałała! Doświadczenie udane.', 'Ktoś tu wpadł, a ktoś inny się cieszy. Prawo zachowania radości.', 'Teoria potwierdzona: pod presją mózg wychodzi po herbatę.', 'Widzicie? Nie wolno ufać nikomu przy tym stole.'],
+  escaped: ['Pułapka na nic, odpowiedź i tak dobra. Szacunek!', 'Eksperyment nieudany. Ofiara myśli szybciej, niż zakładałem.'],
+  pairs: ['Każde do pary. Jak skarpetki. Moje akurat są dwie różne.', 'Połączcie, co do siebie pasuje. Przyciąganie działa.'],
+  order: ['Teraz po kolei. Porządek musi być, przynajmniej u was.', 'Ustawcie to jak trzeba, od pierwszego do ostatniego. Jak w kolejce po szynkę.'],
+  swept: ['No, stół jak nowy. Prawie.', 'Posprzątane. Okruszki zostawiam do dalszych badań.', 'Kto nie zdążył, ten wieczorem zmywa.'],
+  race: ['Prędkość mniejsza od światła, ale niezła.', 'Pilnujcie łokci.', 'Czuję wanilię. Blisko już.', 'Nie pchać się! Dwa ciała nie zmieszczą się na jednym krześle.', 'Jeszcze kawałek.', 'Ostatniemu podsuwam krzesło, dla równowagi.'],
+  raceNone: ['Nikt ani kroku. Ciała w spoczynku pozostają w spoczynku.', 'Wszyscy stoją. Sernik też.'],
+  close: ['Uwaga, ktoś już sięga po widelczyk!', 'Jeszcze jeden krok i po serniku. Tak wynika z wykresu.'],
+  end: ['Mamy zwycięzcę! Sernik zjedzony, reszta może wylizać talerzyk.', 'Koniec doświadczenia! Kawałek sernika trafia do najmądrzejszej głowy przy stole. Zaraz po mojej.', 'I po serniku! Dziękuję wszystkim. A teraz, czy ktoś widział moje okulary?'],
+  empty: ['A gdzie się wszyscy podziali? Poczekam. Umiem czekać, mam wzór.'],
 };
 
 const bags = {};
@@ -39,7 +39,7 @@ export function pick(pool, rng = Math.random) {
   return LINES[pool][bags[pool].pop()];
 }
 
-/** Co ciotka mówi po pytaniu: nazwa puli i jej mina. */
+/** Co Albert mówi po pytaniu: nazwa puli i jego mina. */
 export function verdict(s, race, track) {
   const right = s.players.filter((p) => s.answers[p.id]?.i === s.q.good).length;
   if (race) {
