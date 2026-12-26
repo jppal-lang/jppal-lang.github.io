@@ -42,6 +42,7 @@
     #pyt:focus{outline:0}
     .brama button:focus-visible,.brama input:focus-visible{outline:4px solid #f6b04a;outline-offset:4px}
     .blad{min-height:1.4em;margin-top:.6em;color:#ffab98}
+    #cf{max-width:400px;margin:auto}
     .obrazki{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(10px,1.2vw,20px)}
     .brama:has(#czlowiek:not([hidden])){max-width:46em}
     @media (max-aspect-ratio:1/1){.obrazki{grid-template-columns:repeat(3,1fr)}}
@@ -61,6 +62,7 @@
     <div id="czlowiek" hidden>
       <h1>Jesteś człowiekiem?</h1>
       <p class="pyt" id="pyt" tabindex="-1"></p>
+      <div id="cf" hidden></div>
       <div class="obrazki" id="obrazki"></div>
     </div>
     <p class="blad" id="blad" role="alert"></p>

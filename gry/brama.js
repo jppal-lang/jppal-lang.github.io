@@ -9,6 +9,11 @@ const $ = (id) => document.getElementById(id);
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* tryb prywatny: tylko ta wizyta */ } };
 
+// Cloudflare Turnstile: publiczny Site key widżetu. Pusty = obrazki. Potwierdzenie sprawdza Worker familiada-ai (/human).
+const SITE_KEY = '0x4AAAAAAHCdiOQk4e-tK9yx';
+const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
+
+// Obrazki to zapas, gdy Cloudflare nie działa na danym urządzeniu.
 // [plik w gry/, nazwa, kogo lub co wskazać]
 const PICTURES = [
   ['kot', 'kot', 'kota'], ['pies', 'pies', 'psa'], ['czort', 'Czort', 'Czorta'], ['sowa', 'sowa', 'sowę'],
@@ -33,9 +38,51 @@ function enter(focus) {
   if (focus) document.querySelector('.gra').focus({ preventScroll: true });
 }
 
-function askHuman(error = '') {
+function loadTurnstile() {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.onload = () => (window.turnstile ? resolve(window.turnstile) : reject(new Error('turnstile')));
+    s.onerror = reject;
+    setTimeout(reject, 10000);
+    document.head.append(s);
+  });
+}
+
+async function askHuman() {
   $('kod').hidden = true;
   $('czlowiek').hidden = false;
+  $('blad').textContent = '';
+  if (!SITE_KEY) { askPictures(); return; }
+  $('pyt').textContent = 'Chwila, sprawdzamy';
+  $('pyt').focus();
+  let id;
+  let done = false;
+  let rejected = 0;
+  const fallback = () => { if (done) return; done = true; if (id) window.turnstile.remove(id); $('cf').hidden = true; askPictures(); };
+  try {
+    const ts = await loadTurnstile();
+    $('cf').hidden = false;
+    id = ts.render('#cf', {
+      sitekey: SITE_KEY, theme: 'dark', language: 'pl', size: 'flexible', action: 'wybor-gier',
+      'error-callback': () => { fallback(); return true; },
+      'unsupported-callback': fallback,
+      callback: async (token) => {
+        try {
+          const r = await fetch(`${WORKER}/human`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-familiada-code': PIN_HASH }, body: JSON.stringify({ token }), signal: AbortSignal.timeout(12000) });
+          if (!r.ok) throw new Error(r.status);
+          if (done) return;
+          if ((await r.json()).human) { done = true; save(HUMAN, true); enter(true); return; }
+          if (++rejected > 1) throw new Error('odrzucone'); // bez pętli: po drugiej odmowie obrazki
+          $('blad').textContent = 'Nie udało się potwierdzić. Spróbuj jeszcze raz.';
+          ts.reset(id);
+        } catch { fallback(); }
+      },
+    });
+  } catch { fallback(); }
+}
+
+function askPictures(error = '') {
   $('blad').textContent = error;
   const target = PICTURES[Math.floor(Math.random() * PICTURES.length)];
   $('pyt').textContent = `Wskaż ${target[2]}`;
@@ -48,7 +95,7 @@ function askHuman(error = '') {
     b.append(img);
     b.addEventListener('click', (e) => {
       if (!e.isTrusted) return; // kliknięcie ze skryptu, nie od człowieka
-      if (p !== target) { askHuman('To nie ten obrazek. Spróbuj jeszcze raz.'); return; }
+      if (p !== target) { askPictures('To nie ten obrazek. Spróbuj jeszcze raz.'); return; }
       save(HUMAN, true);
       enter(true);
     });
