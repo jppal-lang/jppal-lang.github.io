@@ -85,7 +85,10 @@ const news = () => priv.info.length + (!priv.boss && priv.masks.length ? 1 : 0);
 const maskList = () => priv.masks.map((m) => `<p>${m.to === id ? 'Udawaj' : nameOf(m.to)}: <b>${ROLES[m.role].name}</b></p>`).join('');
 const buttons = (a, ids, current, extra = '') => `<div class="picks huts">${ids.map((x) => `<button class="btn" data-a="${a}" data-t="${x}" aria-pressed="${x === current}">${nameOf(x)}</button>`).join('')}${extra}</div>`;
 
-const spare = (p) => (p.spent ? 'Twój głos z dzwonnicy już padł.' : 'Masz jeszcze jeden głos do końca gry.');
+/** Kto siedzi na dzwonnicy, ma do końca gry czerwony rewers ze strażnicą i stan swojego głosu. W dzień też go widać, ale karta się nie otwiera. */
+const inTower = () => !mine()?.alive && !['lobby', 'roles', 'end'].includes(pub.phase);
+const towerNote = (p) => (p.spent ? '<b>Nie możesz już głosować</b><small>Twój jedyny głos już padł. Możesz dalej rozmawiać.</small>'
+  : '<b>Uwaga! Masz tylko 1 głos do końca gry</b><small>Zachowaj go na ważne głosowanie.</small>');
 /** W dzień kart nie da się otworzyć. */
 const cardShut = () => !['roles', 'night', 'dawn', 'end'].includes(pub.phase);
 
@@ -98,16 +101,16 @@ function screen() {
     case 'lobby': return ['<h1>Mieszkasz w wiosce</h1><p>Twój dom już stoi na telewizorze. Czekamy na resztę sąsiadów.</p>', '<button class="btn" data-a="leave">Zmień imię albo wyjdź</button>'];
     case 'roles': return ['<h1>Oto twój los</h1><p>Osłoń telefon dłonią jak płomień świecy. Niech zobaczą go tylko twoje oczy.' + (plotting() ? ' Potem zajrzyj do Tajnej narady. Robi to każdy, żeby nikt się nie zdradził.' : '') + '</p>', ready ? '<p>Gotowe. Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Wiem, kim jestem</button>'];
     case 'night':
-      if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.' + ' ' + spare(p) + '</p>', ''];
+      if (away) return ['<h1>Noc na dzwonnicy</h1><p>Widać stąd całą wieś. Rano znowu możesz ze wszystkimi rozmawiać.</p>', ''];
       if (!priv?.ask) return ['<h1>Zapada noc…</h1>', ''];
       if (priv.size > 1) {
         const on = doors || picked || [];
         return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, `<div class="picks huts">${priv.targets.map((x) => `<button class="btn" data-door="${x}" aria-pressed="${on.includes(x)}">${nameOf(x)}</button>`).join('')}</div><p>${on.length < priv.size ? `Wskazano ${on.length} z ${priv.size}.` : 'Zapisane. Zamkną się jedne z tych drzwi. Żeby coś zmienić, najpierw odznacz.'}</p>`];
       }
       return [`<h1>Noc ${pub.round}</h1><p>${esc(priv.ask)}</p>`, buttons('pick', priv.targets, picked, priv.canWait ? `<button class="btn wide" data-a="pick" data-t="none" aria-pressed="${picked === 'none'}">Jeszcze nie dziś</button>` : '') + (picked ? '<p>Zapisane. Do końca nocy możesz zmienić wybór.</p>' : '')];
-    case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
+    case 'dawn': return [`<h1>${[pub.dawn.victim, pub.dawn.second].includes(id) ? 'W twoim domu zgasło światło' : 'Świta'}</h1><p>${away ? 'W dzień dalej rozmawiasz ze wszystkimi.' : 'Zajrzyj teraz do swojej karty. W dzień będzie zamknięta.'}</p>`,
       away || pub.winner ? '' : priv?.canFish && pending?.a !== 'fish' ? `<p>Kto działał tej nocy jako ostatni? Wskaż dwie osoby, a odpowiedź znajdziesz na swojej karcie.</p><div class="picks huts">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-door="${x.id}" aria-pressed="${!!doors?.includes(x.id)}">${esc(x.name)}</button>`).join('')}${doors?.length === 2 ? '<button class="btn main wide" data-fish>Pytam o tę parę</button>' : ''}</div>` : ready ? '<p>Czekamy na pozostałych.</p>' : '<button class="btn main" data-a="ready">Przeczytane</button>'];
-    case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz. ${spare(p)}</p>`, '']
+    case 'day': return away ? [`<h1>${pub.breath === id ? 'Ostatnie tchnienie' : 'Narada'}</h1><p>${pub.breath === id ? 'Możesz zagłosować jeszcze raz. ' : ''}Możesz rozmawiać i podpowiadać, komu chcesz.</p>`, '']
       : ['<h1>Narada</h1><p>Rozmawiajcie. Karty są zamknięte do nocy.</p>' + (pub.seer && (!pub.say || pub.say.includes(seerShort(pub.seer))) ? `<p>Wędrowny jasnowidz: ${seerShort(pub.seer)}</p>` : ''), ready ? '<p>Czekamy, aż większość będzie gotowa.</p>' : '<button class="btn main" data-a="ready">Głosujmy</button>'];
     case 'shot':
       if (!priv?.canShoot) return [`<h1>Srebrny bełt</h1><p>Wieś wynajmuje Wiedźmaka. Strzela ${nameOf(pub.hired)}.</p>`, ''];
@@ -115,12 +118,12 @@ function screen() {
       return ['<h1>Masz jeden strzał</h1><p>Wskaż, w kogo celujesz. Zobaczą to wszyscy, a potem idziesz na dzwonnicę.</p>',
         `<div class="picks huts">${pub.players.filter((x) => x.alive && x.id !== id).map((x) => `<button class="btn" data-aim="${x.id}" aria-pressed="${x.id === aim}">${esc(x.name)}</button>`).join('')}${aim ? `<button class="btn main wide" data-shoot>Strzelam: ${nameOf(aim)}</button>` : ''}</div>`];
     case 'vote':
-      if (away && p.spent) return ['<h1>Głosowanie</h1><p>Twój jedyny głos z dzwonnicy już padł. Możesz jeszcze przekonywać innych.</p>', ''];
+      if (away && p.spent) return ['<h1>Głosowanie</h1><p>Możesz jeszcze przekonywać innych.</p>', ''];
       return [`<h1>Kto ma odejść?</h1><p>${away ? 'To twój jedyny głos do końca gry. Możesz go oddać teraz albo zachować.' : 'Po głosowaniu wszyscy zobaczą, kto na kogo głosował.'}</p>`,
       buttons('vote', pub.players.filter((x) => x.alive && x.id !== id).map((x) => x.id), picked, `<button class="btn wide" data-a="vote" data-t="none" aria-pressed="${picked === 'none'}">${away ? 'Zachowuję głos' : 'Nikt'}</button>`)];
     case 'sentence': return [`<h1>${pub.tally.condemned ? (pub.tally.condemned === id ? 'Wioska wskazuje ciebie' : `Wioska wskazuje: ${nameOf(pub.tally.condemned)}`) : 'Nikt nie odchodzi'}</h1>`,
       priv?.canPardon ? '<p>Tylko ty możesz to zatrzymać. Wszyscy dowiedzą się, kim jesteś.</p><button class="btn main" data-a="pardon">Ułaskawiam</button>' : ''];
-    case 'dusk': return [`<h1>${pub.dusk.pardonedBy ? 'Ułaskawienie!' : pub.dusk.who === id ? 'Odchodzisz na dzwonnicę' : pub.dusk.child ? 'Cała banda wskazana!' : 'Zmierzch'}</h1><p>${pub.dusk.who === id && !pub.dusk.pardonedBy ? `W dzień dalej rozmawiasz ze wszystkimi. ${spare(p)}` : 'Patrz na telewizor.'}</p>`, ''];
+    case 'dusk': return [`<h1>${pub.dusk.pardonedBy ? 'Ułaskawienie!' : pub.dusk.who === id ? 'Odchodzisz na dzwonnicę' : pub.dusk.child ? 'Cała banda wskazana!' : 'Zmierzch'}</h1><p>${pub.dusk.who === id && !pub.dusk.pardonedBy ? 'W dzień dalej rozmawiasz ze wszystkimi.' : 'Patrz na telewizor.'}</p>`, ''];
     default: {
       const won = (ROLES[p.role].side === 'czarty') === (pub.winner !== 'wioska');
       return [`<div class="fate">${portrait(p.role)}<b>${won ? 'Wygrywasz!' : 'Tym razem przegrana'}</b></div><h1>${pub.winner === 'wioska' ? 'Wioska wygrywa' : 'Czort wygrywa'}</h1><p>Wszystkie karty są na telewizorze.</p>`, ''];
@@ -135,8 +138,8 @@ function render() {
   document.body.className = !p || ['lobby', 'roles', 'end'].includes(pub.phase) ? '' : !p.alive ? 'dead' : pub.phase === 'night' ? '' : 'day';
   $('me').textContent = p?.name || 'Moja wioska';
   $('where').textContent = p && pub.paused ? 'pauza' : p && !p.alive ? 'na dzwonnicy' : '';
-  $('card').hidden = !p || !priv || pub.phase === 'lobby' || cardShut();
-  if ($('card').hidden) $('card').classList.remove('open');
+  $('card').hidden = !p || !priv || pub.phase === 'lobby' || (cardShut() && !inTower());
+  if ($('card').hidden || cardShut()) $('card').classList.remove('open');
   $('tools').hidden = !p;
   $('plot-open').hidden = !p || !priv || !plotting();
   if ($('plot-open').hidden) $('plot').hidden = true;
@@ -154,7 +157,7 @@ function render() {
   }
   const [view, actions] = screen();
   const said = pub.said?.length ? pub.said.slice(-3).map((c) => `<p><b>${nameOf(c.id)}</b>: ${esc(c.text)}</p>`).join('') : '';
-  const place = !p.alive && !['roles', 'lobby', 'end'].includes(pub.phase) ? pub.breath === id ? 'tchnienie' : 'straznica' : null;
+  const place = !p.alive && !['roles', 'lobby', 'end'].includes(pub.phase) && pub.breath === id ? 'tchnienie' : null;
   html($('view'), (place ? `<img class="place" src="${scenery(place)}" alt="">` : '') + view);
   html($('tale'), (pub.say ? `<p>${esc(pub.say)}</p>` : '') + said);
   $('tale').hidden = !pub.say && !said;
@@ -162,7 +165,11 @@ function render() {
   if (priv) {
     const r = ROLES[priv.role];
     const fresh = news() > seenInfo && pub.phase !== 'roles';
-    $('card-hint').textContent = fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
+    card.classList.toggle('tower', inTower());
+    card.classList.toggle('spent', inTower() && !!p.spent);
+    html($('card-note'), inTower() ? towerNote(p) : '');
+    card.setAttribute('aria-label', `${inTower() ? $('card-note').textContent + ' ' : ''}${cardShut() ? 'Karta jest zamknięta do nocy.' : 'Twoja karta. Przytrzymaj, aby zobaczyć.'}`);
+    $('card-hint').textContent = cardShut() ? 'Karta jest zamknięta do nocy' : fresh ? 'Masz nową wiadomość. Przytrzymaj kartę' : 'Przytrzymaj, aby zobaczyć kartę';
     const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
     card.classList.toggle('fresh', fresh);
     html($('front'), `${portrait(priv.role)}<span class="foil"></span><span class="about">${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
@@ -344,6 +351,7 @@ function tilt(e) {
   about.scrollTop = grip.top + grip.y - e.clientY;
 }
 const show = (on, e) => {
+  if (on && cardShut()) return;
   card.classList.toggle('open', on);
   grip = on && e?.clientY ? { y: e.clientY, top: 0 } : null;
   if (on) { fitCard(); navigator.vibrate?.(15); }
