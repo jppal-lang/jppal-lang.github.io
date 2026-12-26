@@ -10,7 +10,7 @@ Rodzinny quiz z pułapkami dla 2–8 osób: telewizor pokazuje stół, przy któ
 - `madrala/js/telefon.js`, `madrala/js/pulapki.js`: ekran gracza i siedem pułapek.
 - `madrala/js/rysunki.js`: wszystkie rysunki (SVG w kodzie). `dzwieki.js`: muzyka i odgłosy z syntezatora.
 - `madrala/js/kwestie.js`: kwestie Alberta, stałe i bez imion. `glos.js` odtwarza nagranie `madrala/glos/SKRÓT.mp3`, jeśli skrót (`fileKey` z treści) jest w `madrala/glos/index.json`; w przeciwnym razie mówi głos urządzenia. Zmiana tekstu unieważnia nagranie.
-- `madrala/js/albert.js`: animowany Albert (tułów, głowa, wymienne oczy i usta). Warstwy w `madrala/albert/` składa `albert.py` z obrazów PNG z ChatGPT, a ruch ust z nagrań liczy `usta.py` (po dodaniu nagrań trzeba go uruchomić, bo to on zapisuje `glos/index.json`).
+- `madrala/js/albert.js`: animowany Albert (siedem póz tułowia, głowa, wymienne oczy i usta; gest zmienia się w pauzach zdania i co kilka sekund ciszy). Warstwy w `madrala/albert/` składa `albert.py` z obrazów PNG z ChatGPT, a ruch ust z nagrań liczy `usta.py` (po dodaniu nagrań trzeba go uruchomić, bo to on zapisuje `glos/index.json`).
 - Łączność, szyfrowanie i kod dostępu są wspólne z Moją wioską (`wioska/js/net.js`, `mqtt.js`, `dom.js`, `gate.js`).
 - Gra nie woła AI ani płatnego lektora. Gdy przez 45 sekund nie odzywa się żaden telefon, sama staje.
 - Fory: 10 sekund więcej, o jedną złą odpowiedź mniej, najwyżej jedna pułapka naraz.
