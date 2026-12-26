@@ -35,19 +35,30 @@ html:has(.tv){font-size:min(1vw,1.7778vh)}
 .stol{position:absolute;left:0;right:0;bottom:0;height:16.5rem;background:var(--papier);border-top:.35rem solid var(--tusz);z-index:3}
 .stol::before{content:"";position:absolute;left:0;right:0;top:.9rem;height:1.6rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='32'%3E%3Cg fill='%23c22a63'%3E%3Cpath d='M20 4l6 6-6 6-6-6zM20 16l6 6-6 6-6-6zM8 10l6 6-6 6-6-6zM32 10l6 6-6 6-6-6z'/%3E%3C/g%3E%3Cpath d='M46 16h28M60 6v20' stroke='%2317534f' stroke-width='4'/%3E%3C/svg%3E") repeat-x center/4rem 1.6rem;opacity:.85}
 .albert{position:absolute;left:1.6rem;bottom:9.6rem;width:22.5rem;z-index:2}
-.postac{position:relative;transform-origin:50% 100%;animation:oddech 4.6s ease-in-out infinite}
-.albert img{display:block;width:100%}
+.postac{position:relative;padding-top:150%;transform-origin:50% 100%}
+.postac img{position:absolute;inset:0;width:100%;visibility:hidden}
 .glowa{position:absolute;inset:0;transform-origin:56% 47.5%;animation:kiwa 6s ease-in-out infinite}
-.glowa img{position:absolute;inset:0}
-.oczy,.usta{visibility:hidden}.widac{visibility:visible}
+.postac .widac,.postac .glowa>img:first-child{visibility:visible}
 .mowi .glowa{animation:gada 2.3s ease-in-out infinite}
 .zla .glowa{animation:kreci 1.5s ease-in-out infinite}
-.zachwyt .postac{animation:podskok .62s ease-out 2,oddech 4.6s 1.3s ease-in-out infinite}
-@keyframes oddech{50%{transform:scale(1.006,1.012)}}
-@keyframes kiwa{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(1.3deg)}}
-@keyframes gada{0%,100%{transform:rotate(-1.4deg)}22%{transform:rotate(1.2deg) translateY(.35%)}45%{transform:rotate(-.3deg)}70%{transform:rotate(1.9deg) translateY(.2%)}}
-@keyframes kreci{0%,100%{transform:rotate(-1.9deg)}50%{transform:rotate(1.7deg)}}
-@keyframes podskok{0%,100%{transform:none}40%{transform:translateY(-2.6%) scale(.99,1.02)}}
+/* Każda poza wchodzi sprężyście i ma własny ruch */
+.gest-palec{animation:dziobie .55s ease-out 2}
+.gest-radosc{animation:podskok .5s ease-out 3}
+.gest-ramiona{animation:wzrusza .7s ease-out}
+.gest-skrzyzowane{animation:odchyla .6s ease-out both}
+.gest-knuje{animation:wejscie .3s ease-out,knuje 1.5s .3s ease-in-out infinite}
+.gest-sernik{animation:wejscie .3s ease-out,kusi 2.2s .3s ease-in-out infinite}
+.gest-kreda{animation:wejscie .3s ease-out}
+@keyframes kiwa{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1.4deg)}}
+@keyframes gada{0%,100%{transform:rotate(-1.6deg)}22%{transform:rotate(1.4deg) translateY(.35%)}45%{transform:rotate(-.4deg)}70%{transform:rotate(2.1deg) translateY(.2%)}}
+@keyframes kreci{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(1.8deg)}}
+@keyframes wejscie{0%{transform:scale(1.05,.93)}60%{transform:scale(.985,1.025)}100%{transform:none}}
+@keyframes dziobie{0%{transform:scale(1.04,.94)}45%{transform:translateY(-2.6%) rotate(1.8deg) scale(.99,1.03)}100%{transform:none}}
+@keyframes podskok{0%{transform:scale(1.06,.92)}45%{transform:translateY(-5%) scale(.97,1.04)}100%{transform:none}}
+@keyframes wzrusza{0%{transform:scale(1.03,.94)}35%,60%{transform:translateY(-2.4%) rotate(-1.6deg)}100%{transform:none}}
+@keyframes odchyla{0%{transform:scale(1.05,.93)}100%{transform:rotate(2.6deg)}}
+@keyframes knuje{0%,100%{transform:rotate(-1.8deg) scale(1.02)}50%{transform:rotate(-.2deg) translateY(1%) scale(1.03)}}
+@keyframes kusi{0%,100%{transform:rotate(-1.3deg)}50%{transform:rotate(1.5deg) translateX(1.5%)}}
 .dymek{position:absolute;left:2rem;top:1.6rem;width:27rem;min-height:4rem;display:grid;align-items:center;padding:.8rem 1.2rem;background:var(--papier);border:.25rem solid var(--tusz);border-radius:1.4rem;font-size:1.55rem;z-index:4}
 .dymek::after{content:"";position:absolute;left:8rem;bottom:-1.15rem;width:1.8rem;height:1.8rem;background:var(--papier);border:solid var(--tusz);border-width:0 .25rem .25rem 0;transform:rotate(45deg) skew(12deg,12deg)}
 .panel{position:absolute;left:31rem;right:2.5rem;top:5.4rem;height:32rem;padding:1.8rem 2.4rem;background:var(--papier);border:.3rem solid var(--tusz);border-radius:1.6rem;outline:.18rem dashed var(--burak);outline-offset:-1rem;display:flex;flex-direction:column;justify-content:center;gap:1.2rem;z-index:2}
