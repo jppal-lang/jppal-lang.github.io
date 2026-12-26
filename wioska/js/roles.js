@@ -1,5 +1,6 @@
 // Postacie gry „Moja wioska”. Teksty widzi gracz na swoim telefonie.
 // side: 'wioska' albo 'czarty'. out: czy ta postać wychodzi nocą z domu (widzi to Sąsiadka).
+// power: sama moc w jednym–dwóch zdaniach, zawsze pierwsza na karcie. desc: opowieść i szczegóły, bez powtarzania mocy.
 // kind: 'pechowiec' to ktoś po dobrej stronie, kto wiosce raczej przeszkadza.
 // ask: pytanie nocne; postacie bez nocnej mocy dostają PLOTKA, żeby każdy telefon wyglądał nocą tak samo.
 export const PLOTKA = 'Kogo podejrzewasz? Rano cała wioska usłyszy, o kim plotkuje się najwięcej.';
@@ -7,132 +8,161 @@ export const PLOTKA = 'Kogo podejrzewasz? Rano cała wioska usłyszy, o kim plot
 export const ROLES = {
   jasnowidzka: {
     name: 'Jasnowidzka', side: 'wioska', out: true,
-    desc: 'Co noc sprawdzasz jedną osobę i rano wiesz, czy trzyma z Czortem. Uważaj: Kochanka Czorta umie się przed tobą ukryć, a Kominiarz pachnie dymem jak piekło.',
+    power: 'Co noc sprawdza 1 osobę i rano wie, czy trzyma ona z Czortem.',
+    desc: 'Ludzie mówią, że patrzysz przez nich na wylot. Uważaj jednak: Kochanka Czorta umie się przed tobą ukryć, a Kominiarz pachnie dymem jak piekło.',
     ask: 'Komu zajrzysz w duszę?',
   },
   strazak: {
     name: 'Strażak', side: 'wioska', out: true,
-    desc: 'Ochotnik z remizy. Co noc czuwasz pod jednym domem i ta osoba przeżyje wizytę Czorta. Nie możesz pilnować tego samego domu dwie noce z rzędu ani swojego.',
+    power: 'Co noc chroni 1 osobę przed Czortem. Nie może wskazać siebie ani tej samej osoby 2 razy z rzędu.',
+    desc: 'Ochotnik z remizy. Gdy inni śpią, ty czuwasz pod czyimś domem, a Czort musi odejść z niczym.',
     ask: 'Pod czyim domem czuwasz tej nocy?',
   },
   soltys: {
     name: 'Sołtys', side: 'wioska', out: false,
-    desc: 'Raz w grze możesz ułaskawić osobę skazaną przez wioskę. Wtedy wszyscy dowiedzą się, kto jest Sołtysem. Siebie ułaskawić nie możesz.',
+    power: 'Raz w grze może ułaskawić osobę skazaną przez wioskę, ale nie siebie.',
+    desc: 'Twoje słowo waży tu więcej niż wyrok. Gdy go użyjesz, wszyscy dowiedzą się, kto jest Sołtysem.',
   },
   sasiadka: {
     name: 'Sąsiadka z okna', side: 'wioska', out: true,
-    desc: 'Firanka, herbata i widok na całą wieś. Co noc obserwujesz jeden dom i rano wiesz, czy ktoś z niego wychodził. Nocą wychodzą: Czort, Bimbrownik, Wiedźma, Jasnowidzka, Strażak, Gajowy, Muzykant i Klucznik.',
+    power: 'Co noc obserwuje 1 dom i rano wie, czy ktoś z niego wychodził.',
+    desc: 'Firanka, herbata i widok na całą wieś. Nocą wychodzą: Czort, Bimbrownik, Wiedźma, Jasnowidzka, Strażak, Gajowy, Muzykant i Klucznik.',
     ask: 'Czyj dom obserwujesz zza firanki?',
   },
   sklepowa: {
     name: 'Sklepowa', side: 'wioska', out: false,
-    desc: 'W sklepie wszyscy wszystko mówią. Rano wiesz, ile osób z czarciej bandy głosowało poprzedniego dnia na osobę, która dostała najwięcej głosów.',
+    power: 'Co rano wie, ile osób z czarciej bandy głosowało poprzedniego dnia na osobę z największą liczbą głosów.',
+    desc: 'W sklepie wszyscy wszystko mówią. Wystarczy ważyć cukier i słuchać.',
   },
   szwagier: {
     name: 'Szwagier', side: 'wioska', out: false,
-    desc: 'Masz w wiosce szwagra. Znacie się jak łyse konie i oboje jesteście po stronie wioski.',
+    power: 'Zna 1 osobę, która na pewno jest po stronie wioski: drugiego Szwagra.',
+    desc: 'Znacie się jak łyse konie. Niejedno wesele razem przetrwaliście, przetrwacie i Czorta.',
   },
   gospodarz: {
     name: 'Gospodarz', side: 'wioska', out: false,
-    desc: 'Nie masz żadnej mocy, ale masz głos, oczy i chłopski rozum. Szukaj tych, którzy kręcą.',
+    power: 'Nie ma żadnej mocy. Rozmawia i głosuje jak wszyscy.',
+    desc: 'Masz za to głos, oczy i chłopski rozum. Szukaj tych, którzy kręcą.',
   },
   poslaniec: {
     name: 'Posłaniec', side: 'wioska', out: false,
-    desc: 'Nosisz wieści od domu do domu i znasz ślady wszystkich butów w okolicy. Co noc wskazujesz jeden dom i rano wiesz, ilu nocnych gości do niego przyszło.',
+    power: 'Co noc wskazuje 1 dom i rano wie, ilu nocnych gości do niego przyszło.',
+    desc: 'Nosisz wieści od domu do domu i znasz ślady wszystkich butów w okolicy.',
     ask: 'Pod czyim domem sprawdzisz rano ślady?',
   },
   grabarz: {
     name: 'Grabarz', side: 'wioska', out: false,
-    desc: 'Gdy nocą w czyimś domu zgaśnie światło, rano poznajesz kartę tej osoby. Możesz sprawdzić, kto mówił prawdę.',
+    power: 'Rano poznaje kartę osoby, u której tej nocy zgasło światło.',
+    desc: 'Zmarli nie kłamią, a ty umiesz ich słuchać. Możesz sprawdzić, kto za życia mówił prawdę.',
   },
   kowal: {
     name: 'Kowal', side: 'wioska', out: false,
-    desc: 'Masz drzwi z własnej kuźni. Pierwsza wizyta Czorta u ciebie się nie uda, a ty rano się o niej dowiesz. Druga już tak.',
+    power: 'Pierwszy atak Czorta na niego się nie udaje, a rano się o nim dowiaduje. Drugi już się udaje.',
+    desc: 'Masz drzwi z własnej kuźni. Wytrzymają wiele, ale nie wszystko.',
   },
   gajowy: {
     name: 'Gajowy', side: 'wioska', out: true,
-    desc: 'Co noc zastawiasz wnyki pod jednym domem. Jeśli Czort przyjdzie właśnie tam, rano poznasz dwa imiona, a jedno z nich to Czort.',
+    power: 'Co noc zastawia wnyki pod 1 domem. Jeśli Czort tam przyjdzie, rano poznaje 2 imiona, a 1 z nich to Czort.',
+    desc: 'Znasz las i wszystko, co z niego wychodzi. Takiego zwierza jeszcze tu nie było.',
     ask: 'Pod czyim domem zastawisz wnyki?',
   },
   nauczycielka: {
     name: 'Nauczycielka', side: 'wioska', out: false,
-    desc: 'Cała wieś siedziała kiedyś w twojej klasie. Po pierwszej nocy poznajesz trzy imiona. Dokładnie jedna z tych osób jest z czarciej bandy.',
+    power: 'Po pierwszej nocy poznaje 3 imiona. Dokładnie 1 z tych osób jest z czarciej bandy.',
+    desc: 'Cała wieś siedziała kiedyś w twojej klasie. Pamiętasz, kto ściągał i kto kłamał w żywe oczy.',
   },
   muzykant: {
     name: 'Muzykant', side: 'wioska', out: true,
-    desc: 'Co noc grasz pod jednym oknem do białego rana. Ta osoba nie użyje swojej mocy, nawet jeśli to Czort. Tylko Bimbrownik jest szybszy i zdąży kogoś poczęstować. Nie możesz grać pod tym samym oknem dwie noce z rzędu.',
+    power: 'Co noc ucisza 1 osobę: nie użyje ona swojej mocy, nawet jeśli to Czort. Nie może wskazać tej samej osoby 2 razy z rzędu.',
+    desc: 'Grasz pod czyimś oknem do białego rana i nikt tam nie zmruży oka. Tylko Bimbrownik jest szybszy i zdąży kogoś poczęstować.',
     ask: 'Pod czyim oknem zagrasz?',
   },
   klucznik: {
     name: 'Klucznik', side: 'wioska', out: true,
-    desc: 'Zamki w tej wiosce są stare i zardzewiałe. Co noc próbujesz zamknąć troje drzwi, ale udaje się tylko z jednymi i nie wiesz z którymi. Kto za nimi mieszka, ten nie użyje swojej mocy, nawet jeśli to Czort, ale i Czort do środka nie wejdzie. Tylko Bimbrownik i Muzykant są szybsi i zdążą zrobić swoje. Gdy żyje was najwyżej pięcioro, próbujesz z dwojgiem drzwi, a gdy najwyżej troje, z jednymi.',
+    power: 'Co noc wskazuje 3 domy, a zamyka się 1 z nich, nie wie który. Ta osoba nie użyje mocy, a Czort do niej nie wejdzie.',
+    desc: 'Zamki w tej wiosce są stare i zardzewiałe. Bimbrownik i Muzykant są szybsi od twojego klucza i zdążą zrobić swoje. Gdy żyje was najwyżej pięcioro, próbujesz z dwojgiem drzwi, a gdy najwyżej troje, z jednymi.',
     ask: 'Czyje drzwi spróbujesz zamknąć?',
   },
   wiedzmak: {
     name: 'Wiedźmak', side: 'wioska', out: false,
-    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: Czort nie zgasi cię w nocy, a gdy spróbuje, o świcie zobaczysz, że talizman zadrżał. Nie mów pochopnie, kim jesteś. Kto powie na głos, że jest Wiedźmakiem, tego wieś wynajmuje: ma jeden strzał srebrnym bełtem, a potem idzie na dzwonnicę. Twój bełt zabija tylko Czorta.',
+    power: 'Czort nie może go zabić w nocy. Raz w grze, gdy wieś go wynajmie, strzela bełtem, który zabija tylko Czorta.',
+    desc: 'Przyszedł z daleka, mówi mało i liczy drogo. Na szyi nosisz talizman: gdy Czort spróbuje cię zgasić, o świcie zobaczysz, że zadrżał. Nie mów pochopnie, kim jesteś. Kto powie na głos, że jest Wiedźmakiem, tego wieś może wynająć, a po strzale idzie na dzwonnicę.',
   },
   dziecko: {
     name: 'Dziecko niespodzianka', side: 'wioska', out: false,
-    desc: 'Obiecane komuś, zanim się urodziło. Nikt nie pamięta komu, a ono patrzy na was tak, jakby pamiętało. Raz w grze, w dzień, wskazujesz całą czarcią bandę naraz. Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa. Jeśli nie, okazja przepada. W nocy nic cię nie chroni.',
+    power: 'Raz w grze, w dzień, wskazuje całą czarcią bandę. Jeśli zgadzają się wszystkie imiona, wioska od razu wygrywa.',
+    desc: 'Obiecane komuś, zanim się urodziło. Nikt nie pamięta komu, a ono patrzy na was tak, jakby pamiętało. Gdy choć jedno imię się nie zgadza, okazja przepada. W nocy nic cię nie chroni.',
   },
   zegarmistrz: {
     name: 'Zegarmistrz', side: 'wioska', out: false,
-    desc: 'Naprawiasz zegar na dzwonnicy i znasz jego sekret: wystarczy cofnąć jedną sprężynę, a noc w ogóle nie nadejdzie. Raz w grze, w dzień, robisz to po cichu na telefonie. Nikt wtedy nie użyje nocnej mocy, ani Czort, ani wioska.',
+    power: 'Raz w grze, w dzień, może zabrać najbliższą noc: nikt nie użyje wtedy nocnej mocy, ani Czort, ani wioska.',
+    desc: 'Naprawiasz zegar na dzwonnicy i znasz jego sekret: wystarczy cofnąć jedną sprężynę, a noc w ogóle nie nadejdzie. Robisz to po cichu na telefonie.',
   },
   dziewica: {
     name: 'Dziewica', side: 'wioska', out: false,
-    desc: 'Na głowie nosisz wianek z ziół, starszych niż ta wioska. Gdy ktoś pierwszy raz na ciebie zagłosuje, wianek sprawdza tę osobę. Zwykły mieszkaniec wioski od razu idzie na dzwonnicę, a wyroku tego dnia nie ma. Jeśli to ktoś z bandy albo pechowiec, nic się nie dzieje i tylko ty się o tym dowiesz. Wianek działa raz w grze.',
+    power: 'Pierwsza osoba, która na nią zagłosuje, od razu idzie na dzwonnicę, jeśli jest zwykłym mieszkańcem wioski. Działa raz w grze.',
+    desc: 'Na głowie nosisz wianek z ziół, starszych niż ta wioska. Gdy zapłonie, wyroku tego dnia już nie ma. Jeśli pierwszy głos odda ktoś z bandy albo pechowiec, wianek milczy, jego moc przepada i tylko ty się o tym dowiesz.',
   },
   mlynarz: {
     name: 'Młynarz', side: 'wioska', out: false,
-    desc: 'W twoim młynie prawda miele się powoli, ale zawsze do końca. Raz w grze, nocą, pokazujesz swoją kartę jednej osobie. O świcie zobaczy ją na swoim telefonie i będzie mieć pewność, kim jesteś. Nikt inny się o tym nie dowie.',
+    power: 'Raz w grze, nocą, pokazuje swoją kartę 1 osobie. O świcie ta osoba ma pewność, kim on jest.',
+    desc: 'W twoim młynie prawda miele się powoli, ale zawsze do końca. Nikt poza tą jedną osobą się o tym nie dowie.',
     ask: 'Komu pokażesz swoją kartę? Możesz to zrobić raz w grze.',
   },
   rybak: {
     name: 'Rybak', side: 'wioska', out: false,
-    desc: 'Wstajesz przed wszystkimi i widzisz, kto ostatni wraca do domu. O świcie wskazujesz dwie osoby i dowiadujesz się, czy jedna z nich jako ostatnia używała tej nocy mocy, ale nie wiesz która. Liczą się tylko dobrzy, więc „tak” znaczy, że co najmniej jedna z tej pary jest z wioski. „Nie” nikogo nie obciąża.',
+    power: 'O świcie wskazuje 2 osoby i dowiaduje się, czy 1 z nich jako ostatnia używała tej nocy mocy. Nie wie która.',
+    desc: 'Wstajesz przed wszystkimi i widzisz, kto ostatni wraca do domu. Liczą się tylko dobrzy, więc „tak” znaczy, że co najmniej jedna z tej pary jest z wioski. „Nie” nikogo nie obciąża.',
   },
   glupek: {
     name: 'Wioskowy głupek', side: 'wioska', kind: 'pechowiec', out: false,
-    desc: 'Jesteś po stronie wioski, ale o tym nie wiesz: telefon pokazuje ci kartę kogoś innego. Ta moc nie działa, a wiadomości na karcie są zmyślone. Prawda wychodzi na jaw po grze.',
+    power: 'Myśli, że jest kimś innym. Jego moc nie działa, a wiadomości na karcie są zmyślone.',
+    desc: 'Jesteś po stronie wioski, ale telefon pokazuje ci cudzą kartę i nic o tym nie mówi. Prawda wychodzi na jaw po grze.',
   },
   kominiarz: {
     name: 'Kominiarz', side: 'wioska', kind: 'pechowiec', out: false,
-    desc: 'Jesteś po stronie wioski, ale pachniesz sadzą i dymem. Jasnowidzka bierze to za siarkę i widzi w tobie kogoś z bandy.',
+    power: 'Nie ma mocy. Jasnowidzka widzi w nim kogoś z czarciej bandy, choć jest po stronie wioski.',
+    desc: 'Pachniesz sadzą i dymem, a z daleka trudno odróżnić je od siarki.',
   },
   spioch: {
     name: 'Śpioch', side: 'wioska', kind: 'pechowiec', out: false,
-    desc: 'W dni parzyste (drugi, czwarty i tak dalej) przysypiasz na naradzie i twój głos się nie liczy. Zagłosować możesz, ale nikt go nie policzy.',
+    power: 'W dni parzyste jego głos się nie liczy.',
+    desc: 'Drugiego, czwartego i każdego kolejnego parzystego dnia przysypiasz na naradzie. Zagłosować możesz, ale nikt tego głosu nie policzy.',
   },
   gadula: {
     name: 'Gaduła', side: 'wioska', kind: 'pechowiec', out: false,
-    desc: 'Nie umiesz trzymać języka za zębami. Pierwszej nocy wskazujesz jedną osobę i niechcący zdradzasz Czortowi, jaką ma kartę.',
+    power: 'Pierwszej nocy wskazuje 1 osobę i zdradza Czortowi jej kartę.',
+    desc: 'Jesteś po stronie wioski, ale nie umiesz trzymać języka za zębami. Zanim się obejrzysz, już wszystko powiedziane.',
     askFirst: 'O kim wygadasz się dziś Czortowi?',
   },
   czort: {
     name: 'Czort', side: 'czarty', out: true,
-    desc: 'Od drugiej nocy co noc gasisz światło w jednym domu. Wygrywasz, gdy czarcia banda zrówna się liczbą z resztą wioski, a w grze od 7 osób, gdy ją przewyższy.',
+    power: 'Od drugiej nocy co noc zabija 1 osobę.',
+    desc: 'Gasisz światła jedno po drugim, a rano ze wszystkimi szukasz winnego. Wygrywasz, gdy czarcia banda zrówna się liczbą z resztą wioski, a w grze od 7 osób, gdy ją przewyższy.',
     ask: 'W czyim domu zgaśnie światło?',
     askFirst: 'Tej nocy tylko się rozglądasz i nikogo nie zgasisz. Kto wygląda groźnie?',
   },
   kochanka: {
     name: 'Kochanka Czorta', side: 'czarty', out: false,
-    desc: 'Wiesz, kto jest Czortem, i osłaniasz go. Jasnowidzka niczego w tobie nie wyczuje. Gdy Czort odpadnie, przejmujesz jego moc i stajesz się Czortem.',
+    power: 'Zna Czorta, a Jasnowidzka jej nie wykrywa. Gdy Czort odpadnie, przejmuje jego moc i staje się Czortem.',
+    desc: 'Serce oddane komuś, kto serca nie ma. Osłaniaj go, dopóki możesz.',
   },
   bimbrownik: {
     name: 'Bimbrownik', side: 'czarty', out: true,
-    desc: 'Co noc częstujesz jedną osobę swoim wyrobem. Jej moc tej nocy zawodzi, a rano pamięta tylko tyle, że nic nie pamięta.',
+    power: 'Co noc zatruwa 1 osobę: jej moc tej nocy nie działa.',
+    desc: 'Częstujesz swoim wyrobem, a tu się nie odmawia. Rano gość pamięta tylko tyle, że nic nie pamięta.',
     ask: 'Kogo dziś poczęstujesz?',
   },
   wiedzma: {
     name: 'Wiedźma', side: 'czarty', out: true,
-    desc: 'Co noc rzucasz urok na jedną osobę. Następnego dnia jej głos się nie liczy. Ona dowie się o uroku rano, reszta dopiero przy liczeniu głosów.',
+    power: 'Co noc rzuca urok na 1 osobę. Następnego dnia jej głos się nie liczy.',
+    desc: 'Szeptane słowo, garść ziół i czyjś język staje kołkiem. Ta osoba dowie się o uroku rano, reszta dopiero przy liczeniu głosów.',
     ask: 'Na kogo rzucisz urok?',
   },
   kretacz: {
     name: 'Krętacz', side: 'czarty', out: false,
-    desc: 'Nie masz mocy, ale znasz wspólników. Kłam, mieszaj i odwracaj uwagę od Czorta.',
+    power: 'Nie ma mocy, ale zna swoich wspólników.',
+    desc: 'Kłam, mieszaj i odwracaj uwagę od Czorta.',
   },
 };
 

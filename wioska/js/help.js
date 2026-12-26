@@ -90,7 +90,7 @@ export const asksSecret = (text) => /\b(kto|kogo|kim)\b.*\b(czort|kochank|jasnow
  */
 export function chatPrompt(question, pub, priv, alive) {
   const facts = [];
-  if (priv) facts.push(`Karta pytającego: ${ROLES[priv.role].name}. ${ROLES[priv.role].desc}`);
+  if (priv) facts.push(`Karta pytającego: ${ROLES[priv.role].name}. ${ROLES[priv.role].power} ${ROLES[priv.role].desc}`);
   if (priv?.masks.length) facts.push(`Maski do udawania: ${priv.masks.map((m) => ROLES[m.role].name).join(', ')}. Tych postaci nie ma w grze.`);
   if (pub) facts.push(pub.phase === 'lobby' ? 'Gra się jeszcze nie zaczęła.' : `Runda ${pub.round}, żyje ${pub.players.filter((p) => p.alive).length} osób, pytający ${alive ? 'żyje' : 'odpadł, siedzi na dzwonnicy i może rozmawiać'}.`);
   for (const { f } of match(question).slice(0, 2)) facts.push(`Zasada: ${f.a}`);
