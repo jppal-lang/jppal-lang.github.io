@@ -3,9 +3,11 @@
 // Gdy AI lub lektor nie odpowie na czas, zostaje tekst zapasowy i głos urządzenia.
 import { PIN_HASH } from './gate.js';
 import { load } from './dom.js';
-import { stripTags, voicesPrompt, readVoices } from './lines.js';
+import { stripTags, voicesPrompt, readVoices, voiceKey } from './lines.js';
 
 const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
+// Stałe kwestie nagrane raz: glos/<klucz>.mp3 + index.json. Grają bez pośrednika i bez kosztów.
+const STOCK = new URL('../glos/', import.meta.url).href;
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 const STYLE = 'Nie jesteś teraz Karolem i to nie teleturniej ani święta. Jesteś Guślarzem, narratorem gry „Moja wioska”: gawędzisz przy piecu, polska wieś, lekki dreszczyk i dużo humoru, bez krwi i okrucieństwa. Powiedz 2–3 krótkie zdania. Fakty z opisu podaj dokładnie, wymień podane imię. Nie zgaduj, kto jest kim, i niczego o graczach nie zmyślaj.';
 
@@ -92,7 +94,18 @@ export class Narrator {
     return text;
   }
 
+  /** Adres gotowego nagrania stałej kwestii albo null. Spis wczytuje się raz, a po błędzie przy następnej kwestii. */
+  async _stock(text) {
+    try {
+      this.stock ||= fetch(STOCK + 'index.json', { signal: AbortSignal.timeout(4000) }).then(async (r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return new Set((await r.json()).files); });
+      const key = await voiceKey(text);
+      return (await this.stock).has(key) ? `${STOCK}${key}.mp3` : null;
+    } catch { this.stock = null; return null; }
+  }
+
   async _record(text) {
+    const ready = await this._stock(text);
+    if (ready) return ready;
     const res = await this._post('/tts', { text, quality: 'flash', voice: 'guslarz' }, 9000);
     return URL.createObjectURL(await res.blob());
   }

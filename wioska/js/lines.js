@@ -178,6 +178,18 @@ export function lineFor(v) {
   }
 }
 
+/** Wszystkie kwestie bez imion: nagrane raz do glos/ i grane z pliku (nagrania: wioska-testy/glos.mjs). */
+export function fixedLines() {
+  const story = [BIG_VILLAGE - 1, BIG_VILLAGE, 10].flatMap((n) => ['intro', 'rules', 'outro'].flatMap((stage) => storyParts(stage, n)));
+  return [...new Set([...story, ...NIGHT, ...VOTE, DARK_OPENING, ...Object.values(DARK_TALES).flat(), BREATH, SEER_OPENING, SEER_FOOL, ...Object.values(SEER_CARDS)])];
+}
+
+/** Nazwa pliku nagrania: 16 znaków skrótu SHA-256 z tekstu razem ze znacznikami emocji. */
+export async function voiceKey(text) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(d).slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 /** Wskazanie bandy, które się nie zgadza. Nie mówimy, ile imion było trafionych. */
 export const wrongCallLine = (by, list) => ({ text: `Cicho! ${by} staje na studni jak Dziecko niespodzianka i wskazuje całą bandę: ${list.join(', ')}. Nie zgadza się. Narada trwa.` });
 

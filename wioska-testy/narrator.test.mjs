@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as G from '../wioska/js/engine.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { ROLES } from '../wioska/js/roles.js';
 import { ALL_SHOTS, INTRO_SHOTS, POOLS, RULES_SHOTS, draw, introScene } from '../wioska/js/shots.js';
-import { lineFor, storyParts, stripTags, DARK_TALES, POISONED, SEER_CARDS } from '../wioska/js/lines.js';
+import { fixedLines, lineFor, storyParts, stripTags, voiceKey, DARK_TALES, POISONED, SEER_CARDS } from '../wioska/js/lines.js';
 
 test('narrator ma kwestię na każdą fazę, a AI nie dostaje tajnych ról przed końcem', () => {
   for (let seed = 1; seed <= 60; seed++) {
@@ -89,4 +89,14 @@ test('ujęcia z puli wracają dopiero, gdy pokazały się wszystkie pozostałe',
   assert.deepEqual([...new Set(nights)].sort(), [...POOLS.night].sort());
   assert.notDeepEqual(draw('dawn', 3), draw('dawn', 3));
   delete globalThis.localStorage;
+});
+
+test('stałe kwestie: spis obejmuje każdą część opowieści, a każde nagranie ze spisu istnieje', async () => {
+  const fixed = fixedLines();
+  for (let n = 3; n <= 15; n++) for (const stage of ['intro', 'rules', 'outro']) for (const x of storyParts(stage, n)) assert.ok(fixed.includes(x), x);
+  for (let round = 1; round <= 4; round++) for (const phase of ['night', 'vote']) assert.ok(fixed.includes(lineFor({ phase, round, players: [] }).text));
+  const keys = await Promise.all(fixed.map(voiceKey));
+  assert.equal(new Set(keys).size, fixed.length);
+  const { files } = JSON.parse(readFileSync(new URL('../wioska/glos/index.json', import.meta.url)));
+  for (const k of files) assert.ok(keys.includes(k) && existsSync(new URL(`../wioska/glos/${k}.mp3`, import.meta.url)), k);
 });
