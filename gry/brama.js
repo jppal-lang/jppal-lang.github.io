@@ -10,7 +10,7 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* tryb prywatny: tylko ta wizyta */ } };
 
 // Cloudflare Turnstile: publiczny Site key widżetu. Pusty = obrazki. Potwierdzenie sprawdza Worker familiada-ai (/human).
-const SITE_KEY = '';
+const SITE_KEY = '0x4AAAAAAHCdiOQk4e-tK9yx';
 const WORKER = 'https://familiada-ai.jp-palczewski.workers.dev';
 
 // Obrazki to zapas, gdy Cloudflare nie działa na danym urządzeniu.
