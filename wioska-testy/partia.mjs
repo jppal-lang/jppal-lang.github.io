@@ -151,7 +151,7 @@ try {
   await tap(czort, farmer); await tv.getByText('Wybrało: 1 z 8').waitFor();
   await next(); await tv.getByText(`W domu ciemno: ${farmer}`).waitFor();
   await tv.waitForTimeout(2200); await shot('10-zgaslo');
-  await next(); await phase('day'); await phones[farmer].getByText('Masz jeszcze jeden głos').waitFor(); await tv.getByText('głosów w zapasie: 1').waitFor();
+  await next(); await phase('day'); await phones[farmer].getByText('Masz tylko 1 głos do końca gry').waitFor(); await phones[farmer].waitForTimeout(700); await shot('10-telefon-rewers', phones[farmer]); await tv.getByText('głosów w zapasie: 1').waitFor();
   await next(); await phase('vote');
   await phones[farmer].locator('#view').getByText('jedyny głos do końca gry').waitFor();
   assert.equal(await phones[farmer].evaluate(() => document.body.className), 'dead');
@@ -170,7 +170,8 @@ try {
   await tap(lover, seer); await tv.getByText('Wybrało: 1 z 6').waitFor();
   await next(); await tv.getByText('Wszystkie okna świecą').waitFor();
   await next(); await phase('day'); await next(); await phase('vote');
-  await phones[farmer].getByText('z dzwonnicy już padł').waitFor();
+  await phones[farmer].getByText('Nie możesz już głosować').waitFor(); await shot('10-telefon-bez-glosu', phones[farmer]);
+  await phones[farmer].locator('#card').dispatchEvent('pointerdown'); assert.equal(await phones[farmer].locator('.card.open').count(), 0, 'w dzień karta z dzwonnicy się nie otwiera');
   for (const n of NAMES) if (n !== farmer) await tap(n, n === lover ? seer : lover);
   await phase('sentence'); await next(); await tv.getByRole('heading', { name: 'To był Czort!' }).waitFor(); await next();
   await phase('end'); await tv.getByText('Wioska wygrywa').waitFor();

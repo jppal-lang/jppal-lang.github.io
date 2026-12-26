@@ -251,6 +251,15 @@ body:not(.tv)::before{content:'';position:fixed;inset:0;z-index:-1;background:li
 .front .side{font-weight:800}
 .front p{margin-top:8px;line-height:1.32}
 .front .power{margin-top:10px;padding:9px 12px;border-left:4px solid #ffc56b;border-radius:0 8px 8px 0;background:#ffc56b24;font-weight:800;font-size:1.12em;line-height:1.28;color:#fff3d6}
+/* Rewers osoby z dzwonnicy: strażnica po lewej, stan głosu po prawej. */
+.card.tower .back{grid-template-rows:1fr auto;align-content:stretch;gap:6px;padding:14px 14px 12px 46%;border:5px solid #ff3b2b;background:linear-gradient(90deg,#0000 30%,#14060aeb 52%),#14060a url(sceny/straznica.webp) 0 0/auto 118% no-repeat;box-shadow:0 0 0 3px #2a0503,0 0 34px #ff3b2b99}
+.card.spent .back{background:linear-gradient(90deg,#14060a99 30%,#14060aeb 52%),#14060a url(sceny/straznica.webp) 0 0/auto 118% no-repeat}
+.card.tower #card-note{display:grid;align-content:center;gap:8px}
+#card-note b{font:600 1.55em/1.05 Grenze,serif;color:#ffc56b}.card.spent #card-note b{color:#ff9d8f}
+#card-note small{font-size:.86em;line-height:1.25;font-weight:400}
+.card.tower #card-hint{font-size:.82em;color:#e4d6c2}
+.card.tower:has(+#actions .huts) :is(#card-hint,small){display:none}.card.tower:has(+#actions .huts) #card-note{font-size:.9em}
+@media(max-height:700px){.card.tower small{display:none}.card.tower #card-note{font-size:.78em}.card.tower:has(+#actions .huts) #card-note{font-size:.72em}}
 @media(max-height:700px){.front .about{padding-top:64px;font-size:.92em}.front strong{font-size:2.7em}}
 .front ul{margin:10px 0 0;padding:10px 0 0 1.1em;border-top:2px solid #f1e6cf33;line-height:1.35}
 .card:has(+#actions .huts){height:clamp(170px,23dvh,210px)}
