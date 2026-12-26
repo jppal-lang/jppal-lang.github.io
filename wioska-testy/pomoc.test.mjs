@@ -12,6 +12,13 @@ test('ściąga: każda postać ma poradę, a „gra od” zgadza się ze składe
   }
 });
 
+test('każda karta zaczyna się od krótkiej mocy, a opowieść jej nie powtarza', () => {
+  for (const [k, r] of Object.entries(ROLES)) {
+    assert.ok(r.power && r.power.length <= 130, k);
+    assert.ok(r.desc && !r.desc.includes(r.power), k);
+  }
+});
+
 test('gotowe pytania trafiają we własną odpowiedź', () => {
   for (const f of FAQ) assert.equal(match(f.q)[0].f, f, f.q);
   assert.equal(match('co jak będzie remis')[0].f.q, 'Co, jeśli jest remis?');

@@ -166,7 +166,7 @@ function render() {
     const trembled = pub.phase === 'dawn' && priv.info.some((i) => i.talisman && i.round === pub.round);
     card.classList.toggle('fresh', fresh);
     html($('front'), `${portrait(priv.role)}<span class="foil"></span><span class="about">${trembled ? TALISMAN : ''}<strong>${r.name}</strong><span class="side">${r.side === 'czarty' ? 'Czarcia banda' : 'Strona wioski'}</span>
-      <p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
+      <p class="power">${r.power}</p><p>${r.desc}</p>${priv.mates.map((m) => `<p><b>${esc(m.name)}</b>: ${m.role}</p>`).join('')}${maskList()}
       ${priv.info.length ? `<ul>${priv.info.map((i) => `<li>${i.day ? 'Dzień' : 'Noc'} ${i.round}. ${esc(i.text)}</li>`).reverse().join('')}</ul>` : ''}</span>`);
     if (plotting()) renderPlot();
     if (pub.phase === 'day') { renderPowers(); renderBots(); }
@@ -184,7 +184,7 @@ function sheet(name) {
   if (name === 'bots') $('bots-log').scrollTop = $('bots-log').scrollHeight;
 }
 function renderGuide() {
-  const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
+  const group = (side, title, kind) => `<h3>${title}</h3>${Object.entries(ROLES).filter(([, r]) => r.side === side && r.kind === kind).map(([k, r]) => `<article><button class="mini ${side === 'czarty' ? 'band' : ''}" data-card="${k}" aria-label="Karta: ${r.name}">${portrait(k)}</button><h4 class="${side === 'czarty' ? 'band' : ''}">${r.name}</h4>${FROM[k] ? `<small>gra od ${FROM[k]} osób</small>` : ''}<p class="power">${r.power}</p><p>${r.desc}</p><p class="tip">${TIPS[k]}</p></article>`).join('')}`;
   html($('guide-body'), `<h3>Jak się gra</h3><ol><li>Nocą każdy wybiera coś na telefonie.</li><li>Rano Guślarz mówi, w czyim domu zgasło światło.</li><li>W dzień rozmawiacie i głosujecie, kto ma odejść.</li><li>Kto odpadł, dalej rozmawia, ale ma już tylko jeden głos do końca gry.</li><li>W dzień karty są zamknięte. Czytaj swoją w nocy i o świcie.</li></ol>
     <p>W wiosce mogą się pojawić 29 postaci. Co grę Guślarz losuje inny skład, zawsze z Czortem i Jasnowidzką.</p>
     ${group('wioska', 'Strona wioski')}${group('wioska', 'Pechowcy, też po stronie wioski', 'pechowiec')}${group('czarty', 'Czarcia banda')}
@@ -202,12 +202,12 @@ function renderPlot() {
   if (!band) {
     html($('plot-body'), '<h3>Dziś nic nie knujesz</h3><p>Popatrz tu jeszcze chwilę dla niepoznaki. Pamiętaj, że Czort ma trzy maski: to postacie, których dziś w wiosce nie ma, a ktoś z bandy może się za nie podawać.</p>');
   } else if (!priv.boss) {
-    html($('plot-body'), priv.masks.length ? `<h3>Twoja maska</h3>${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p></article>`).join('')}<p class="tip">Tej postaci na pewno nie ma dziś w grze, więc nikt ci nie zaprzeczy. Maskę znajdziesz też na swojej karcie.</p>`
+    html($('plot-body'), priv.masks.length ? `<h3>Twoja maska</h3>${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p class="power">${ROLES[m.role].power}</p><p>${ROLES[m.role].desc}</p></article>`).join('')}<p class="tip">Tej postaci na pewno nie ma dziś w grze, więc nikt ci nie zaprzeczy. Maskę znajdziesz też na swojej karcie.</p>`
       : `<h3>${priv.settled ? 'Dziś bez maski' : 'Czort wybiera maski'}</h3><p>${priv.settled ? 'Czort rozdał maski komu innemu. Musisz wymyślić coś po swojemu.' : 'Zajrzyj tu za chwilę. Jeśli dostaniesz maskę, zobaczysz ją też na swojej karcie.'}</p>`);
   } else {
     const wearers = [{ id, name: 'Ty' }, ...priv.mates];
     html($('plot-body'), `<h3>Trzy maski</h3><p>Tych postaci na pewno nie ma dziś w grze. Wybierz, kto za kogo będzie się podawać. Pomocnicy zobaczą swoje maski, gdy naciśniesz „Wiem, kim jestem”.</p>
-      ${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p>${ROLES[m.role].desc}</p><div class="picks">${wearers.map((w) => `<button class="btn" data-mask="${m.i}" data-to="${w.id}" aria-pressed="${w.id === m.to}"${priv.ready ? ' disabled' : ''}>${esc(w.name)}</button>`).join('')}</div></article>`).join('')}`);
+      ${priv.masks.map((m) => `<article><h4>${ROLES[m.role].name}</h4><p class="power">${ROLES[m.role].power}</p><p>${ROLES[m.role].desc}</p><div class="picks">${wearers.map((w) => `<button class="btn" data-mask="${m.i}" data-to="${w.id}" aria-pressed="${w.id === m.to}"${priv.ready ? ' disabled' : ''}>${esc(w.name)}</button>`).join('')}</div></article>`).join('')}`);
   }
 }
 /** Jak Tajna narada: przycisk ma każdy, żeby nikt nie zdradzał się samym telefonem. */
