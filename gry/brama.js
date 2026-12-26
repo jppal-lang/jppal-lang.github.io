@@ -9,7 +9,12 @@ const $ = (id) => document.getElementById(id);
 const load = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* tryb prywatny: tylko ta wizyta */ } };
 
-const PICTURES = [['kot', 'kota'], ['pies', 'psa'], ['czort', 'Czorta']];
+// [plik w gry/, nazwa, kogo lub co wskazać]
+const PICTURES = [
+  ['kot', 'kot', 'kota'], ['pies', 'pies', 'psa'], ['czort', 'Czort', 'Czorta'], ['sowa', 'sowa', 'sowę'],
+  ['kogut', 'kogut', 'koguta'], ['ognisko', 'ognisko', 'ognisko'], ['studnia', 'studnia', 'studnię'], ['chleb', 'chleb', 'chleb'],
+  ['chata', 'chata', 'chatę'], ['dzwon', 'dzwon', 'dzwon'], ['kolo', 'koło młyńskie', 'koło młyńskie'], ['puchar', 'puchar', 'puchar'],
+];
 
 async function hash(pin) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('familiada-swieta:' + pin.trim()));
@@ -33,13 +38,13 @@ function askHuman(error = '') {
   $('czlowiek').hidden = false;
   $('blad').textContent = error;
   const target = PICTURES[Math.floor(Math.random() * PICTURES.length)];
-  $('pyt').textContent = `Wskaż ${target[1]}`;
+  $('pyt').textContent = `Wskaż ${target[2]}`;
   $('obrazki').replaceChildren(...shuffle(PICTURES).map((p) => {
     const b = document.createElement('button');
     b.type = 'button';
     const img = new Image(320, 320);
     img.src = `/gry/${p[0]}.webp`;
-    img.alt = p[0];
+    img.alt = p[1];
     b.append(img);
     b.addEventListener('click', (e) => {
       if (!e.isTrusted) return; // kliknięcie ze skryptu, nie od człowieka

@@ -42,7 +42,9 @@
     #pyt:focus{outline:0}
     .brama button:focus-visible,.brama input:focus-visible{outline:4px solid #f6b04a;outline-offset:4px}
     .blad{min-height:1.4em;margin-top:.6em;color:#ffab98}
-    .obrazki{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.5vw,24px)}
+    .obrazki{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(10px,1.2vw,20px)}
+    .brama:has(#czlowiek:not([hidden])){max-width:46em}
+    @media (max-aspect-ratio:1/1){.obrazki{grid-template-columns:repeat(3,1fr)}}
     .obrazki button{padding:0;border:0;border-radius:10px;overflow:hidden;background:#1b2428;cursor:pointer}
     .obrazki img{display:block;width:100%;height:auto;aspect-ratio:1}
     @media (prefers-reduced-motion:reduce){.plakat img{transition:none}.gra:hover img,.gra:focus-visible img{transform:none}}
