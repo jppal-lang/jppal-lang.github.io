@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" class="zamek">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101619">
   <title>Gry na PROGRAFIT.pl</title>
+  <meta name="robots" content="noindex">
   <meta name="description" content="Gry towarzyskie na telewizor i telefony: Familiada Świąteczna i Moja wioska.">
   <link rel="preload" href="/wioska/fonts/alegreya-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
@@ -32,15 +33,42 @@
     .cale{white-space:nowrap}
     .graj{grid-area:1/2/3/3;padding:.5em 1.15em;border-radius:8px;background:#f6b04a;color:#2b1a04;font-weight:800}
     .gra:hover .graj{background:#ffc976}
+    [hidden],.zamek .wybor{display:none!important}
+    .brama{align-self:center;width:100%;max-width:36em;text-align:center}
+    .brama label,.brama .pyt{display:block;margin:.5em 0 .8em;color:#cdd2cd}
+    .brama input{display:block;width:100%;padding:.35em;border:2px solid #7f8a88;border-radius:8px;background:#1b2428;color:inherit;font:inherit;font-size:2em;text-align:center;letter-spacing:.3em}
+    .brama .wejdz{width:100%;margin-top:.7em;padding:.6em;border:0;border-radius:8px;background:#f6b04a;color:#2b1a04;font:inherit;font-weight:800;cursor:pointer}
+    .brama .pyt{color:inherit;font-size:1.5em;font-weight:800}
+    #pyt:focus{outline:0}
+    .brama button:focus-visible,.brama input:focus-visible{outline:4px solid #f6b04a;outline-offset:4px}
+    .blad{min-height:1.4em;margin-top:.6em;color:#ffab98}
+    .obrazki{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,1.5vw,24px)}
+    .obrazki button{padding:0;border:0;border-radius:10px;overflow:hidden;background:#1b2428;cursor:pointer}
+    .obrazki img{display:block;width:100%;height:auto;aspect-ratio:1}
     @media (prefers-reduced-motion:reduce){.plakat img{transition:none}.gra:hover img,.gra:focus-visible img{transform:none}}
   </style>
 </head>
 <body>
-  <header>
+  <section class="brama" id="brama">
+    <form id="kod" autocomplete="off">
+      <h1>W co gramy?</h1>
+      <label for="pin">Podaj kod dostępu</label>
+      <input id="pin" type="password" inputmode="numeric" maxlength="8" required>
+      <button class="wejdz">Dalej</button>
+    </form>
+    <div id="czlowiek" hidden>
+      <h1>Jesteś człowiekiem?</h1>
+      <p class="pyt" id="pyt" tabindex="-1"></p>
+      <div class="obrazki" id="obrazki"></div>
+    </div>
+    <p class="blad" id="blad" role="alert"></p>
+    <noscript>Włącz JavaScript, żeby wejść.</noscript>
+  </section>
+  <header class="wybor">
     <h1>W co gramy?</h1>
     <p>PROGRAFIT.pl</p>
   </header>
-  <main>
+  <main class="wybor">
     <!-- Nowa gra: skopiuj jeden blok <li>, zmień adres, obrazek 16:9 (gry/nazwa.webp), nazwę i opis. Układ dopasuje się sam. -->
     <ul class="gry">
       <li><a class="gra" href="/swieta/">
@@ -61,5 +89,6 @@
       </a></li>
     </ul>
   </main>
+  <script type="module" src="/gry/brama.js"></script>
 </body>
 </html>
