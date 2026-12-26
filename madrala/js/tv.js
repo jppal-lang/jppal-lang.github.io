@@ -1,9 +1,10 @@
 // Telewizor: prowadzi grę, trzyma prawdę o niej i rozsyła stan do telefonów.
 import * as G from './silnik.js';
 import { CATEGORIES } from './pytania.js';
-import { GUESTS, PELAGIA, CHEESECAKE, TRAP_ART, guest, color } from './rysunki.js';
+import { GUESTS, CHEESECAKE, TRAP_ART, guest, color } from './rysunki.js';
 import { LINES, pick, verdict } from './kwestie.js';
 import { Voice } from './glos.js';
+import { Albert } from './albert.js';
 import { unlockSound, hit, music, duck, setMusic, holdSound } from './dzwieki.js';
 import { Room, makeCode, makeIdentity, sharedKey, idFromPub, pickBroker, unseal, unb64u } from '../../wioska/js/net.js';
 import { $, esc, html, load, save, qrSvg, keepAwake } from '../../wioska/js/dom.js';
@@ -66,17 +67,18 @@ async function onMessage(m) {
   changed();
 }
 
-// ——— Ciotka ———
-function mood(m) { $('ciotka').className = 'ciotka ' + m; }
-/** Ciotka mówi. Obietnica kończy się po ostatnim słowie. */
+// ——— Albert ———
+const albert = new Albert($('albert'));
+const mood = (m) => albert.mood(m);
+/** Albert mówi. Obietnica kończy się po ostatnim słowie. */
 async function talk(text, face = 'mila', shown = text) {
   mood(face);
   $('dymek').hidden = !shown;
   $('dymek').textContent = shown || '';
   duck(true);
-  $('ciotka').classList.add('mowi');
+  albert.talking(true);
   const done = await voice.say(text);
-  if (done) { duck(false); $('ciotka').classList.remove('mowi'); }
+  if (done) { duck(false); albert.talking(false); }
   return done;
 }
 const hush = () => { $('dymek').hidden = true; };
@@ -89,7 +91,7 @@ async function play() {
   const here = () => my === turn && s === game.state && s.left == null;
   const go = () => { if (here()) next(); };
   voice.stop();
-  $('ciotka').classList.remove('mowi');
+  albert.talking(false);
   music(G.round(s)?.kind === 'race' && s.phase !== 'end' ? 'polka' : TUNE[s.phase]);
   duck(false);
   changed();
@@ -179,7 +181,7 @@ function hold(on, title = 'Pauza', about = 'Sernik nie ucieknie.') {
     curtain(null);
     holdSound(false);
     G.resume(s, now());
-    if (s.ends == null) play(); // przerwaną kwestię ciotka mówi od początku
+    if (s.ends == null) play(); // przerwaną kwestię Albert mówi od początku
     else changed();
   }
 }
@@ -325,12 +327,12 @@ async function open(saved) {
   } else play();
 }
 
-$('ciotka').innerHTML = PELAGIA;
+voice.mouth = (level) => albert.mouth(level);
 html($('goscie'), Object.entries(GUESTS).map(([k, g]) => `<div class="miejsce" style="--k:${g[1]}"><div class="talerz">${guest(k)}</div></div>`).join(''));
 $('panel').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b?.id === 'start') begin(); if (b?.id === 'jeszcze') again(); });
 $('otworz').onclick = () => open(null);
 $('pauza').onclick = () => { if (!['lobby', 'end'].includes(game.state.phase)) hold(true); };
-$('koniec').onclick = () => { if (['lobby', 'end'].includes(game.state.phase)) quit(); else hold(true, 'Zakończyć grę?', 'Punkty przepadną, a sernik zje ciotka.'); };
+$('koniec').onclick = () => { if (['lobby', 'end'].includes(game.state.phase)) quit(); else hold(true, 'Zakończyć grę?', 'Punkty przepadną, a sernik zje Albert.'); };
 $('glos').onclick = () => { sound = !sound; save('madrala.glos.v1', sound); buttons(); if (!sound) speechSynthesis?.cancel(); };
 $('muzyka').onclick = () => { songs = !songs; save('madrala.muzyka.v1', songs); buttons(); };
 const old = load(SAVE);

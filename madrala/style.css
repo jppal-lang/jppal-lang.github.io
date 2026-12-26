@@ -1,4 +1,4 @@
-/* Imieniny u ciotki: butelkowozielona tapeta, biały haftowany obrus, buraczkowy róż i żółć sernika. */
+/* Imieniny u Alberta: butelkowozielona tapeta, biały haftowany obrus, buraczkowy róż i żółć sernika. */
 @font-face{font-family:Sansita;src:url(fonts/sansita-swashed-latin-ext-800-normal.woff2) format('woff2');font-weight:800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
 @font-face{font-family:Sansita;src:url(fonts/sansita-swashed-latin-800-normal.woff2) format('woff2');font-weight:800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:Andika;src:url(fonts/andika-latin-ext-400-normal.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0,U+2080-208E}
@@ -34,24 +34,20 @@ html:has(.tv){font-size:min(1vw,1.7778vh)}
 .scena::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg fill='none' stroke='%23246a64' stroke-width='3'%3E%3Cpath d='M60 12c22 18 34 38 34 58S78 108 60 118C42 108 26 90 26 70s12-40 34-58z'/%3E%3Cpath d='M60 118v42M60 0v12M60 40c10 9 14 18 14 28s-6 18-14 24c-8-6-14-14-14-24s4-19 14-28z'/%3E%3C/g%3E%3Cg fill='%23246a64'%3E%3Ccircle cx='60' cy='68' r='6'/%3E%3Ccircle cx='0' cy='140' r='7'/%3E%3Ccircle cx='120' cy='140' r='7'/%3E%3C/g%3E%3C/svg%3E") 0 0/7rem auto}
 .stol{position:absolute;left:0;right:0;bottom:0;height:16.5rem;background:var(--papier);border-top:.35rem solid var(--tusz);z-index:3}
 .stol::before{content:"";position:absolute;left:0;right:0;top:.9rem;height:1.6rem;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='32'%3E%3Cg fill='%23c22a63'%3E%3Cpath d='M20 4l6 6-6 6-6-6zM20 16l6 6-6 6-6-6zM8 10l6 6-6 6-6-6zM32 10l6 6-6 6-6-6z'/%3E%3C/g%3E%3Cpath d='M46 16h28M60 6v20' stroke='%2317534f' stroke-width='4'/%3E%3C/svg%3E") repeat-x center/4rem 1.6rem;opacity:.85}
-.ciotka{position:absolute;left:1.5rem;bottom:15.6rem;width:22rem;z-index:2}
-.pelagia{display:block;width:100%;overflow:visible}
-.pelagia .glowa{transform-origin:200px 330px;animation:kiwa 5s ease-in-out infinite}
-.mowi .glowa{animation-duration:1.4s}
-@keyframes kiwa{0%,100%{transform:rotate(-1.4deg)}50%{transform:rotate(1.8deg) translateY(-3px)}}
-.powieki{transform-origin:200px 178px;animation:mruga 4.7s infinite}
-@keyframes mruga{0%,94%,100%{transform:none}97%{transform:scaleY(1.9)}}
-.u-kpi,.u-zla,.u-mowi{display:none}
-.kpi .u-mila,.zla .u-mila,.mowi .u-mila{display:none}
-.kpi:not(.mowi) .u-kpi,.zla:not(.mowi) .u-zla{display:block}
-.ciotka.mowi .u-kpi,.ciotka.mowi .u-zla{display:none}
-.mowi .u-mowi{display:block;transform-origin:200px 272px;animation:gada .26s ease-in-out infinite alternate}
-@keyframes gada{from{transform:scaleY(.35)}to{transform:scaleY(1.05)}}
-.brwi path{transition:transform .25s;transform-box:fill-box;transform-origin:center}
-.zla .lewa{transform:rotate(22deg) translateY(6px)}.zla .prawa{transform:rotate(-22deg) translateY(6px)}
-.kpi .prawa{transform:translateY(-13px) rotate(-6deg)}
-.zachwyt .lewa,.zachwyt .prawa{transform:translateY(-12px)}
-.zachwyt .powieki{transform:translateY(-9px);animation:none}
+.albert{position:absolute;left:1.6rem;bottom:9.6rem;width:22.5rem;z-index:2}
+.postac{position:relative;transform-origin:50% 100%;animation:oddech 4.6s ease-in-out infinite}
+.albert img{display:block;width:100%}
+.glowa{position:absolute;inset:0;transform-origin:56% 47.5%;animation:kiwa 6s ease-in-out infinite}
+.glowa img{position:absolute;inset:0}
+.oczy,.usta{visibility:hidden}.widac{visibility:visible}
+.mowi .glowa{animation:gada 2.3s ease-in-out infinite}
+.zla .glowa{animation:kreci 1.5s ease-in-out infinite}
+.zachwyt .postac{animation:podskok .62s ease-out 2,oddech 4.6s 1.3s ease-in-out infinite}
+@keyframes oddech{50%{transform:scale(1.006,1.012)}}
+@keyframes kiwa{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(1.3deg)}}
+@keyframes gada{0%,100%{transform:rotate(-1.4deg)}22%{transform:rotate(1.2deg) translateY(.35%)}45%{transform:rotate(-.3deg)}70%{transform:rotate(1.9deg) translateY(.2%)}}
+@keyframes kreci{0%,100%{transform:rotate(-1.9deg)}50%{transform:rotate(1.7deg)}}
+@keyframes podskok{0%,100%{transform:none}40%{transform:translateY(-2.6%) scale(.99,1.02)}}
 .dymek{position:absolute;left:2rem;top:1.6rem;width:27rem;min-height:4rem;display:grid;align-items:center;padding:.8rem 1.2rem;background:var(--papier);border:.25rem solid var(--tusz);border-radius:1.4rem;font-size:1.55rem;z-index:4}
 .dymek::after{content:"";position:absolute;left:8rem;bottom:-1.15rem;width:1.8rem;height:1.8rem;background:var(--papier);border:solid var(--tusz);border-width:0 .25rem .25rem 0;transform:rotate(45deg) skew(12deg,12deg)}
 .panel{position:absolute;left:31rem;right:2.5rem;top:5.4rem;height:32rem;padding:1.8rem 2.4rem;background:var(--papier);border:.3rem solid var(--tusz);border-radius:1.6rem;outline:.18rem dashed var(--burak);outline-offset:-1rem;display:flex;flex-direction:column;justify-content:center;gap:1.2rem;z-index:2}
@@ -123,7 +119,7 @@ html:has(.tv){font-size:min(1vw,1.7778vh)}
 .pulapki span{width:3.4rem;height:3.4rem;padding:.3rem;margin-left:-.6rem;background:var(--sernik);border:.2rem solid var(--tusz);border-radius:50%;animation:skok .4s cubic-bezier(.2,1.5,.4,1)}
 .pulapki svg{width:100%;height:100%;display:block}
 
-.wyscig .stol{height:25rem}.wyscig .ciotka{bottom:24.2rem;width:15rem;left:5rem}
+.wyscig .stol{height:25rem}.wyscig .albert{bottom:20.6rem;width:15rem;left:5rem}
 .wyscig .panel{height:24.6rem;top:4.9rem;padding:1.6rem 2.2rem .9rem;gap:.55rem}.wyscig .panel h2{font-size:2.5rem}.wyscig .odp li{min-height:4.6rem;font-size:1.85rem}
 .wyscig .danie h2{font-size:5rem}
 .tor{position:absolute;inset:3.1rem 14rem .4rem 1.5rem;display:grid;grid-auto-rows:1fr}
@@ -197,4 +193,4 @@ fieldset{border:0}legend{font-weight:700;margin-bottom:.5rem}
 #nitki{width:100%;height:100%;overflow:visible;pointer-events:none}#nitki path{stroke:#bfe8b8;stroke-width:5;stroke-linecap:round}#nitki .ciagnie{stroke:var(--sernik)}
 .nr{display:inline-grid;place-items:center;width:1.7em;height:1.7em;margin-right:.6em;border-radius:50%;background:var(--ziele);color:#fff}
 .pomylka main{animation:nie .35s}@keyframes nie{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
-@media (prefers-reduced-motion:reduce){.pelagia *,.zwyciezca .gosc,.zegar{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.postac,.glowa,.zwyciezca .gosc,.zegar{animation:none!important}}
