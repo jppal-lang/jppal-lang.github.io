@@ -1,0 +1,9 @@
+{
+  "name": "madrala-testy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test silnik.test.mjs",
+    "e2e": "node partia.mjs"
+  }
+}

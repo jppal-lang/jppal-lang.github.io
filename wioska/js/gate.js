@@ -11,12 +11,12 @@ async function hash(pin) {
 }
 
 /** Pokazuje pytanie o kod, jeśli to urządzenie nie jest odblokowane. Kończy się po poprawnym kodzie. */
-export function requirePin() {
+export function requirePin(title = 'Moja wioska') {
   if (load(KEY) === PIN_HASH) return Promise.resolve();
   const box = document.createElement('form');
   box.className = 'gate';
   box.autocomplete = 'off';
-  box.innerHTML = `<h1>Moja wioska</h1><label for="pin">Podaj kod dostępu</label>
+  box.innerHTML = `<h1>${title}</h1><label for="pin">Podaj kod dostępu</label>
     <input id="pin" type="password" inputmode="numeric" maxlength="8" required>
     <button class="btn main">Wejdź</button><p role="alert"></p>`;
   document.body.append(box);
