@@ -1,0 +1,55 @@
+/* Kaseta: ciemny brąz taśmy, kremowa etykieta, pomidor i błękit to dwie strony pojedynku. */
+@font-face{font-family:Titan;src:url(fonts/titan-one-latin-ext-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Titan;src:url(fonts/titan-one-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Figtree;src:url(fonts/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+:root{--tlo:#24130f;--tasma:#3a2019;--krem:#fff1d0;--tusz:#24130f;--a:#ff6242;--b:#5cc2ff;--cichy:#d9bfa4}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--tlo);color:var(--krem);font:500 clamp(1rem,.8rem + .55vw,1.5rem)/1.35 Figtree,system-ui,sans-serif}
+h1{font:400 clamp(2.2rem,1.4rem + 3vw,4.6rem)/1 Titan,Figtree,sans-serif}
+h2{font-weight:900;font-size:1.5em;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+.btn{padding:.55em 1.1em;border:0;border-radius:.5em;background:var(--tasma);color:var(--krem);font-weight:800;cursor:pointer}
+.btn:hover{background:#4e2d23}
+.btn.glowny{background:var(--krem);color:var(--tusz)}
+.btn.glowny:hover{background:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:4px solid var(--b);outline-offset:3px}
+.rzad{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.blad{color:#ffb49f;font-weight:700}
+.gate{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:.7em;background:var(--tlo);text-align:center}
+.gate input{width:8em;padding:.3em;border:3px solid var(--cichy);border-radius:.4em;background:var(--tasma);text-align:center;letter-spacing:.3em;font-size:1.6em}
+
+/* Przygotowanie */
+.start{max-width:60rem;min-height:100vh;margin:auto;padding:4vmin;display:grid;align-content:center;gap:1.1em}
+.start>p{max-width:42em}
+.kroki{list-style:none;padding:0;display:grid;gap:.6em}
+.kroki li{display:grid;grid-template-columns:1fr auto;gap:.3em 1em;align-items:center;padding:.9em 1.1em;border-radius:.6em;background:var(--tasma)}
+.kroki b{font-weight:900}
+.kroki p{color:var(--cichy);font-size:.88em}
+.kroki li.jest .btn{background:#2f6b45}
+.kroki .caly{grid-column:1/-1}
+.mierniki{display:grid;grid-template-columns:auto 1fr;gap:.35em .8em;align-items:center;font-size:.88em}
+.mierniki i{height:.8em;border-radius:.4em;background:linear-gradient(90deg,var(--k) calc(var(--v,0)*100%),#ffffff1c 0)}
+select{max-width:100%;padding:.4em .6em;border:2px solid var(--cichy);border-radius:.4em;background:var(--tlo)}
+
+/* Scena: film po lewej, kaseta po prawej, ścieżka przez całą szerokość */
+.scena{height:100vh;height:100dvh;display:grid;grid-template:minmax(0,1fr) 30vh auto/minmax(0,1fr) 30vw;gap:1.6vmin;padding:1.6vmin}
+.film{position:relative;min-height:0;display:grid;place-items:center}
+.film>*{height:100%;width:auto;max-width:100%;aspect-ratio:16/9;border:0;border-radius:.5rem;background:#000}
+.sciezka{grid-column:1/-1;width:100%;height:100%;min-height:0;border-radius:.5rem;background:#1a0d0a}
+.pasek{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
+.pasek p{flex:1;min-width:12em;color:var(--cichy)}
+.kaseta{display:flex;flex-direction:column;min-height:0;border-radius:1rem;background:var(--krem);color:var(--tusz);padding:1.1em;gap:.7em;overflow:hidden}
+.kaseta h2{overflow-wrap:anywhere}
+.szpule{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.8em;align-items:center;border-radius:.7rem;background:var(--tasma);color:var(--krem);padding:.8em}
+.szpula{display:grid;justify-items:center;gap:.35em;text-align:center;font-weight:800;min-width:0}
+.szpula svg{width:min(100%,17vh)}
+.szpula .kolo{transform-origin:50px 50px}
+.szpula.kreci .kolo{animation:krec 2.4s linear infinite}
+.szpula output{font:400 2em/1 Titan,sans-serif;color:var(--k)}
+.szpula small{color:var(--cichy);font-weight:600;font-size:.78em}
+@keyframes krec{to{transform:rotate(360deg)}}
+@media (max-aspect-ratio:1/1){.scena{height:auto;min-height:100vh;grid-template:auto auto 34vh auto/1fr}.film>*{width:100%;height:auto}}
+@media (prefers-reduced-motion:reduce){.szpula.kreci .kolo{animation:none}}

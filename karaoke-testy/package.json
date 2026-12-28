@@ -1,0 +1,9 @@
+{
+  "name": "karaoke-testy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test silnik.test.mjs ocena.test.mjs",
+    "e2e": "node partia.mjs"
+  }
+}
