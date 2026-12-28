@@ -5,7 +5,8 @@ Domowe karaoke na laptopie podłączonym do telewizora: film z YouTube, pod nim 
 - `karaoke/js/silnik.js`: turniej. Nikt nie odpada, przegrani grają między sobą o niższe miejsca.
 - `karaoke/js/piosenki.js`: tytuły i identyfikatory filmów (bez tekstów i nagrań).
 - `karaoke/js/ocena.js`: wysokość głosu, melodia z podkładu, punkty. `mikrofon.js`: jeden lub dwa mikrofony (RØDE Split) i dźwięk karty.
-- `karaoke/js/sciezka.js`: rysowanie ścieżki. Ścieżka powstaje z podkładu przy pierwszym odtworzeniu albo z głosu („Zapisz ten śpiew jako ścieżkę”) i zostaje w przeglądarce. Punkty według nut liczą się tylko przy ścieżce z głosu; inaczej głos porównywany jest z dźwiękami podkładu.
+- `karaoke/js/sciezka.js`: rysowanie ścieżki. Nuty powstają z podkładu, gdy gra przesłucha film w dwukrotnym tempie („Przygotuj nuty”), albo z głosu („Zrób z tego śpiewu nuty”). Ścieżka zostaje w przeglądarce. Punkty według nut liczą się tylko przy ścieżce z głosu; inaczej głos porównywany jest z dźwiękami podkładu.
+- `karaoke/js/scena.js`: światła, publiczność, iskry, konfetti i dźwięki sceny, wszystko w kodzie.
 - Dźwięk nie jest nagrywany ani wysyłany. Zero AI i płatnych usług.
 
 ```

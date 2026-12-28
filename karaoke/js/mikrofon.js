@@ -60,10 +60,12 @@ export class Music {
   get live() { return this.track?.readyState === 'live'; }
 
   read() {
-    if (!this.live) return { chord: null, lead: null };
+    if (!this.live) return { chord: null, lead: null, vol: 0 };
     this.ear.getFloatFrequencyData(this.db);
     const hz = this.ctx.sampleRate / this.ear.fftSize;
-    return { chord: chroma(this.db, hz), lead: lead(this.db, hz) };
+    this.wave ||= new Float32Array(1024);
+    this.ear.getFloatTimeDomainData(this.wave);
+    return { chord: chroma(this.db, hz), lead: lead(this.db, hz), vol: Math.min(1, loudness(this.wave) * 4) };
   }
 
   close() { this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }

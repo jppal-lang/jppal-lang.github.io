@@ -24,8 +24,9 @@ function stub({ dead, length }) {
     constructor(el, o) { const f = document.createElement('div'); f.textContent = 'film ' + o.videoId; f.style.cssText = 'display:grid;place-items:center;color:#fff'; el.replaceWith(f); this.f = f; this.ev = o.events; this.base = 0; this.state = 5; window.__film = this; setTimeout(() => { this.ev.onReady({}); this.cueVideoById(o.videoId); }, 50); }
     cueVideoById(id) { this.id = id; this.f.textContent = 'film ' + id; this.base = 0; this.state = 5; if (dead.includes(id)) setTimeout(() => this.ev.onError({ data: 150 }), 60); }
     set(s) { if (this.state === 1 && s !== 1) this.base = this.t(); this.state = s; if (s === 1) this.from = performance.now(); this.ev.onStateChange({ data: s }); }
-    t() { return this.state === 1 ? this.base + (performance.now() - this.from) / 1000 : this.base; }
-    playVideo() { clearTimeout(this.end); this.set(1); this.end = setTimeout(() => this.state === 1 && this.set(0), length * 1000); }
+    t() { return this.state === 1 ? this.base + (performance.now() - this.from) / 1000 * (this.r || 1) : this.base; }
+    setPlaybackRate(r) { this.r = r; } getDuration() { return length; }
+    playVideo() { clearTimeout(this.end); this.set(1); this.end = setTimeout(() => this.state === 1 && this.set(0), length * 1000 / (this.r || 1)); }
     pauseVideo() { clearTimeout(this.end); this.set(2); }
     seekTo(t) { this.base = t; this.from = performance.now(); }
     getCurrentTime() { return Math.floor(this.t() * 5) / 5; }

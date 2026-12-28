@@ -78,6 +78,16 @@ export function toNotes(frames, tune = 0) {
   });
   return out.filter((n) => n[1] - n[0] >= 0.12).map((n) => [+n[0].toFixed(2), +(n[1] + 0.05).toFixed(2), n[2]]);
 }
+/** Melodia z podkładu bywa poszarpana: sprowadza skoki o oktawę i wycina pojedyncze pomyłki. */
+export function tidy(frames) {
+  let base = null;
+  const near = frames.map(([t, m]) => {
+    if (base != null) { while (m - base > 8) m -= 12; while (base - m > 8) m += 12; }
+    base = base == null ? m : base + (m - base) * 0.06;
+    return [t, m];
+  });
+  return near.map(([t], i) => { const w = near.slice(Math.max(0, i - 3), i + 4).map((f) => f[1]).sort((a, b) => a - b); return [t, w[w.length >> 1]]; });
+}
 /** Odległość od nuty w półtonach, bez względu na oktawę: od -6 do 6. */
 export const miss = (midi, note) => { const d = (((midi - note) % 12) + 12) % 12; return d > 6 ? d - 12 : d; };
 
