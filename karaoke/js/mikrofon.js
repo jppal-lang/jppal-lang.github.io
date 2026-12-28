@@ -1,6 +1,6 @@
 // Uszy gry: mikrofon (jeden albo dwa w osobnych kanałach, jak RØDE w trybie Split) i dźwięk karty z podkładem.
 // Wszystko liczy się na tym urządzeniu. Nic nie jest nagrywane ani wysyłane.
-import { pitch, loudness, chroma, lead } from './ocena.js';
+import { pitch, loudness, chroma, salience, loudest, centre } from './ocena.js';
 
 export const inputs = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
 
@@ -45,7 +45,7 @@ export class Mic {
 export class Music {
   async open() {
     this.close();
-    this.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
+    this.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
     this.track = this.stream.getAudioTracks()[0];
     if (!this.track) { this.close(); throw new Error('bez dźwięku'); }
     this.ctx = new AudioContext();
@@ -53,19 +53,29 @@ export class Music {
     this.ear = this.ctx.createAnalyser();
     this.ear.fftSize = 8192;
     this.ear.smoothingTimeConstant = 0;
-    this.ctx.createMediaStreamSource(new MediaStream([this.track])).connect(this.ear);
+    const src = this.ctx.createMediaStreamSource(new MediaStream([this.track]));
+    src.connect(this.ear);
+    // różnica kanałów: to, czego nie ma na środku stereo
+    this.edge = new AnalyserNode(this.ctx, { fftSize: 8192, smoothingTimeConstant: 0 });
+    const pair = new ChannelSplitterNode(this.ctx, { numberOfOutputs: 2 });
+    const [plus, minus] = [0.5, -0.5].map((gain) => new GainNode(this.ctx, { gain }));
+    const both = new GainNode(this.ctx, { channelCount: 2, channelCountMode: 'explicit' });
+    src.connect(both).connect(pair); pair.connect(plus, 0); pair.connect(minus, 1); plus.connect(this.edge); minus.connect(this.edge);
+    this.rim = new Float32Array(this.edge.frequencyBinCount);
     this.db = new Float32Array(this.ear.frequencyBinCount);
   }
 
   get live() { return this.track?.readyState === 'live'; }
 
   read() {
-    if (!this.live) return { chord: null, lead: null, vol: 0 };
+    if (!this.live) return { chord: null, sal: null, lead: null, vol: 0 };
     this.ear.getFloatFrequencyData(this.db);
+    this.edge.getFloatFrequencyData(this.rim);
     const hz = this.ctx.sampleRate / this.ear.fftSize;
     this.wave ||= new Float32Array(1024);
     this.ear.getFloatTimeDomainData(this.wave);
-    return { chord: chroma(this.db, hz), lead: lead(this.db, hz), vol: Math.min(1, loudness(this.wave) * 4) };
+    const sal = salience(centre(this.db, this.rim), hz);
+    return { chord: chroma(this.db, hz), sal, lead: loudest(sal), vol: Math.min(1, loudness(this.wave) * 4) };
   }
 
   close() { this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }

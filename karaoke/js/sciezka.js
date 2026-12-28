@@ -4,8 +4,11 @@ import { load, save } from '../../wioska/js/dom.js';
 
 const KEY = 'karaoke.sciezki.v1';
 /** Ścieżki zostają w tej przeglądarce. { nuty, z: 'glos' | 'muzyka' } dla filmu o tym identyfikatorze. */
-export const getPath = (id) => load(KEY)?.[id] || null;
-export function keepPath(id, notes, from) { save(KEY, { ...load(KEY), [id]: { nuty: notes, z: from } }); }
+export function getPath(id) { const p = load(KEY)?.[id]; return p?.wer === 2 ? p : null; } // starsze ścieżki powstały ze złym zegarem
+export function keepPath(id, notes, from) { save(KEY, { ...load(KEY), [id]: { nuty: notes, z: from, wer: 2 } }); }
+export function replacePath(id, path) { save(KEY, { ...load(KEY), [id]: path }); }
+/** Przesuwa nuty w miejscu, więc ekran i punktacja widzą to samo. */
+export function slide(notes, by) { for (const n of notes) { n[0] += by; n[1] += by; } }
 export function dropPath(id) { const all = load(KEY) || {}; delete all[id]; save(KEY, all); }
 
 const FRAME = 0.05;
@@ -28,7 +31,7 @@ export class Lane {
     const hit = near ? Math.abs(off) < 0.8 : null;
     this.trail[side].push([t, ref + off, hit]);
     if (hit && gap < 0.15) {
-      const k = near[0];
+      const k = near;
       const f = this.fill[side].get(k) || [];
       f.push(t); this.fill[side].set(k, f);
       this.onHit(side, this.now, this.y(ref), this.streak[side]);
@@ -41,9 +44,9 @@ export class Lane {
     for (const n of this.notes) {
       if (n[1] > t - 0.3) break;
       for (const side of this.sides) {
-        if (this.done[side].has(n[0])) continue;
-        this.done[side].add(n[0]);
-        const share = (this.fill[side].get(n[0])?.length || 0) * FRAME / (n[1] - n[0]);
+        if (this.done[side].has(n)) continue;
+        this.done[side].add(n);
+        const share = (this.fill[side].get(n)?.length || 0) * FRAME / (n[1] - n[0]);
         this.streak[side] = share > 0.45 ? this.streak[side] + 1 : 0;
         this.onNote(side, this.streak[side]);
       }
@@ -78,7 +81,7 @@ export class Lane {
     const pill = (a, b, cy, tall) => { g.beginPath(); g.roundRect(a, cy - tall / 2, Math.max(tall * 0.6, b - a), tall, tall / 2); };
     for (const n of list) {
       const a = x(n[0]) + 1.5; const b = x(n[1]) - 1.5; const cy = y(n[2]);
-      const long = n[1] - n[0] > 0.9; // długa nuta: złota
+      const long = n[4] ?? n[1] - n[0] > 0.9; // długa nuta: złota
       const soon = n[1] >= t && n[0] <= t;
       g.shadowColor = long ? '#ffcf5a' : '#ffffff'; g.shadowBlur = soon ? 26 : long ? 14 : 0;
       pill(a, b, cy, thick);
@@ -87,7 +90,7 @@ export class Lane {
       // połówki nuty wypełniają się kolorami trafiających osób
       const two = this.sides.length > 1;
       for (const side of this.sides) {
-        const f = this.fill[side].get(n[0]);
+        const f = this.fill[side].get(n);
         if (!f) continue;
         g.save(); pill(a, b, cy, thick); g.clip();
         g.fillStyle = `rgb(${this.colors[side]})`;
@@ -95,6 +98,17 @@ export class Lane {
         for (const s of f) g.fillRect(x(s - FRAME), top, x(s + FRAME * 0.6) - x(s - FRAME), tall);
         g.restore();
       }
+    }
+    // sylaby pod nutami, jeśli są w pliku
+    const font = Math.min(30, Math.max(17, h * 0.1));
+    g.font = `700 ${font}px Figtree,system-ui,sans-serif`; g.textBaseline = 'top'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#12060f';
+    let edge = -99;
+    for (const n of list) {
+      if (!n[3] || n[3] === '~') continue;
+      const at = Math.max(edge, x(n[0]) + 2); const low = Math.min(h - font - 4, y(n[2]) + thick / 2 + 4);
+      g.fillStyle = n[1] < t ? '#ffffff66' : n[0] <= t ? '#ffcf5a' : '#fff3dc';
+      g.strokeText(n[3], at, low); g.fillText(n[3], at, low);
+      edge = at + g.measureText(n[3]).width + 5;
     }
     // głosy: świecące wstęgi
     g.lineCap = g.lineJoin = 'round';

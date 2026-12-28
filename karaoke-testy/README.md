@@ -5,7 +5,9 @@ Domowe karaoke na laptopie podłączonym do telewizora: film z YouTube, pod nim 
 - `karaoke/js/silnik.js`: turniej. Nikt nie odpada, przegrani grają między sobą o niższe miejsca.
 - `karaoke/js/piosenki.js`: tytuły i identyfikatory filmów (bez tekstów i nagrań).
 - `karaoke/js/ocena.js`: wysokość głosu, melodia z podkładu, punkty. `mikrofon.js`: jeden lub dwa mikrofony (RØDE Split) i dźwięk karty.
-- `karaoke/js/sciezka.js`: rysowanie ścieżki. Nuty powstają z podkładu, gdy gra przesłucha film w dwukrotnym tempie („Przygotuj nuty”), albo z głosu („Zrób z tego śpiewu nuty”). Ścieżka zostaje w przeglądarce. Punkty według nut liczą się tylko przy ścieżce z głosu; inaczej głos porównywany jest z dźwiękami podkładu.
+- `karaoke/js/sciezka.js`: rysowanie ścieżki. Nuty są z pliku UltraStar (dokładne, z sylabami), z głosu („Zrób z tego śpiewu nuty”) albo ze słuchu: gra przesłuchuje film w tempie 1,5 i śledzi wokal ze środka stereo. Według nut punktują tylko dwie pierwsze; przy nutach ze słuchu głos porównywany jest z dźwiękami podkładu.
+- `karaoke/js/tekst.js`: plik UltraStar, słowa z czasem z bazy LRCLIB (pobierane w chwili gry), wyświetlanie. Na stronie nie ma żadnych tekstów; wszystko zostaje w przeglądarce.
+- Synchronizacja: `youtube.js` (`Clock` wygładza skokowy zegar odtwarzacza), `opoznienie.js` (piski mierzą opóźnienie głośników i mikrofonu), `ocena.js` (`fit` szuka miejsca pliku w filmie, `align` dosuwa nuty do śpiewu). Ręcznie: Enter przy pierwszym słowie, strzałki po 50 ms.
 - `karaoke/js/scena.js`: światła, publiczność, iskry, konfetti i dźwięki sceny, wszystko w kodzie.
 - Dźwięk nie jest nagrywany ani wysyłany. Zero AI i płatnych usług.
 

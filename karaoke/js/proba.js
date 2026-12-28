@@ -2,8 +2,10 @@
 import { SONGS } from './piosenki.js';
 import { Video } from './youtube.js';
 import { Mic, Music, inputs } from './mikrofon.js';
-import { Judge, toNotes, tidy } from './ocena.js';
-import { Lane, getPath, keepPath, dropPath } from './sciezka.js';
+import { Judge, toNotes, align, melody, fit } from './ocena.js';
+import { measure } from './opoznienie.js';
+import { Lane, getPath, keepPath, dropPath, slide, replacePath } from './sciezka.js';
+import { getFile, keepFile, getLines, keepLines, decode, parseUltra, findLines, pickLines, slideLines, Words } from './tekst.js';
 import { Stage, sound } from './scena.js';
 import { $, esc, html, load as read, save, keepAwake } from '../../wioska/js/dom.js';
 import { requirePin } from '../../wioska/js/gate.js';
@@ -17,7 +19,12 @@ const lane = new Lane($('sciezka'), COLORS, {
   onHit: (side, x, y, streak) => { const r = $('sciezka').getBoundingClientRect(); stage.spark(r.left + x, r.top + y, COLORS[side], streak > 4 ? 3 : 1); },
   onNote: (side, streak) => shout(side, streak),
 });
-const LAG = 0.09; // o tyle sekund spóźnia się rozpoznanie dźwięku podkładu
+// Opóźnienia w sekundach względem zegara filmu, mierzone na starcie: karta = kiedy gra słyszy podkład, petla = kiedy mikrofon słyszy głośniki.
+const lag = { karta: 0.05, petla: 0.12 };
+const WINDOW = 0.085; // rozpoznany dźwięk podkładu to środek okna, które właśnie minęło
+const MIC = 0.04; // tyle z pętli to sam mikrofon, reszta to droga do głośników
+const SLOW = 1.5; // tempo przesłuchania
+const heardNow = () => video.time() - Math.max(0, lag.petla - MIC); // co w tej chwili słychać w pokoju
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 let film = 0;
@@ -30,13 +37,20 @@ let heard = [];
 let begun = 0;
 let last = 0;
 let dead = 0;
+const words = new Words($('slowa'));
+let file = null; // dokładne nuty i słowa z pliku UltraStar
+let found = []; // słowa znalezione w LRCLIB
+let lyric = null; // { linie, pewne } dla tego filmu
+let chords = [];
+let tried = 0;
+let voiced = []; // śpiew do samoczynnego dosuwania nut
 const names = ['Pierwsza osoba', 'Druga osoba'];
 const together = () => mic.split;
 const singing = (i) => together() || turn === i;
 
 const video = new Video($('film'), {
   onDead: () => {
-    if (phase === 'start') return;
+    if (['start', 'pomiar'].includes(phase)) return;
     if (++dead >= song.ids.length) { phase = 'gotowe'; buttons(); $('dalej').disabled = true; say('YouTube nie pozwala tu odtworzyć żadnego z filmów z tą piosenką.'); return; }
     swap('Tego filmu YouTube nie pozwala tu odtworzyć, biorę następny.');
   },
@@ -62,13 +76,71 @@ $('muz').onclick = async () => {
 };
 for (const i of [0, 1]) $('imie' + i).value = read('karaoke.imiona.v1')?.[i] || '';
 
+// ——— Nuty i słowa ———
+const plikStan = (text, ok) => { $('plik-stan').textContent = text; $('k-plik').classList.toggle('jest', ok); };
+function describe() {
+  if (file) plikStan(`Mam dokładne nuty ze słowami (${file.nuty.length} nut).`, true);
+  else plikStan(found.length ? 'Słowa znalezione. Nuty ułożę ze słuchu, a z pliku UltraStar będą dokładne.' : 'Nie znalazłem słów. Plik UltraStar da i słowa, i dokładne nuty.', !!found.length);
+}
+async function readFile(blob) {
+  const text = decode(await blob.arrayBuffer());
+  const got = parseUltra(text);
+  if (!got) { const no = 'To nie jest plik tekstowy UltraStar. W paczce z piosenką szukaj pliku .txt.'; if (phase === 'start') plikStan(no, false); else say(no); return; }
+  file = got;
+  keepFile(song.title, text);
+  for (const id of song.ids) { dropPath(id); keepLines(id, null); }
+  describe();
+  if (phase === 'gotowe') { path = null; lyric = null; show(); ready('Plik wczytany.'); }
+}
+$('plik').onchange = (e) => { if (e.target.files[0]) readFile(e.target.files[0]); };
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); const f = [...e.dataTransfer.files].find((x) => /\.txt$/i.test(x.name)); if (f && ['start', 'gotowe'].includes(phase)) readFile(f); });
+file = parseUltra(getFile(song.title) || '');
+const search = findLines(song).then((x) => { found = x; if (phase === 'start') describe(); });
+
+/** Nuty na ekran. Gdy słowa pasują do filmu, nuty ze słuchu poza śpiewem (solówki, wstęp) znikają. */
+function shown() {
+  if (!path) return null;
+  if (path.z !== 'muzyka' || !lyric?.pewne) return path.nuty;
+  return path.nuty.filter((n) => lyric.linie.some((l) => n[1] > l.a - 0.15 && n[0] < l.b + 0.4));
+}
+function show() { lane.reset(shown()); words.set(lyric?.linie || null); }
+/** Słowa dobieramy do długości filmu, a tę YouTube podaje dopiero po starcie. */
+function pickWords() {
+  if (lyric?.pewne || file) return;
+  lyric = pickLines(found, video.total) || lyric;
+}
+const store = () => { if (path) replacePath(song.ids[film], path); if (lyric) keepLines(song.ids[film], lyric); };
+/** Nuty i słowa z pliku, przesunięte na swoje miejsce w tym filmie. */
+function useFile(shift) {
+  const copy = structuredClone(file);
+  slide(copy.nuty, shift); slideLines(copy.linie, shift);
+  keepPath(song.ids[film], copy.nuty, 'plik');
+  path = getPath(song.ids[film]);
+  lyric = { linie: copy.linie, pewne: true };
+  store();
+  show();
+}
+
 // ——— Przebieg ———
 const say = (text) => { $('stan').textContent = text; };
 const who = () => (together() ? 'Śpiewacie razem, każde do swojego mikrofonu.' : `Śpiewa ${names[turn]}.`);
+async function calibrate() {
+  phase = 'pomiar';
+  buttons();
+  $('dalej').disabled = true;
+  say('Cicho przez trzy sekundy: puszczam piski i mierzę, o ile spóźnia się dźwięk.');
+  const got = await measure({ ...(mic.live ? { lewy: mic.ears[0], prawy: mic.ears[1] } : {}), ...(music.live ? { karta: music.ear } : {}) });
+  const loop = [got.lewy, got.prawy].filter((x) => x != null && x > -0.05 && x < 1.2);
+  if (got.karta != null && Math.abs(got.karta) < 1) lag.karta = got.karta;
+  if (loop.length) lag.petla = Math.min(...loop);
+  return loop.length ? `Dźwięk wyrównany (opóźnienie ${Math.round(lag.petla * 1000)} ms).` : 'Mikrofon nie usłyszał pisków. Zbliż go do głośnika i kliknij „Wyrównaj dźwięk”.';
+}
 async function load(note = '') {
   phase = 'gotowe';
   path = getPath(song.ids[film]);
-  lane.reset(path?.nuty || null);
+  lyric = getLines(song.ids[film]);
+  show();
   stars();
   buttons();
   $('dalej').disabled = true;
@@ -76,47 +148,64 @@ async function load(note = '') {
   const id = song.ids[film];
   try { await video.open(id); } catch { say('Nie mogę połączyć się z YouTube. Sprawdź internet i kliknij „Inny film”.'); return; }
   if (id !== song.ids[film] || phase !== 'gotowe') return;
+  await search;
+  if (id !== song.ids[film] || phase !== 'gotowe') return;
+  if (!lyric) { pickWords(); show(); }
   ready(note);
 }
 function ready(note = '') {
   phase = 'gotowe';
   stage.mood = 'czeka';
   $('dalej').disabled = false;
-  const hint = path ? who() : music.live ? 'Najpierw posłucham piosenki w dwukrotnym tempie i ułożę z niej nuty.' : `${who()} Bez dźwięku karty nie pokażę nut, ale czystość ocenię.`;
+  const hint = path ? who() : music.live && file ? 'Najpierw posłucham piosenki i znajdę w niej miejsce nut z pliku.' : music.live ? 'Najpierw posłucham piosenki w szybszym tempie i ułożę z niej nuty.' : `${who()} ${file ? 'Gdy zacznie się śpiew, naciśnij Enter, a nuty trafią na miejsce.' : 'Bez dźwięku karty nie pokażę nut, ale czystość ocenię.'}`;
   say(`${note} ${hint}`.trim());
   buttons();
 }
 function swap(note) { video.stop(); film = (film + 1) % song.ids.length; turn = 0; totals = [null, null]; load(note); }
 function buttons() {
   const learn = phase === 'gotowe' && !path && music.live;
-  $('dalej').hidden = ['odliczanie', 'wynik'].includes(phase);
+  $('dalej').hidden = ['odliczanie', 'wynik', 'pomiar'].includes(phase);
   $('dalej').textContent = phase === 'spiew' ? 'Kończymy' : phase === 'nauka' ? 'Wystarczy, śpiewamy' : learn ? 'Przygotuj nuty' : 'Śpiewamy';
   $('odrazu').hidden = !learn;
   $('kasuj').hidden = !path || phase !== 'gotowe';
   $('inny').hidden = !['gotowe', 'nauka'].includes(phase);
+  $('zmierz').hidden = phase !== 'gotowe';
+  $('dosun').hidden = !(path || lyric) || !['gotowe', 'spiew'].includes(phase);
+  $('tu').hidden = phase !== 'spiew';
   $('postep').hidden = !['nauka', 'spiew'].includes(phase);
 }
 
 /** Szybkie przesłuchanie: z podkładu powstaje ścieżka, więc nuty płyną z wyprzedzeniem już za pierwszym razem. */
 function learn() {
-  phase = 'nauka'; heard = []; last = 0; begun = performance.now();
+  phase = 'nauka'; heard = []; chords = []; tried = 0; last = 0; begun = performance.now();
   lane.reset(null); lane.sides = [];
-  say('Słucham piosenki i układam nuty. Możecie w tym czasie rozgrzać gardła.');
-  video.play(0, 2);
+  words.set(null);
+  say(file ? 'Słucham piosenki i szukam miejsca dla nut z pliku.' : 'Słucham piosenki i układam nuty. Możecie w tym czasie rozgrzać gardła.');
+  video.play(0, SLOW);
   buttons();
 }
 function learned() {
-  const notes = toNotes(tidy(heard));
   phase = 'gotowe';
+  if (file) {
+    const { shift, sure } = fit(chords, file.nuty);
+    video.stop();
+    useFile(shift);
+    ready(sure > 1.08 ? 'Gotowe, nuty i słowa z pliku leżą na swoim miejscu.' : 'Nie jestem pewien, gdzie zaczyna się śpiew. Gdy ruszy, naciśnij Enter.');
+    return;
+  }
+  pickWords();
   video.stop();
-  if (notes.length < 9) { ready('Nie wyłapałem melodii z tego filmu. Możecie śpiewać bez nut albo wziąć inny film.'); return; }
+  const notes = toNotes(melody(heard));
+  if (notes.length < 9) { show(); ready('Nie wyłapałem melodii z tego filmu. Możecie śpiewać bez nut albo wziąć inny film.'); return; }
   keepPath(song.ids[film], notes, 'muzyka');
   path = getPath(song.ids[film]);
-  lane.reset(path.nuty);
-  ready(`Gotowe, ułożyłem ${notes.length} nut.`);
+  store();
+  show();
+  ready(`Gotowe, ułożyłem ${lane.notes.length} nut.`);
 }
 
 async function sing() {
+  if (file && !path) useFile(0); // bez dźwięku karty miejsce wskaże Enter
   phase = 'odliczanie';
   if (together()) totals = [null, null]; else totals[turn] = null;
   buttons(); stars();
@@ -126,9 +215,9 @@ async function sing() {
   $('licznik').hidden = true;
   phase = 'spiew';
   stage.mood = 'spiew';
-  judge = new Judge(together(), path?.z === 'glos' ? path.nuty : null);
-  heard = []; last = 0;
-  lane.reset(path?.nuty || null);
+  judge = new Judge(together(), ['glos', 'plik'].includes(path?.z) ? path.nuty : null);
+  heard = []; voiced = []; last = 0;
+  show();
   lane.sides = together() ? [0, 1] : [turn];
   begun = performance.now();
   video.play();
@@ -139,7 +228,7 @@ async function finish() {
   const until = video.time() || Infinity;
   video.fade();
   buttons();
-  const r = judge.result(until);
+  const r = judge.result(until - lag.petla);
   if (together()) totals = r; else totals[turn] = r[turn];
   stage.power = [0, 0];
   $('scena').classList.add('pusta');
@@ -184,7 +273,7 @@ $('oglosz').addEventListener('click', (e) => {
   $('scena').classList.remove('pusta');
   stage.winner = null;
   if (a === 'jeszcze') { totals = [null, null]; turn = 0; stars(); }
-  lane.reset(path?.nuty || null);
+  show();
   sing();
 });
 /** Najdokładniejsza ścieżka: melodia zaśpiewana czysto przez kogoś z domu. */
@@ -200,7 +289,7 @@ function pattern(button) {
 $('graj').onclick = () => {
   [0, 1].forEach((i) => { names[i] = $('imie' + i).value.trim() || names[i]; });
   save('karaoke.imiona.v1', [0, 1].map((i) => $('imie' + i).value.trim()));
-  $('start').hidden = true; $('scena').hidden = false; keepAwake(); load();
+  $('start').hidden = true; $('scena').hidden = false; keepAwake(); stars(); calibrate().then(load);
 };
 $('dalej').onclick = () => {
   if (phase === 'spiew') finish();
@@ -210,7 +299,48 @@ $('dalej').onclick = () => {
 };
 $('odrazu').onclick = () => sing();
 $('inny').onclick = () => { dead = 0; swap(''); };
-$('kasuj').onclick = () => { dropPath(song.ids[film]); path = null; lane.reset(null); ready('Nuty usunięte.'); };
+$('zmierz').onclick = async () => ready(await calibrate());
+function move(by, notes = true) {
+  if (notes && path) slide(path.nuty, by);
+  if (lyric) slideLines(lyric.linie, by);
+  words.at = -1;
+  store();
+}
+/** Ręczne dosunięcie nut i słów. Od tej chwili gra nie poprawia ich już sama. */
+let hand = 0;
+function nudge(by) {
+  if (!(path || lyric) || !['gotowe', 'spiew'].includes(phase)) return;
+  move(by);
+  if (path) path.reka = 1;
+  store();
+  hand = +(hand + by).toFixed(2);
+  say(hand ? `Nuty i słowa ${hand < 0 ? 'wcześniej' : 'później'} o ${Math.abs(Math.round(hand * 1000))} ms.` : 'Nuty i słowa na poprzednim miejscu.');
+}
+/** Enter w chwili pierwszego słowa: pierwsza linijka ląduje dokładnie tutaj. Nuty ze słuchu już są w dobrym miejscu, więc zostają. */
+function startsHere() {
+  const first = lyric?.linie[0]?.a ?? (path?.z === 'plik' ? path.nuty[0][0] : null);
+  if (phase !== 'spiew' || first == null) return;
+  move(heardNow() - 0.15 - first, path?.z !== 'muzyka'); // 0,15 s to czas reakcji
+  if (lyric) lyric.pewne = true;
+  store();
+  lane.notes = shown();
+  say('Słowa ustawione od tego miejsca.');
+}
+$('tu').onclick = (e) => { startsHere(); e.target.blur(); };
+$('wczesniej').onclick = () => nudge(-0.05);
+$('pozniej').onclick = () => nudge(0.05);
+addEventListener('keydown', (e) => { if (e.target.matches('input,select')) return; if (e.key === 'Enter' && phase === 'spiew' && !e.target.matches('button')) startsHere(); if (e.key === 'ArrowLeft') nudge(-0.05); if (e.key === 'ArrowRight') nudge(0.05); });
+/** Co kilka sekund: jeśli śpiew pasuje do nut dużo lepiej po przesunięciu, przesuwamy nuty. */
+function autoShift() {
+  if (phase !== 'spiew' || !path || path.reka || voiced.length < 160) return;
+  const a = align(voiced, path.nuty);
+  voiced = voiced.slice(-400);
+  if (!a.shift || a.best < 0.5 || a.best < a.now + 0.12) return;
+  move(a.shift);
+  voiced = [];
+}
+setInterval(autoShift, 3000);
+$('kasuj').onclick = () => { dropPath(song.ids[film]); path = null; keepLines(song.ids[film], null); lyric = null; pickWords(); show(); ready('Nuty usunięte.'); };
 
 // ——— Śpiewający ———
 const reel = (i) => `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="halo" cx="100" cy="100" r="96" fill="rgb(${COLORS[i]})"/><circle cx="100" cy="100" r="92" fill="#12060f"/><g class="kolo">${[62, 50, 38].map((r) => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2"/>`).join('')}${[0, 60, 120, 180, 240, 300].map((d) => `<rect x="95" y="28" width="10" height="20" rx="4" fill="rgb(${COLORS[i]})" opacity=".75" transform="rotate(${d} 100 100)"/>`).join('')}</g><circle cx="100" cy="100" r="83" fill="none" stroke="#ffffff1f" stroke-width="13"/><circle class="wynik" cx="100" cy="100" r="83" fill="none" stroke="rgb(${COLORS[i]})" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="0 200" transform="rotate(-90 100 100)"/></svg>`;
@@ -256,23 +386,23 @@ setInterval(() => {
   const t = last;
   const m = music.read();
   stage.music(m.vol);
-  judge.addMusic(t, m.chord);
-  if (m.lead != null) { heard.push([t - LAG, m.lead]); if (!path) lane.hear(t - LAG, m.lead); }
+  judge.addMusic(t - lag.karta - WINDOW, m.chord);
+  if (m.lead != null) { heard.push([t - lag.karta - WINDOW, m.lead]); if (!path) lane.hear(t - lag.karta - WINDOW, m.lead); }
   for (const i of together() ? [0, 1] : [turn]) {
     const e = together() ? ears[i] : ears[ears[0].vol >= ears[1].vol ? 0 : 1];
     const drowned = together() && ears[1 - i].vol > 3 * e.vol;
     const loud = drowned ? 0 : Math.min(1, e.vol * 5);
-    judge.add(i, t, e.midi, e.clear, e.vol);
-    if (e.clear > 0.8 && e.vol > 0.01 && !drowned) lane.voice(i, t, e.midi);
+    judge.add(i, t - lag.petla, e.midi, e.clear, e.vol);
+    if (e.clear > 0.8 && e.vol > 0.01 && !drowned) { lane.voice(i, t - lag.petla, e.midi); if (path) voiced.push([t - lag.petla, e.midi]); }
     stage.power[i] += (loud - stage.power[i]) * 0.3;
     $('g' + i).style.setProperty('--glos', stage.power[i].toFixed(2));
   }
-  lane.settle(t);
+  lane.settle(t - lag.petla);
 }, 25);
 /** Czy film idzie do przodu. Reklama i wczytywanie nie liczą się do piosenki. */
 function tick() {
   if (!video.moving) {
-    if (!video.at && performance.now() - begun > 15000) say('Film jeszcze nie ruszył. Jeśli to nie reklama, zakończ i weź inny.');
+    if (!video.clock.real && performance.now() - begun > 15000) say('Film jeszcze nie ruszył. Jeśli to nie reklama, zakończ i weź inny.');
     return false;
   }
   const t = video.time();
@@ -285,12 +415,16 @@ function listen() {
   if (!tick()) return;
   const m = music.read();
   stage.music(m.vol * 0.6);
-  if (m.lead != null) { heard.push([last - 2 * LAG, m.lead]); lane.hear(last, m.lead); }
+  const at = last - SLOW * (lag.karta + WINDOW);
+  if (m.chord) chords.push([at, m.chord.c]);
+  if (m.sal) { heard.push([at, m.sal]); lane.hear(at, m.lead); }
+  if (file && last > 45 && last - tried > 12) { tried = last; if (fit(chords, file.nuty).sure > 1.25) learned(); } // miejsce już pewne, nie trzeba słuchać do końca
 }
 setInterval(() => {
   if (phase !== 'spiew' || !judge) return;
-  const r = judge.result(last);
+  const r = judge.result(last - lag.petla);
   for (const i of [0, 1]) if (singing(i)) score(i, r[i].total);
 }, 600);
-(function paint() { if (phase !== 'start' && $('oglosz').hidden) lane.draw(video.time()); requestAnimationFrame(paint); })();
+(function paint() { if (phase !== 'start' && $('oglosz').hidden) { const t = heardNow(); lane.draw(t); if (phase !== 'nauka') words.draw(phase === 'spiew' ? t : -9); } requestAnimationFrame(paint); })();
+if (file) describe();
 requirePin('Jak to leciało');
