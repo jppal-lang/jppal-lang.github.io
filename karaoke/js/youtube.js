@@ -36,7 +36,8 @@ export class Video {
     });
   }
 
-  play(from = 0) { this.fading = null; this.at = this.stamp = 0; this.player.unMute(); this.player.setVolume(100); this.player.seekTo(from, true); this.player.playVideo(); }
+  /** speed 2 służy do szybkiego przygotowania ścieżki; wysokość dźwięków się nie zmienia. */
+  play(from = 0, speed = 1) { this.fading = null; this.speed = speed; this.player.setPlaybackRate?.(speed); this.at = this.stamp = 0; this.player.unMute(); this.player.setVolume(100); this.player.seekTo(from, true); this.player.playVideo(); }
 
   /** Czas piosenki w sekundach. Odtwarzacz podaje go skokami, więc między nimi liczymy sami. */
   time() {
@@ -44,7 +45,7 @@ export class Video {
     const real = this.player.getCurrentTime() || 0;
     const now = performance.now() / 1000;
     if (real !== this.at) { this.at = real; this.stamp = now; }
-    return this.at + (this.playing && this.stamp ? Math.min(0.6, now - this.stamp) : 0);
+    return this.at + (this.playing && this.stamp ? Math.min(0.6, now - this.stamp) * (this.speed || 1) : 0);
   }
 
   get moving() { return this.playing && this.stamp && performance.now() / 1000 - this.stamp < 0.6; }
@@ -55,5 +56,7 @@ export class Video {
     if (this.fading === my) this.player.pauseVideo();
   }
 
-  stop() { this.playing = false; this.player?.pauseVideo?.(); }
+  get total() { return this.player?.getDuration?.() || 0; }
+
+  stop() { this.fading = null; this.playing = false; this.player?.pauseVideo?.(); }
 }

@@ -1,19 +1,19 @@
-/* Kaseta: ciemny brąz taśmy, kremowa etykieta, pomidor i błękit to dwie strony pojedynku. */
-@font-face{font-family:Titan;src:url(fonts/titan-one-latin-ext-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
-@font-face{font-family:Titan;src:url(fonts/titan-one-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+/* Scena koncertowa: śliwkowa noc, ciepłe światło, pomidor i błękit to dwie strony pojedynku. */
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-latin-ext-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
+@font-face{font-family:Dela;src:url(fonts/dela-gothic-one-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
 @font-face{font-family:Figtree;src:url(fonts/figtree-latin-ext-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF,U+20A0-20C0}
 @font-face{font-family:Figtree;src:url(fonts/figtree-latin-wght-normal.woff2) format('woff2');font-weight:300 900;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
-:root{--tlo:#24130f;--tasma:#3a2019;--krem:#fff1d0;--tusz:#24130f;--a:#ff6242;--b:#5cc2ff;--cichy:#d9bfa4}
+:root{--tlo:#150817;--tasma:#3b1c37;--krem:#fff3dc;--tusz:#2a0f26;--zloto:#ffcf5a;--a:rgb(255,98,72);--b:rgb(84,196,255);--cichy:#dcc3d2}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html{background:var(--tlo);color:var(--krem);font:500 clamp(1rem,.8rem + .55vw,1.5rem)/1.35 Figtree,system-ui,sans-serif}
-h1{font:400 clamp(2.2rem,1.4rem + 3vw,4.6rem)/1 Titan,Figtree,sans-serif}
+h1{font:400 clamp(2.2rem,1.4rem + 3vw,4.6rem)/1 Dela,Figtree,sans-serif}
 h2{font-weight:900;font-size:1.5em;line-height:1.1}
 button,input,select{font:inherit;color:inherit}
 .btn{padding:.55em 1.1em;border:0;border-radius:.5em;background:var(--tasma);color:var(--krem);font-weight:800;cursor:pointer}
-.btn:hover{background:#4e2d23}
-.btn.glowny{background:var(--krem);color:var(--tusz)}
-.btn.glowny:hover{background:#fff}
+.btn:hover{background:#54294e}
+.btn.glowny{background:var(--zloto);color:var(--tusz)}
+.btn.glowny:hover{background:#ffe19a}
 .btn:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:4px solid var(--b);outline-offset:3px}
 .rzad{display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
@@ -21,35 +21,67 @@ button,input,select{font:inherit;color:inherit}
 .gate{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:.7em;background:var(--tlo);text-align:center}
 .gate input{width:8em;padding:.3em;border:3px solid var(--cichy);border-radius:.4em;background:var(--tasma);text-align:center;letter-spacing:.3em;font-size:1.6em}
 
-/* Przygotowanie */
-.start{max-width:60rem;min-height:100vh;margin:auto;padding:4vmin;display:grid;align-content:center;gap:1.1em}
-.start>p{max-width:42em}
-.kroki{list-style:none;padding:0;display:grid;gap:.6em}
-.kroki li{display:grid;grid-template-columns:1fr auto;gap:.3em 1em;align-items:center;padding:.9em 1.1em;border-radius:.6em;background:var(--tasma)}
-.kroki b{font-weight:900}
-.kroki p{color:var(--cichy);font-size:.88em}
-.kroki li.jest .btn{background:#2f6b45}
-.kroki .caly{grid-column:1/-1}
-.mierniki{display:grid;grid-template-columns:auto 1fr;gap:.35em .8em;align-items:center;font-size:.88em}
-.mierniki i{height:.8em;border-radius:.4em;background:linear-gradient(90deg,var(--k) calc(var(--v,0)*100%),#ffffff1c 0)}
-select{max-width:100%;padding:.4em .6em;border:2px solid var(--cichy);border-radius:.4em;background:var(--tlo)}
+body{overflow-x:hidden}
+#tlo,#iskry{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh}
+#tlo{z-index:-1}
+#iskry{z-index:5;pointer-events:none}
+.gate{z-index:9}
 
-/* Scena: film po lewej, kaseta po prawej, ścieżka przez całą szerokość */
-.scena{height:100vh;height:100dvh;display:grid;grid-template:minmax(0,1fr) 30vh auto/minmax(0,1fr) 30vw;gap:1.6vmin;padding:1.6vmin}
-.film{position:relative;min-height:0;display:grid;place-items:center}
-.film>*{height:100%;width:auto;max-width:100%;aspect-ratio:16/9;border:0;border-radius:.5rem;background:#000}
-.sciezka{grid-column:1/-1;width:100%;height:100%;min-height:0;border-radius:.5rem;background:#1a0d0a}
-.pasek{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.6em;align-items:center}
-.pasek p{flex:1;min-width:12em;color:var(--cichy)}
-.kaseta{display:flex;flex-direction:column;min-height:0;border-radius:1rem;background:var(--krem);color:var(--tusz);padding:1.1em;gap:.7em;overflow:hidden}
-.kaseta h2{overflow-wrap:anywhere}
-.szpule{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.8em;align-items:center;border-radius:.7rem;background:var(--tasma);color:var(--krem);padding:.8em}
-.szpula{display:grid;justify-items:center;gap:.35em;text-align:center;font-weight:800;min-width:0}
-.szpula svg{width:min(100%,17vh)}
-.szpula .kolo{transform-origin:50px 50px}
-.szpula.kreci .kolo{animation:krec 2.4s linear infinite}
-.szpula output{font:400 2em/1 Titan,sans-serif;color:var(--k)}
-.szpula small{color:var(--cichy);font-weight:600;font-size:.78em}
+/* Przygotowanie */
+.start{max-width:74rem;min-height:100vh;min-height:100dvh;margin:auto;padding:4vmin 4vmin 13vh;display:grid;align-content:center;gap:1.2em}
+.start h1{font-size:clamp(3rem,1.6rem + 5vw,7rem);line-height:.92;text-shadow:0 .03em 0 #b3304a,0 .1em .5em #000a}
+.start .utwor{font-size:1.25em;font-weight:700;text-shadow:0 0 .6em #000}
+.imiona{display:grid;grid-template-columns:1fr auto 1fr;gap:1em;align-items:center}
+.imiona input{width:100%;padding:.35em .6em;border:0;border-bottom:.16em solid var(--k);border-radius:.35em .35em 0 0;background:#1d0a1de0;font:400 1.7em/1.2 Dela,sans-serif}
+.imiona b{font:400 1.6em/1 Dela,sans-serif;color:var(--zloto)}
+.kroki{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+.kroki section{display:grid;align-content:start;gap:.6em;padding:1.1em 1.2em;border-radius:.9em;background:#1d0a1de0}
+.kroki h2{font-size:1.2em}
+.kroki p{color:var(--cichy);font-size:.88em}
+.kroki .btn{justify-self:start}
+.kroki .jest>.btn{background:#2c7a4f}
+.mierniki{display:grid;grid-template-columns:auto 1fr;gap:.35em .8em;align-items:center;font-size:.88em}
+.mierniki i{height:.9em;border-radius:.45em;background:linear-gradient(90deg,var(--k) calc(var(--v,0)*100%),#ffffff1c 0)}
+select{max-width:100%;padding:.4em .6em;border:2px solid #ffffff40;border-radius:.4em;background:var(--tlo)}
+@media (max-width:800px){.kroki{grid-template-columns:1fr}}
+
+/* Scena: ekran na środku, śpiewający po bokach, ścieżka jak wybieg */
+.scena{height:100vh;height:100dvh;display:grid;grid-template:minmax(0,1fr) 31vh auto/minmax(0,1fr) auto minmax(0,1fr);gap:1.4vmin;padding:1.6vmin 1.6vmin 1.2vmin}
+.film{height:100%;aspect-ratio:16/9;max-width:64vw;align-self:center;border-radius:.6rem;background:#000;box-shadow:0 0 0 .35rem #0a040b,0 0 5vmin rgba(255,170,110,.35);overflow:hidden}
+.film>*{display:block;width:100%;height:100%;border:0}
+.gwiazda{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;min-width:0;text-align:center;transition:opacity .4s}
+.gwiazda.czeka{opacity:.45}
+.gwiazda h2{max-width:100%;font:400 clamp(1.4rem,2.6vw,3.4rem)/1 Dela,sans-serif;overflow-wrap:anywhere;text-shadow:0 0 .7em #000}
+.tarcza{position:relative;width:min(88%,31vh);aspect-ratio:1}
+.tarcza svg{width:100%;height:100%;overflow:visible}
+.tarcza .kolo{transform-origin:100px 100px}
+.kreci .kolo{animation:krec 2.6s linear infinite}
+.tarcza .wynik{transition:stroke-dasharray .5s cubic-bezier(.2,.8,.2,1)}
+.tarcza .halo{transform-origin:100px 100px;transform:scale(calc(1 + var(--glos,0)*.16));opacity:calc(.15 + var(--glos,0)*.7)}
+.tarcza output{position:absolute;inset:0;display:grid;place-content:center;font:400 clamp(2rem,4.6vw,6rem)/1 Dela,sans-serif;color:#fff;text-shadow:0 .04em .25em #000}
+.okrzyk{min-height:1.3em;font-weight:900;font-size:1.15em;color:var(--k);text-shadow:0 0 .5em #000}
+.okrzyk.nowy{animation:skok .45s cubic-bezier(.2,.9,.2,1)}
 @keyframes krec{to{transform:rotate(360deg)}}
-@media (max-aspect-ratio:1/1){.scena{height:auto;min-height:100vh;grid-template:auto auto 34vh auto/1fr}.film>*{width:100%;height:auto}}
-@media (prefers-reduced-motion:reduce){.szpula.kreci .kolo{animation:none}}
+@keyframes skok{0%{transform:scale(1.7);opacity:0}}
+.sciezka{grid-column:1/-1;width:100%;height:100%;min-height:0;border-radius:.8rem;background:linear-gradient(#1a0719e6,#0c030de6);box-shadow:inset 0 2px 0 #ffffff1f}
+.pasek{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.6em;align-items:center;z-index:1}
+.pasek p{flex:1;min-width:12em;text-shadow:0 0 .5em #000}
+.postep{display:block;height:.5em;margin-top:.3em;border-radius:.25em;background:linear-gradient(90deg,var(--zloto) calc(var(--v,0)*100%),#ffffff24 0)}
+
+/* Odliczanie i ogłoszenie wyniku */
+.licznik,.oglosz{position:fixed;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;text-align:center}
+.licznik{font:400 34vh/1 Dela,sans-serif;color:var(--zloto);text-shadow:0 .03em .3em #000;background:#150817b0}
+.licznik span{animation:skok .5s cubic-bezier(.2,.9,.2,1)}
+.oglosz{gap:2.4vh;padding:3vmin 3vmin 14vh;background:radial-gradient(circle at 50% 42%,#150817b8,#15081730 70%)}
+.oglosz h1{font-size:clamp(3rem,10vw,11rem);color:var(--k);text-shadow:0 .03em 0 #000,0 0 .5em #000;overflow-wrap:anywhere}
+.oglosz>p{font-size:1.35em;font-weight:800}
+.slupki{display:grid;grid-template-columns:auto 38vw auto;gap:.6em 1em;align-items:center;text-align:right;font-weight:800;font-size:1.1em}
+.slupki span{grid-column:1}
+.slupki i{height:1.9em;border-radius:.4em;background:#ffffff1f;overflow:hidden}
+.slupki i::before{content:"";display:block;width:calc(var(--v)*1%);height:100%;background:var(--k);transition:width 1.7s cubic-bezier(.3,.1,.2,1)}
+.slupki output{min-width:2.2em;font:400 1.6em/1 Dela,sans-serif;color:var(--k);text-align:left}
+.slupki small{grid-column:2;margin-top:-.4em;text-align:left;color:var(--cichy);font-weight:600}
+.oglosz .rzad{justify-content:center}
+@media (max-aspect-ratio:1/1){.scena{height:auto;min-height:100dvh;grid-template:auto auto 34vh auto/1fr 1fr}.film{grid-column:1/-1;order:-1;width:100%;max-width:none;height:auto}.tarcza{width:min(80%,20vh)}}
+@media (prefers-reduced-motion:reduce){.kreci .kolo,.licznik span,.okrzyk.nowy{animation:none}}
+.scena.pusta{visibility:hidden}
