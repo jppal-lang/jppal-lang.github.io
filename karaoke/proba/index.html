@@ -20,6 +20,7 @@
         <div id="mik-panel" hidden><div class="mierniki"><span>Lewy</span><i id="m0" style="--k:var(--a)"></i><span>Prawy</span><i id="m1" style="--k:var(--b)"></i></div>
           <p id="mik-stan"></p><label>Wejście <select id="wejscie"></select></label></div></section>
       <section id="k-muz"><h2>Dźwięk piosenki</h2><p>Chrome zapyta o udostępnienie. Wybierz tę kartę i zostaw włączony dźwięk karty. Dzięki temu gra słyszy melodię i układa z niej nuty.</p><button class="btn" id="muz">Udostępnij dźwięk</button></section>
+      <section id="k-plik"><h2>Nuty i słowa</h2><p id="plik-stan" role="status">Szukam słów piosenki.</p><label class="btn">Wczytaj plik UltraStar<input type="file" id="plik" accept=".txt,text/plain"></label></section>
     </div>
     <p class="blad" id="blad" role="alert"></p>
     <div class="rzad"><button class="btn glowny" id="graj" disabled>Na scenę!</button></div>
@@ -29,7 +30,8 @@
     <div class="film" id="film"></div>
     <section class="gwiazda" id="g1" style="--k:var(--b)"></section>
     <canvas class="sciezka" id="sciezka" aria-label="Ścieżka melodii i głosy"></canvas>
-    <div class="pasek"><p><span id="stan" role="status"></span><i class="postep" id="postep" hidden></i></p><button class="btn glowny" id="dalej"></button><button class="btn" id="odrazu" hidden>Śpiewamy bez przygotowania</button><button class="btn" id="kasuj" hidden>Usuń nuty</button><button class="btn" id="inny">Inny film</button></div>
+    <div class="slowa" id="slowa" hidden></div>
+    <div class="pasek"><p><span id="stan" role="status"></span><i class="postep" id="postep" hidden></i></p><button class="btn glowny" id="dalej"></button><button class="btn" id="odrazu" hidden>Śpiewamy bez przygotowania</button><span class="rzad" id="dosun" hidden><button class="btn" id="tu" title="Enter">Tu zaczyna się śpiew</button><button class="btn" id="wczesniej" title="Strzałka w lewo">Wcześniej</button><button class="btn" id="pozniej" title="Strzałka w prawo">Później</button></span><button class="btn" id="zmierz" hidden>Wyrównaj dźwięk</button><button class="btn" id="kasuj" hidden>Usuń nuty</button><button class="btn" id="inny">Inny film</button></div>
   </main>
   <div class="licznik" id="licznik" hidden></div>
   <section class="oglosz" id="oglosz" hidden></section>

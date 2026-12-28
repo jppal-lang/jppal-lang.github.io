@@ -10,15 +10,36 @@ function loadApi() {
   });
   return api;
 }
+/** Równy zegar z nierównych odczytów. YouTube podaje czas skokami i z poślizgiem, więc śledzimy przesunięcie, a nie pojedyncze wartości. */
+export class Clock {
+  constructor() { this.clear(); }
+
+  clear() { this.seen = []; this.off = null; this.real = null; this.moved = -9; }
+
+  /** real: odczyt z odtwarzacza, now: zegar komputera (sekundy). */
+  sample(real, now, speed = 1) {
+    if (real !== this.real) { this.moved = now; this.real = real; }
+    this.seen.push([now, real - now * speed]);
+    while (this.seen[0][0] < now - 2.5) this.seen.shift();
+    // odczyt bywa spóźniony, prawie nigdy przyspieszony, dlatego liczą się najwyższe
+    const all = this.seen.map((x) => x[1]).sort((a, b) => a - b);
+    const goal = all[Math.floor((all.length - 1) * 0.92)];
+    const dt = this.last ? Math.min(0.1, now - this.last) : 0;
+    this.last = now;
+    if (this.off == null || Math.abs(goal - this.off) > 0.4) this.off = goal;
+    else this.off += (goal - this.off) * Math.min(1, dt * (this.seen.length < 60 ? 6 : 1.5));
+    return now * speed + this.off;
+  }
+}
 export class Video {
   /** onDead(id): tego filmu nie da się tu odtworzyć. onEnd: film dobiegł końca. */
-  constructor(box, { onDead, onEnd }) { Object.assign(this, { box, onDead, onEnd, at: 0, stamp: 0 }); }
+  constructor(box, { onDead, onEnd }) { Object.assign(this, { box, onDead, onEnd, clock: new Clock(), playing: false }); }
 
   async open(id) {
     const YT = await loadApi();
     this.id = id;
     this.fading = null;
-    this.at = this.stamp = 0;
+    this.clock.clear();
     this.playing = false;
     if (this.player) { this.player.cueVideoById(id); this.player.unMute(); this.player.setVolume(100); return; }
     const spot = document.createElement('div');
@@ -30,25 +51,22 @@ export class Video {
         events: {
           onReady: ready,
           onError: () => { this.playing = false; ready(); this.onDead(this.id); },
-          onStateChange: (e) => { this.playing = e.data === 1; if (e.data === 0) this.onEnd(); },
+          onStateChange: (e) => { this.playing = e.data === 1; this.clock.clear(); if (e.data === 0) this.onEnd(); },
         },
       });
     });
   }
 
-  /** speed 2 służy do szybkiego przygotowania ścieżki; wysokość dźwięków się nie zmienia. */
-  play(from = 0, speed = 1) { this.fading = null; this.speed = speed; this.player.setPlaybackRate?.(speed); this.at = this.stamp = 0; this.player.unMute(); this.player.setVolume(100); this.player.seekTo(from, true); this.player.playVideo(); }
+  /** speed 1,5 służy do szybkiego przygotowania ścieżki; wysokość dźwięków się nie zmienia. */
+  play(from = 0, speed = 1) { this.fading = null; this.speed = speed; this.player.setPlaybackRate?.(speed); this.clock.clear(); this.player.unMute(); this.player.setVolume(100); this.player.seekTo(from, true); this.player.playVideo(); }
 
-  /** Czas piosenki w sekundach. Odtwarzacz podaje go skokami, więc między nimi liczymy sami. */
+  /** Czas piosenki w sekundach. */
   time() {
-    if (!this.player?.getCurrentTime) return 0;
-    const real = this.player.getCurrentTime() || 0;
-    const now = performance.now() / 1000;
-    if (real !== this.at) { this.at = real; this.stamp = now; }
-    return this.at + (this.playing && this.stamp ? Math.min(0.6, now - this.stamp) * (this.speed || 1) : 0);
+    const real = this.player?.getCurrentTime?.() || 0;
+    return this.playing ? this.clock.sample(real, performance.now() / 1000, this.speed || 1) : real;
   }
 
-  get moving() { return this.playing && this.stamp && performance.now() / 1000 - this.stamp < 0.6; }
+  get moving() { this.time(); return this.playing && !!this.clock.real && performance.now() / 1000 - this.clock.moved < 0.7; }
 
   async fade() {
     const my = this.fading = {}; // nowy start przerywa wyciszanie poprzedniego

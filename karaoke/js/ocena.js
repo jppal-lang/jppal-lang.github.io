@@ -49,21 +49,71 @@ export function chroma(db, hz) {
   return { c: out.map((x) => +(x / peak).toFixed(3)), re, im };
 }
 
-/** Najsilniejszy dźwięk prowadzący w podkładzie: suma alikwotów każdej możliwej nuty. Zwraca numer MIDI albo null. */
-export function lead(db, hz, lo = 55, hi = 79) {
+/** Siła każdej możliwej nuty śpiewu (MIDI 53..79): suma jej alikwotów. Null, gdy cisza. */
+const LOW = 53; const HIGH = 79;
+export function salience(db, hz) {
   let top = -Infinity;
   for (let i = Math.ceil(110 / hz); i < Math.min(db.length, 4000 / hz); i++) top = Math.max(top, db[i]);
   if (top < -85) return null;
   const amp = (f) => { const i = Math.round(f / hz); return Math.max(...[i - 1, i, i + 1].map((k) => (db[k] > top - 45 ? 10 ** ((db[k] - top) / 30) : 0))); };
-  let best = null; let score = 0;
-  for (let m = lo; m <= hi; m++) {
+  const out = [];
+  for (let m = LOW; m <= HIGH; m++) {
     const f = 440 * 2 ** ((m - 69) / 12);
     const root = amp(f);
-    if (root < 0.08) continue;
-    const v = (root + 0.8 * amp(2 * f) + 0.6 * amp(3 * f) + 0.45 * amp(4 * f)) * (1 + (m - lo) / 60); // melodia zwykle leży nad akordami
-    if (v > score) { score = v; best = m; }
+    out.push(root < 0.08 ? 0 : (root + 0.8 * amp(2 * f) + 0.6 * amp(3 * f) + 0.45 * amp(4 * f)) * (1 + (m - LOW) / 60)); // melodia zwykle leży nad akordami
   }
-  return best;
+  return out;
+}
+export function lead(db, hz) { return loudest(salience(db, hz)); }
+export function loudest(s) { if (!s) return null; const top = Math.max(...s); return top > 0 ? LOW + s.indexOf(top) : null; }
+
+/** Zostawia to, co jest na środku stereo (tam prawie zawsze stoi wokal), a tłumi gitary i klawisze z boków. */
+export function centre(mid, side) {
+  return mid.map((m, i) => { const left = 10 ** (m / 20) - 1.6 * 10 ** (side[i] / 20); return left > 0 ? 20 * Math.log10(left) : -200; });
+}
+
+/** Najbardziej prawdopodobna melodia w całej piosence: silne dźwięki, ale bez skakania. frames: [chwila, salience]. */
+export function melody(frames) {
+  const list = frames.filter((f) => f[1] && Math.max(...f[1]) > 0);
+  if (!list.length) return [];
+  const n = HIGH - LOW + 1;
+  let cost = new Float64Array(n); const back = [];
+  list.forEach(([t, s], i) => {
+    const top = Math.max(...s); const next = new Float64Array(n); const from = new Int8Array(n);
+    const near = i && t - list[i - 1][0] < 0.5;
+    for (let a = 0; a < n; a++) {
+      let best = Infinity; let k = a;
+      for (let b = 0; b < n; b++) { const c = cost[b] + (near && a !== b ? 0.9 + 0.11 * Math.abs(a - b) : 0); if (c < best) { best = c; k = b; } }
+      next[a] = best + 1 - s[a] / top; from[a] = k;
+    }
+    cost = next; back.push(from);
+  });
+  let at = cost.indexOf(Math.min(...cost)); const out = [];
+  for (let i = list.length - 1; i >= 0; i--) { if (list[i][1][at] > 0) out.push([list[i][0], LOW + at]); at = back[i][at]; }
+  return out.reverse();
+}
+
+/** Gdzie w filmie leżą nuty z pliku. frames: [chwila, 12 dźwięków podkładu]. Zwraca { shift, sure }; sure > 1.1 to pewne dopasowanie. */
+export function fit(frames, notes, from = -40, to = 90) {
+  const list = frames.map(([t, c]) => { const mean = c.reduce((a, x) => a + x, 0) / 12; return [t, c.map((x) => x - mean)]; });
+  const rate = (shift, data) => {
+    let k = 0; let n = 0; let sum = 0;
+    for (const [t, c] of data) {
+      while (k < notes.length && notes[k][1] + shift < t) k++;
+      if (k === notes.length) break;
+      if (notes[k][0] + shift > t) continue;
+      n++; sum += c[((notes[k][2] % 12) + 12) % 12];
+    }
+    return n > 60 ? sum / Math.sqrt(n) : 0;
+  };
+  const thin = list.filter((_, i) => i % 2 === 0);
+  const rough = [];
+  for (let s = from; s <= to; s += 0.1) rough.push([s, rate(s, thin)]);
+  const top = rough.reduce((a, x) => (x[1] > a[1] ? x : a), [0, 0]);
+  const rival = Math.max(1e-6, ...rough.filter((x) => Math.abs(x[0] - top[0]) > 0.6).map((x) => x[1]));
+  let best = [top[0], -1];
+  for (let s = top[0] - 0.15; s <= top[0] + 0.15; s += 0.01) { const r = rate(s, list); if (r > best[1]) best = [s, r]; }
+  return { shift: +best[0].toFixed(2), sure: top[1] > 0 ? top[1] / rival : 0 };
 }
 
 /** Z kolejnych wysokości [chwila, midi] układa nuty [początek, koniec, midi]. */
@@ -90,6 +140,25 @@ export function tidy(frames) {
 }
 /** Odległość od nuty w półtonach, bez względu na oktawę: od -6 do 6. */
 export const miss = (midi, note) => { const d = (((midi - note) % 12) + 12) % 12; return d > 6 ? d - 12 : d; };
+
+/** O ile przesunąć nuty, żeby najlepiej zgadzały się ze śpiewem. frames: [chwila, midi]. Zwraca { shift, now, best } (trafienia 0..1). */
+export function align(frames, notes, reach = 0.8) {
+  const rate = (shift) => {
+    let k = 0; let on = 0; let hit = 0;
+    for (const [t, midi] of frames) {
+      while (k < notes.length && notes[k][1] + shift < t) k++;
+      if (k === notes.length) break;
+      if (notes[k][0] + shift > t) continue;
+      on++;
+      if (Math.abs(miss(midi, notes[k][2])) < 0.7) hit++;
+    }
+    return on > frames.length * 0.3 ? hit / on : 0;
+  };
+  const now = rate(0);
+  let best = now; let shift = 0;
+  for (let i = -Math.round(reach / 0.05); i <= reach / 0.05; i++) { const r = rate(i * 0.05); if (r > best + 0.005 || (r > best - 0.005 && Math.abs(i * 0.05) < Math.abs(shift))) { best = Math.max(best, r); shift = i * 0.05; } }
+  return { shift, now, best };
+}
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
