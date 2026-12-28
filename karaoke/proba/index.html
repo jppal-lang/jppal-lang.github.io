@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jak to leciało: próbka</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#24130f">
+  <link rel="icon" href="../ikona.svg">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <main class="start" id="start">
+    <h1>Jak to leciało</h1>
+    <p>Próbka z jedną piosenką: „Czy ten pan i pani” Ani Wyszkoni. Śpiewajcie tak, żeby kolorowa kreska głosu trafiała w płynące nuty. Działa w Chrome na laptopie.</p>
+    <ol class="kroki">
+      <li id="k-mik"><div><b>Mikrofon</b><p>Podłącz odbiornik RØDE do laptopa. W trybie Split każdy nadajnik to osobna osoba.</p></div><button class="btn" id="mik">Włącz</button>
+        <div class="caly" id="mik-panel" hidden><div class="mierniki"><span>Osoba 1 (lewy)</span><i id="m0" style="--k:var(--a)"></i><span>Osoba 2 (prawy)</span><i id="m1" style="--k:var(--b)"></i></div>
+          <p id="mik-stan"></p><label>Wejście: <select id="wejscie"></select></label></div></li>
+      <li id="k-muz"><div><b>Dźwięk piosenki</b><p>Chrome zapyta o udostępnienie. Wybierz tę kartę i zostaw włączony dźwięk karty. Dzięki temu gra słyszy podkład i rysuje ścieżkę.</p></div><button class="btn" id="muz">Udostępnij</button></li>
+    </ol>
+    <p class="blad" id="blad" role="alert"></p>
+    <div class="rzad"><button class="btn glowny" id="graj" disabled>Śpiewamy</button></div>
+  </main>
+  <main class="scena" id="scena" hidden>
+    <div class="film" id="film"></div>
+    <section class="kaseta"><h2>Czy ten pan i pani</h2><p id="opis">Ania Wyszkoni</p>
+      <div class="szpule" id="szpule"></div></section>
+    <canvas class="sciezka" id="sciezka" aria-label="Ścieżka melodii i głosy"></canvas>
+    <div class="pasek"><p id="stan" role="status"></p><button class="btn glowny" id="dalej">Start</button><button class="btn" id="wzor" hidden>Zapisz ten śpiew jako ścieżkę</button><button class="btn" id="kasuj" hidden>Usuń ścieżkę</button><button class="btn" id="inny">Inny film</button></div>
+  </main>
+  <script type="module" src="../js/proba.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+// Uszy gry: mikrofon (jeden albo dwa w osobnych kanałach, jak RØDE w trybie Split) i dźwięk karty z podkładem.
+// Wszystko liczy się na tym urządzeniu. Nic nie jest nagrywane ani wysyłane.
+import { pitch, loudness, chroma, lead } from './ocena.js';
+
+export const inputs = async () => (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+
+export class Mic {
+  async open(deviceId) {
+    this.close();
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...(deviceId ? { deviceId: { exact: deviceId } } : {}) } });
+    this.track = this.stream.getAudioTracks()[0];
+    this.ctx = new AudioContext();
+    this.ctx.resume();
+    const src = this.ctx.createMediaStreamSource(this.stream);
+    const split = this.ctx.createChannelSplitter(2);
+    src.connect(split);
+    this.ears = [0, 1].map((c) => { const a = this.ctx.createAnalyser(); a.fftSize = 2048; split.connect(a, c); return a; });
+    this.raw = new Float32Array(2048);
+    this.split = false; // czy lewy i prawy kanał to naprawdę dwa różne mikrofony
+    this.apart = [0, 0];
+  }
+
+  get label() { return this.track?.label || ''; }
+  get live() { return this.track?.readyState === 'live'; }
+
+  /** Dwie ramki { midi, clear, vol }: lewy i prawy kanał. */
+  read() {
+    const bufs = this.ears.map((ear) => {
+      ear.getFloatTimeDomainData(this.raw);
+      const half = new Float32Array(1024);
+      for (let i = 0; i < 1024; i++) half[i] = (this.raw[2 * i] + this.raw[2 * i + 1]) / 2;
+      return half;
+    });
+    const vol = bufs.map(loudness);
+    // dwa mikrofony są wtedy, gdy każdy kanał choć przez chwilę był wyraźnie głośniejszy od drugiego
+    const [hi, lo] = vol[0] > vol[1] ? [0, 1] : [1, 0];
+    if (vol[hi] > 0.015 && vol[hi] > 3 * vol[lo] && ++this.apart[hi] > 6 && this.apart[lo] > 6) this.split = true;
+    return bufs.map((b, i) => ({ ...(vol[i] > 0.004 ? pitch(b, this.ctx.sampleRate / 2) : { midi: 0, clear: 0 }), vol: vol[i] }));
+  }
+
+  close() { this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }
+}
+
+/** Podkład: przeglądarka prosi o zgodę na dźwięk tej karty. */
+export class Music {
+  async open() {
+    this.close();
+    this.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
+    this.track = this.stream.getAudioTracks()[0];
+    if (!this.track) { this.close(); throw new Error('bez dźwięku'); }
+    this.ctx = new AudioContext();
+    this.ctx.resume();
+    this.ear = this.ctx.createAnalyser();
+    this.ear.fftSize = 8192;
+    this.ear.smoothingTimeConstant = 0;
+    this.ctx.createMediaStreamSource(new MediaStream([this.track])).connect(this.ear);
+    this.db = new Float32Array(this.ear.frequencyBinCount);
+  }
+
+  get live() { return this.track?.readyState === 'live'; }
+
+  read() {
+    if (!this.live) return { chord: null, lead: null };
+    this.ear.getFloatFrequencyData(this.db);
+    const hz = this.ctx.sampleRate / this.ear.fftSize;
+    return { chord: chroma(this.db, hz), lead: lead(this.db, hz) };
+  }
+
+  close() { this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }
+}
