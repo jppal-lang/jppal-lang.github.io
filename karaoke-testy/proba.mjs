@@ -35,6 +35,7 @@ async function early() { // Start w połowie słuchania: reszta ścieżki powsta
 async function solo() { // jeden mikrofon, bez dźwięku karty: melodię słyszy mikrofon
   const q = await enter(['Grażyna', 'Tomek'], { voices: ['dobrze', null], length: 9 }); await q.getByText('Dźwięk wyrównany').waitFor(); await filmReady(q);
   console.log(await q.locator('#mik-pomiar').innerText()); assert.match(await q.locator('#mik-pomiar').innerText(), /opóźnienie (1[89]\d|[23]\d\d) ms/);
+  assert.ok(await q.locator('#muz-mik').isHidden()); await q.evaluate(() => { navigator.mediaDevices.getDisplayMedia = async () => { throw new Error('odmowa'); }; }); await q.click('#muz'); await q.getByText('Nie słyszę dźwięku karty').waitFor(); // mikrofon dopiero, gdy karta zawiedzie
   await q.click('#muz-mik'); await q.getByText(/ułożyłem \d+ nut/).waitFor(); console.log(await q.locator('#film-stan').innerText()); step('nuty ułożone przez mikrofon');
   await q.click('#graj'); await q.getByRole('button', { name: 'Teraz Tomek' }).waitFor(); await q.screenshot({ path: OUT + '/proba-6.png' }); await q.click('[data-a=dalej]'); await q.locator('[data-a=jeszcze]').waitFor(); console.log(await pts(q)); step('jeden mikrofon: po kolei');
 }
