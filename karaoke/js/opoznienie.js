@@ -31,7 +31,8 @@ export function agree(list) {
  */
 export async function measure(ears, count = 6) {
   const ctx = new AudioContext();
-  await ctx.resume();
+  await Promise.race([ctx.resume(), new Promise((r) => { setTimeout(r, 1500); })]);
+  if (ctx.state !== 'running') { ctx.close(); return {}; } // telefon nie pozwolił zagrać pisków
   const gap = 0.42;
   const first = ctx.currentTime + 0.35;
   const plan = Array.from({ length: count }, (_, i) => first + i * gap);

@@ -12,28 +12,32 @@
 <body>
   <canvas id="tlo" aria-hidden="true"></canvas>
   <main class="start" id="start">
-    <header class="czolo"><div><h1>Jak to leciało</h1>
-      <p class="utwor">Pojedynek próbny: „Czy ten pan i pani”, Ania Wyszkoni</p></div>
-      <button class="btn glowny" id="graj" disabled>Start</button></header>
-    <div class="imiona"><input id="imie0" style="--k:var(--a)" maxlength="14" placeholder="Pierwsza osoba" aria-label="Imię pierwszej osoby"><b>kontra</b><input id="imie1" style="--k:var(--b)" maxlength="14" placeholder="Druga osoba" aria-label="Imię drugiej osoby"></div>
-    <div class="kroki">
-      <section id="k-mik"><h2>1. Mikrofon</h2><p>Podłącz odbiornik RØDE do laptopa. W trybie Split śpiewacie razem, każde do swojego nadajnika.</p><button class="btn" id="mik">Włącz mikrofon</button>
-        <div id="mik-panel" hidden><div class="mierniki"><span>Lewy</span><i id="m0" style="--k:var(--a)"></i><span>Prawy</span><i id="m1" style="--k:var(--b)"></i></div>
-          <p id="mik-stan"></p><p id="mik-pomiar" role="status"></p><label>Wejście <select id="wejscie"></select></label></div></section>
-      <section id="k-muz"><h2>2. Dźwięk piosenki</h2><p id="muz-opis">Chrome zapyta o udostępnienie. Wybierz tę kartę i zostaw włączony dźwięk karty. Gra posłucha piosenki i sama ułoży ścieżkę melodii.</p><button class="btn" id="muz">Udostępnij dźwięk</button><button class="btn" id="muz-mik" hidden>Posłuchaj przez mikrofon</button></section>
-      <section id="k-plik"><h2>3. Film, nuty i słowa</h2><div class="okno" id="film-start"></div><p id="film-stan" role="status">Wybieram film.</p><i class="postep" id="przygotowanie" hidden></i><p id="plik-stan">Szukam słów piosenki.</p><label class="btn">Wczytaj plik UltraStar<input type="file" id="plik" accept=".txt,text/plain"></label></section>
-    </div>
-    <p class="blad" id="blad" role="alert"></p>
+    <header><h1>Jak to leciało</h1><p class="utwor">„Czy ten pan i pani”, Ania Wyszkoni</p></header>
+    <section class="wejscie">
+      <div class="imiona"><input id="imie0" style="--k:var(--a)" maxlength="14" placeholder="Pierwsza osoba" aria-label="Imię pierwszej osoby"><b>kontra</b><input id="imie1" style="--k:var(--b)" maxlength="14" placeholder="Druga osoba" aria-label="Imię drugiej osoby"></div>
+      <button class="btn glowny" id="graj">Start</button>
+      <p class="blad" id="blad" role="alert"></p>
+      <ol class="kroki" id="kroki" aria-live="polite" hidden><li id="k-muz"><span>Dźwięk piosenki</span></li><li id="k-mik"><span>Mikrofon</span></li><li id="k-lag"><span>Wyrównanie dźwięku</span></li><li id="k-film"><span>Film</span></li></ol>
+    </section>
+    <section class="podglad">
+      <div class="okno" id="film-start"></div>
+      <p id="film-stan" role="status">Wybieram film.</p>
+      <div id="mik-panel" hidden><div class="mierniki"><span>Lewy</span><i id="m0" style="--k:var(--a)"></i><span>Prawy</span><i id="m1" style="--k:var(--b)"></i></div>
+        <p id="mik-stan"></p><label>Mikrofon <select id="wejscie"></select></label></div>
+      <div id="k-plik"><p id="plik-stan">Szukam słów piosenki.</p><label class="btn">Wczytaj plik UltraStar<input type="file" id="plik" accept=".txt,text/plain"></label></div>
+    </section>
   </main>
   <main class="scena" id="scena" hidden>
     <section class="gwiazda" id="g0" style="--k:var(--a)"></section>
     <div class="okno" id="film-scena"></div>
     <section class="gwiazda" id="g1" style="--k:var(--b)"></section>
     <canvas class="sciezka" id="sciezka" aria-label="Ścieżka melodii i głosy"></canvas>
+    <p class="nauka" id="tytul-nauki" hidden>Gra uczy się melodii. Zaraz śpiewacie!</p>
     <div class="slowa" id="slowa" hidden></div>
     <div class="pasek"><p><span id="stan" role="status"></span><i class="postep" id="postep" hidden></i></p><button class="btn glowny" id="dalej"></button><span class="rzad" id="dosun" hidden><button class="btn" id="tu" title="Enter">Tu zaczyna się śpiew</button><button class="btn" id="wczesniej" title="Strzałka w lewo">Wcześniej</button><button class="btn" id="pozniej" title="Strzałka w prawo">Później</button></span><button class="btn" id="nauka" hidden>Ułóż nuty</button><button class="btn" id="zmierz" hidden>Wyrównaj dźwięk</button><button class="btn" id="kasuj" hidden>Usuń nuty</button><button class="btn" id="inny">Inny film</button></div>
   </main>
   <div class="film" id="film"></div>
+  <div class="licznik" id="licznik" hidden></div>
   <section class="oglosz" id="oglosz" hidden></section>
   <canvas id="iskry" aria-hidden="true"></canvas>
   <script type="module" src="../js/proba.js"></script>

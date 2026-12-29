@@ -18,6 +18,7 @@ export class Mic {
     this.raw = new Float32Array(2048);
     this.split = false; // czy lewy i prawy kanał to naprawdę dwa różne mikrofony
     this.apart = [0, 0];
+    this.unlike = 0;
   }
 
   get label() { return this.track?.label || ''; }
@@ -32,7 +33,13 @@ export class Mic {
       return half;
     });
     const vol = bufs.map(loudness);
-    // dwa mikrofony są wtedy, gdy każdy kanał choć przez chwilę był wyraźnie głośniejszy od drugiego
+    // odbiornik RØDE w trybie Split daje dwa różne kanały już w ciszy, a w trybie Merged dwa jednakowe
+    if (this.trusted && !this.split) {
+      let diff = 0; let all = 0;
+      for (let i = 0; i < 1024; i++) { diff += (bufs[0][i] - bufs[1][i]) ** 2; all += bufs[0][i] ** 2 + bufs[1][i] ** 2; }
+      if (all > 1e-6 && diff > 0.05 * all && Math.min(...vol) > 1e-5 && ++this.unlike > 12) this.split = true;
+    }
+    // inny sprzęt: dwa mikrofony są wtedy, gdy każdy kanał choć przez chwilę był wyraźnie głośniejszy od drugiego
     const [hi, lo] = vol[0] > vol[1] ? [0, 1] : [1, 0];
     if (vol[hi] > 0.015 && vol[hi] > 3 * vol[lo] && ++this.apart[hi] > 6 && this.apart[lo] > 6) this.split = true;
     return bufs.map((b, i) => ({ ...(vol[i] > 0.004 ? pitch(b, this.ctx.sampleRate / 2) : { midi: 0, clear: 0 }), vol: vol[i] }));
@@ -57,7 +64,7 @@ export class Music {
   /** Bez dźwięku karty: piosenkę z głośników słyszy mikrofon. Tylko do ułożenia nut, gdy nikt nie śpiewa. */
   fromMic(mic) {
     this.close();
-    this.track = mic.track.clone();
+    this.track = mic.track;
     this.stream = new MediaStream([this.track]);
     this.room = true;
     this.listen();
@@ -94,5 +101,5 @@ export class Music {
     return { chord: chroma(this.db, hz), sal, lead: loudest(sal), vol: Math.min(1, loudness(this.wave) * 4) };
   }
 
-  close() { this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }
+  close() { if (!this.room) this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close(); this.stream = this.ctx = this.track = null; }
 }

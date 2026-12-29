@@ -64,7 +64,7 @@ export class Lane {
     if (cv.width !== Math.round(w * px) || cv.height !== Math.round(h * px)) { cv.width = Math.round(w * px); cv.height = Math.round(h * px); }
     g.setTransform(px, 0, 0, px, 0, 0);
     g.clearRect(0, 0, w, h);
-    const back = 2.4; const ahead = this.notes ? 5 : 1;
+    const back = w < 600 ? 1.3 : 2.4; const ahead = this.notes ? (w < 600 ? 3.2 : 5) : 1;
     const now = this.now = w * back / (back + ahead);
     const x = (s) => now + (s - t) * w / (back + ahead);
     const list = (this.notes || this.live(t)).filter((n) => n[1] > t - back - 0.5 && n[0] < t + ahead + 0.5);
