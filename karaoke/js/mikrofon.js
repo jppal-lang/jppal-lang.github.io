@@ -43,11 +43,27 @@ export class Mic {
 
 /** Podkład: przeglądarka prosi o zgodę na dźwięk tej karty. */
 export class Music {
+  static get possible() { return !!navigator.mediaDevices?.getDisplayMedia; }
+
   async open() {
     this.close();
     this.stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { channelCount: { ideal: 2 }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
     this.track = this.stream.getAudioTracks()[0];
     if (!this.track) { this.close(); throw new Error('bez dźwięku'); }
+    this.room = false;
+    this.listen();
+  }
+
+  /** Bez dźwięku karty: piosenkę z głośników słyszy mikrofon. Tylko do ułożenia nut, gdy nikt nie śpiewa. */
+  fromMic(mic) {
+    this.close();
+    this.track = mic.track.clone();
+    this.stream = new MediaStream([this.track]);
+    this.room = true;
+    this.listen();
+  }
+
+  listen() {
     this.ctx = new AudioContext();
     this.ctx.resume();
     this.ear = this.ctx.createAnalyser();
@@ -74,7 +90,7 @@ export class Music {
     const hz = this.ctx.sampleRate / this.ear.fftSize;
     this.wave ||= new Float32Array(1024);
     this.ear.getFloatTimeDomainData(this.wave);
-    const sal = salience(centre(this.db, this.rim), hz);
+    const sal = salience(this.room ? this.db : centre(this.db, this.rim), hz);
     return { chord: chroma(this.db, hz), sal, lead: loudest(sal), vol: Math.min(1, loudness(this.wave) * 4) };
   }
 

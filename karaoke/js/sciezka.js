@@ -69,6 +69,7 @@ export class Lane {
     const x = (s) => now + (s - t) * w / (back + ahead);
     const list = (this.notes || this.live(t)).filter((n) => n[1] > t - back - 0.5 && n[0] < t + ahead + 0.5);
     if (list.length) { const ms = list.map((n) => n[2]).sort((a, b) => a - b); const c = (ms[0] + ms.at(-1)) / 2; this.mid = this.mid == null ? c : this.mid + (c - this.mid) * 0.04; }
+    if (!list.length && this.note) { g.fillStyle = '#dcc3d2'; g.font = `700 ${Math.min(26, w / 32)}px Figtree,system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(this.note, w / 2, h / 2); g.textAlign = 'left'; }
     const span = Math.max(13, ...list.map((n) => 2 * Math.abs(n[2] - (this.mid ?? 64)) + 4));
     this.row = this.row ? this.row + (h / span - this.row) * 0.08 : h / span;
     const y = (m) => this.y(m);

@@ -50,14 +50,37 @@ export class Video {
         playerVars: { rel: 0, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, origin: location.origin },
         events: {
           onReady: ready,
-          onError: () => { this.playing = false; ready(); this.onDead(this.id); },
-          onStateChange: (e) => { this.playing = e.data === 1; this.clock.clear(); if (e.data === 0) this.onEnd(); },
+          onError: () => { if (this.probing) { this.probing(null); ready(); return; } this.playing = false; ready(); this.onDead(this.id); },
+          onStateChange: (e) => { if (this.probing) return; this.playing = e.data === 1; this.clock.clear(); if (e.data === 0) this.onEnd(); },
         },
       });
     });
   }
 
-  /** speed 1,5 służy do szybkiego przygotowania ścieżki; wysokość dźwięków się nie zmienia. */
+  /** Sprawdza po cichu, czy film da się tu odtworzyć, ile trwa i jak się nazywa. Null, gdy się nie da. */
+  async probe(id) {
+    let timer;
+    const found = new Promise((r) => { this.probing = r; });
+    if (!this.player) await this.open(id);
+    this.player.mute(); this.player.loadVideoById(id);
+    const t0 = performance.now();
+    timer = setInterval(() => {
+      const p = this.player; const d = p.getVideoData?.() || {};
+      if (p.getPlayerState() === 1 && p.getDuration() > 0 && p.getCurrentTime() > 0 && (!d.video_id || d.video_id === id)) this.probing?.({ total: p.getDuration(), name: `${d.title || ''} ${d.author || ''}` });
+      else if (performance.now() - t0 > 7000) this.probing?.(null);
+    }, 60);
+    const got = await found;
+    clearInterval(timer);
+    this.player.pauseVideo();
+    await new Promise((r) => { setTimeout(r, 80); });
+    this.probing = null;
+    this.id = null;
+    return got;
+  }
+
+  volume(v) { this.player?.setVolume(v); }
+
+  /** speed 2 służy do szybkiego przygotowania ścieżki; wysokość dźwięków się nie zmienia. */
   play(from = 0, speed = 1) { this.fading = null; this.speed = speed; this.player.setPlaybackRate?.(speed); this.clock.clear(); this.player.unMute(); this.player.setVolume(100); this.player.seekTo(from, true); this.player.playVideo(); }
 
   /** Czas piosenki w sekundach. */
