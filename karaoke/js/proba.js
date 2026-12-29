@@ -126,7 +126,7 @@ async function openMic(id) {
   $('k-mik').classList.add('jest');
   $('mik-panel').hidden = false;
   $('graj').disabled = !filmReady;
-  $('muz-mik').hidden = !!path || music.live;
+  $('muz-mik').hidden = Music.possible || !!path || music.live;
   tune();
   const now = mic.track.getSettings().deviceId;
   $('wejscie').innerHTML = (await inputs()).map((d) => `<option value="${esc(d.deviceId)}" ${d.deviceId === now ? 'selected' : ''}>${esc(d.label || 'Mikrofon')}</option>`).join('');
@@ -135,7 +135,7 @@ $('mik').onclick = () => openMic();
 $('wejscie').onchange = (e) => openMic(e.target.value);
 $('muz').onclick = async () => {
   $('blad').textContent = '';
-  try { await music.open(); $('muz').textContent = 'Słyszę piosenkę'; $('k-muz').classList.add('jest'); $('muz-mik').hidden = true; prep = false; video.stop(); await tune(); prepare(); } catch { $('blad').textContent = 'Nie słyszę dźwięku karty. Kliknij „Udostępnij dźwięk” jeszcze raz, wybierz tę kartę i zostaw włączony dźwięk karty.'; }
+  try { await music.open(); $('muz').textContent = 'Słyszę piosenkę'; $('k-muz').classList.add('jest'); $('muz-mik').hidden = true; prep = false; video.stop(); await tune(); prepare(); } catch { $('blad').textContent = 'Nie słyszę dźwięku karty. Kliknij jeszcze raz, wybierz tę kartę i zostaw włączony dźwięk karty. Jeśli się nie da, piosenki posłucha mikrofon.'; $('muz-mik').hidden = !mic.live; }
 };
 $('muz-mik').onclick = async () => {
   music.fromMic(mic);

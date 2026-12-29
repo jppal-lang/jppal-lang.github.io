@@ -17,11 +17,11 @@
       <button class="btn glowny" id="graj" disabled>Start</button></header>
     <div class="imiona"><input id="imie0" style="--k:var(--a)" maxlength="14" placeholder="Pierwsza osoba" aria-label="Imię pierwszej osoby"><b>kontra</b><input id="imie1" style="--k:var(--b)" maxlength="14" placeholder="Druga osoba" aria-label="Imię drugiej osoby"></div>
     <div class="kroki">
-      <section id="k-mik"><h2>Mikrofon</h2><p>Podłącz odbiornik RØDE do laptopa. W trybie Split śpiewacie razem, każde do swojego nadajnika.</p><button class="btn" id="mik">Włącz mikrofon</button>
+      <section id="k-mik"><h2>1. Mikrofon</h2><p>Podłącz odbiornik RØDE do laptopa. W trybie Split śpiewacie razem, każde do swojego nadajnika.</p><button class="btn" id="mik">Włącz mikrofon</button>
         <div id="mik-panel" hidden><div class="mierniki"><span>Lewy</span><i id="m0" style="--k:var(--a)"></i><span>Prawy</span><i id="m1" style="--k:var(--b)"></i></div>
           <p id="mik-stan"></p><p id="mik-pomiar" role="status"></p><label>Wejście <select id="wejscie"></select></label></div></section>
-      <section id="k-muz"><h2>Dźwięk piosenki</h2><p id="muz-opis">Chrome zapyta o udostępnienie. Wybierz tę kartę i zostaw włączony dźwięk karty. Gra posłucha piosenki i ułoży ścieżkę melodii.</p><button class="btn" id="muz">Udostępnij dźwięk</button><button class="btn" id="muz-mik" hidden>Posłuchaj przez mikrofon</button></section>
-      <section id="k-plik"><h2>Film, nuty i słowa</h2><div class="okno" id="film-start"></div><p id="film-stan" role="status">Wybieram film.</p><i class="postep" id="przygotowanie" hidden></i><p id="plik-stan">Szukam słów piosenki.</p><label class="btn">Wczytaj plik UltraStar<input type="file" id="plik" accept=".txt,text/plain"></label></section>
+      <section id="k-muz"><h2>2. Dźwięk piosenki</h2><p id="muz-opis">Chrome zapyta o udostępnienie. Wybierz tę kartę i zostaw włączony dźwięk karty. Gra posłucha piosenki i sama ułoży ścieżkę melodii.</p><button class="btn" id="muz">Udostępnij dźwięk</button><button class="btn" id="muz-mik" hidden>Posłuchaj przez mikrofon</button></section>
+      <section id="k-plik"><h2>3. Film, nuty i słowa</h2><div class="okno" id="film-start"></div><p id="film-stan" role="status">Wybieram film.</p><i class="postep" id="przygotowanie" hidden></i><p id="plik-stan">Szukam słów piosenki.</p><label class="btn">Wczytaj plik UltraStar<input type="file" id="plik" accept=".txt,text/plain"></label></section>
     </div>
     <p class="blad" id="blad" role="alert"></p>
   </main>
