@@ -5,10 +5,10 @@ const MEL = [2, 4, 6, 7, 9, 7, 6, 4]; const SYL = ['Świe', 'ci ', 'słoń', 'ce
 const beats = [...Array(28).keys()].filter((k) => k % 8 < 7);
 export const ULTRA = ['#TITLE:Test', '#ARTIST:Atrapa', '#BPM:60', '#GAP:-750', ...beats.flatMap((k) => [`${k % 8 === 4 ? '*' : ':'} ${k * 2} 2 ${MEL[k % 8]} ${SYL[k % 8]}`, ...(k % 8 === 6 ? [`- ${k * 2 + 2}`] : [])]), 'E'].join('\r\n');
 export const LRC = [0, 4, 8, 12].map((t) => `[00:${String(t).padStart(2, '0')}.00] Świeci słońce nad łodzią`).join('\n');
-export async function fake(page, { voices = ['dobrze', 'zle'], dead = [], length = 14, micLag = 0.22, tabLag = 0.06, lyrics = true, lengths = {} } = {}) {
-  await page.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: `(${stub})(${JSON.stringify({ dead, length, lengths })});` }));
+export async function fake(page, { voices = ['dobrze', 'zle'], dead = [], length = 14, micLag = 0.22, tabLag = 0.06, lyrics = true, lengths = {}, label = 'Wireless PRO RX', phone = false } = {}) {
+  await page.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: `(${stub})(${JSON.stringify({ dead, length, lengths, phone })});` }));
   await page.route('https://lrclib.net/**', (r) => r.fulfill({ json: lyrics ? [{ trackName: 'Czy ten pan i pani', artistName: 'Ania Wyszkoni', duration: length, syncedLyrics: LRC }] : [], headers: { 'access-control-allow-origin': '*' } }));
-  await page.addInitScript(({ voices, micLag, tabLag }) => {
+  await page.addInitScript(({ voices, micLag, tabLag, label, phone }) => {
     const MEL = [62, 64, 66, 67, 69, 67, 66, 64];
     const hz = (m) => 440 * 2 ** ((m - 69) / 12);
     const make = (build, ch) => { const c = new AudioContext(); const d = new MediaStreamAudioDestinationNode(c, { channelCount: ch }); build(c, d); return d.stream; };
@@ -27,10 +27,12 @@ export async function fake(page, { voices = ['dobrze', 'zle'], dead = [], length
       // przed piosenką każdy mówi do swojego mikrofonu
       voices.forEach((v, i) => { if (!v) return; const s = new OscillatorNode(c, { frequency: 150 }); const sg = new GainNode(c, { gain: 0 }); const cut = new GainNode(c); s.connect(sg); sg.connect(cut); cut.connect(m, 0, i); s.start(); for (let k = 0; k < 400; k++) { sg.gain.setValueAtTime(k % 2 === i ? 0.1 : 0, c.currentTime + k * 0.5); } setInterval(() => { const v = window.__film; cut.gain.value = v?.state === 1 && !v.m ? 0 : 1; }, 20); });
     }, 2);
+    Object.defineProperty(MediaStreamTrack.prototype, 'label', { get: () => label });
+    if (phone) { delete MediaDevices.prototype.getDisplayMedia; return; }
     navigator.mediaDevices.getDisplayMedia = async () => { const s = make((c, d) => { for (const [i, m] of [50, 57, 62].entries()) { const o = new OscillatorNode(c, { type: 'triangle', frequency: hz(m) }); const g = new GainNode(c, { gain: 0.03 }); o.connect(g).connect(d); o.start(); } line(c, d, () => 0, 0.2, 'triangle', tabLag); room(c, d, tabLag); }, 1); return s; };
-  }, { voices, micLag, tabLag });
+  }, { voices, micLag, tabLag, label, phone });
 }
-function stub({ dead, length, lengths }) {
+function stub({ dead, length, lengths, phone }) {
   class Player {
     constructor(el, o) { const f = document.createElement('div'); f.textContent = 'film ' + o.videoId; f.style.cssText = 'display:grid;place-items:center;color:#fff'; el.replaceWith(f); this.f = f; this.ev = o.events; this.base = 0; this.state = 5; window.__film = this; setTimeout(() => { this.ev.onReady({}); this.cueVideoById(o.videoId); }, 50); }
     cueVideoById(id) { this.id = id; this.f.textContent = 'film ' + id; this.base = 0; this.state = 5; if (dead.includes(id)) setTimeout(() => this.ev.onError({ data: 150 }), 60); }
@@ -39,7 +41,7 @@ function stub({ dead, length, lengths }) {
     set(s) { if (this.state === 1 && s !== 1) this.base = this.t(); this.state = s; if (s === 1) this.from = performance.now(); this.ev.onStateChange({ data: s }); }
     t() { return this.state === 1 ? this.base + (performance.now() - this.from) / 1000 * (this.r || 1) : this.base; }
     setPlaybackRate(r) { this.r = r; } getDuration() { return lengths[this.id] || length; }
-    playVideo() { clearTimeout(this.end); this.set(1); this.end = setTimeout(() => this.state === 1 && this.set(0), length * 1000 / (this.r || 1)); }
+    playVideo() { if (phone && !this.touched) { this.f.onclick = () => { this.touched = true; this.playVideo(); }; return; } clearTimeout(this.end); this.set(1); this.end = setTimeout(() => this.state === 1 && this.set(0), length * 1000 / (this.r || 1)); }
     pauseVideo() { clearTimeout(this.end); this.set(2); }
     seekTo(t) { this.nextAt = 0; this.base = t; this.from = performance.now(); }
     getCurrentTime() { const n = performance.now(); if (this.state !== 1) return this.shown = this.base; if (n > (this.nextAt || 0)) { this.shown = this.t() - 0.03 * Math.random(); this.nextAt = n + 150 + 200 * Math.random(); } return this.shown; }

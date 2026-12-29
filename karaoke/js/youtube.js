@@ -67,7 +67,7 @@ export class Video {
     timer = setInterval(() => {
       const p = this.player; const d = p.getVideoData?.() || {};
       if (p.getPlayerState() === 1 && p.getDuration() > 0 && p.getCurrentTime() > 0 && (!d.video_id || d.video_id === id)) this.probing?.({ total: p.getDuration(), name: `${d.title || ''} ${d.author || ''}` });
-      else if (performance.now() - t0 > 7000) this.probing?.(null);
+      else if (performance.now() - t0 > 7000) this.probing?.('cisza');
     }, 60);
     const got = await found;
     clearInterval(timer);
